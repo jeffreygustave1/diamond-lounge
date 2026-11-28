@@ -728,8 +728,24 @@ function makePeer(person, callRef, isOfferer = true) {
         });
 
         if (event.track.kind === "video") {
-            const videoIndex =
+            // ontrack can fire while an answerer is still applying the offer,
+            // before answerIncomingCall() assigns peer.videoTransceivers.
+            // Resolve the camera/screen slot from the negotiated video m-line
+            // order as a fallback so the first video is always camera and
+            // the second is always screen on both sides.
+            let videoIndex =
                 peer.videoTransceivers.indexOf(event.transceiver);
+
+            if (videoIndex < 0) {
+                const negotiatedVideo = peer.pc.getTransceivers()
+                    .filter(transceiver =>
+                        transceiver.mid !== null &&
+                        transceiver.receiver.track.kind === "video"
+                    )
+                    .sort((a, b) => Number(a.mid) - Number(b.mid));
+
+                videoIndex = negotiatedVideo.indexOf(event.transceiver);
+            }
 
             const kind = videoIndex === 1 ? "screen" : "camera";
 
