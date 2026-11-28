@@ -199,3 +199,11 @@ body.dm-mode #supportBotView .sub-header{display:block!important;visibility:visi
     top: 100px !important;
   }
 }
+
+
+/* DESKTOP ONLY: add the approved 3px gap between the Watchdog diamond GIF and its text. */
+@media (min-width: 992px) {
+  body.dm-mode #supportBotView button[aria-label="Open Diamond Watchdog diagnostics"] > span:first-of-type {
+    margin-left: 3px !important;
+  }
+}
