@@ -650,7 +650,7 @@ function closeAllPeers() {
    PEER CONNECTION CREATION
 ========================================== */
 
-function makePeer(person, callRef) {
+function makePeer(person, callRef, isOfferer = true) {
     const pc = new RTCPeerConnection({
         iceServers: ICE_SERVERS
     });
@@ -677,39 +677,42 @@ function makePeer(person, callRef) {
         pc.addTrack(track, localStream);
     });
 
-    // Reserve camera transceiver.
-    const cameraTrack = cameraStream?.getVideoTracks()[0];
+    // The offerer reserves the camera and screen m-lines.
+    // The answerer MUST reuse the transceivers created by the incoming offer;
+    // creating new ones here leaves its senders attached to unnegotiated m-lines.
+    if (isOfferer) {
+        const cameraTrack = cameraStream?.getVideoTracks()[0];
 
-    const cameraTransceiver = cameraTrack
-        ? pc.addTransceiver(cameraTrack, {
-            direction: "sendrecv",
-            streams: [cameraStream]
-        })
-        : pc.addTransceiver("video", {
-            direction: "sendrecv"
-        });
+        const cameraTransceiver = cameraTrack
+            ? pc.addTransceiver(cameraTrack, {
+                direction: "sendrecv",
+                streams: [cameraStream]
+            })
+            : pc.addTransceiver("video", {
+                direction: "sendrecv"
+            });
 
-    // Reserve screen-sharing transceiver.
-    const screenTrack = screenStream?.getVideoTracks()[0];
+        const screenTrack = screenStream?.getVideoTracks()[0];
 
-    const screenTransceiver = screenTrack
-        ? pc.addTransceiver(screenTrack, {
-            direction: "sendrecv",
-            streams: [screenStream]
-        })
-        : pc.addTransceiver("video", {
-            direction: "sendrecv"
-        });
+        const screenTransceiver = screenTrack
+            ? pc.addTransceiver(screenTrack, {
+                direction: "sendrecv",
+                streams: [screenStream]
+            })
+            : pc.addTransceiver("video", {
+                direction: "sendrecv"
+            });
 
-    peer.videoTransceivers = [
-        cameraTransceiver,
-        screenTransceiver
-    ];
+        peer.videoTransceivers = [
+            cameraTransceiver,
+            screenTransceiver
+        ];
 
-    peer.videoSenders = {
-        camera: cameraTransceiver.sender,
-        screen: screenTransceiver.sender
-    };
+        peer.videoSenders = {
+            camera: cameraTransceiver.sender,
+            screen: screenTransceiver.sender
+        };
+    }
 
     /* ======================================
        INCOMING MEDIA
@@ -966,7 +969,7 @@ async function startOutgoingCall(person) {
         collection(doc(db, "voiceRooms", roomId), "calls")
     );
 
-    const peer = makePeer(person, callRef);
+    const peer = makePeer(person, callRef, true);
 
     outgoingCalls.set(person.uid, callRef);
 
@@ -1063,7 +1066,7 @@ async function answerIncomingCall(callSnapshot) {
 
     if (!data.offer || peers.has(data.callerUid)) return;
 
-    const peer = makePeer(caller, callSnapshot.ref);
+    const peer = makePeer(caller, callSnapshot.ref, false);
 
     try {
         // The incoming call document already exists.
@@ -1072,6 +1075,49 @@ async function answerIncomingCall(callSnapshot) {
         await peer.pc.setRemoteDescription(
             new RTCSessionDescription(data.offer)
         );
+
+        // setRemoteDescription(offer) creates the answerer's negotiated
+        // transceivers. Reuse those exact senders for camera and screen.
+        const negotiatedVideo = peer.pc.getTransceivers()
+            .filter(transceiver =>
+                transceiver.mid !== null &&
+                transceiver.receiver.track.kind === "video"
+            )
+            .sort((a, b) => Number(a.mid) - Number(b.mid));
+
+        if (negotiatedVideo.length !== 2) {
+            throw new Error(
+                `Expected 2 negotiated video transceivers; found ${negotiatedVideo.length}.`
+            );
+        }
+
+        peer.videoTransceivers = negotiatedVideo;
+        peer.videoSenders = {
+            camera: negotiatedVideo[0].sender,
+            screen: negotiatedVideo[1].sender
+        };
+
+        // Both participants may send on the negotiated video m-lines.
+        negotiatedVideo.forEach(transceiver => {
+            transceiver.direction = "sendrecv";
+        });
+
+        // If camera or screen sharing was already active before this peer
+        // arrived, attach its current track to the negotiated sender now.
+        const cameraTrack = cameraStream?.getVideoTracks()[0] || null;
+        const screenTrack = screenStream?.getVideoTracks()[0] || null;
+
+        await Promise.all([
+            negotiatedVideo[0].sender.replaceTrack(cameraTrack),
+            negotiatedVideo[1].sender.replaceTrack(screenTrack)
+        ]);
+
+        if (cameraTrack && cameraStream) {
+            negotiatedVideo[0].sender.setStreams?.(cameraStream);
+        }
+        if (screenTrack && screenStream) {
+            negotiatedVideo[1].sender.setStreams?.(screenStream);
+        }
 
         await addWaitingCandidates(peer);
 
