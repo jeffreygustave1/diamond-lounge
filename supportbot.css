@@ -182,3 +182,12 @@ body.dm-mode #supportBotView .sub-header{display:block!important;visibility:visi
 @media(max-width:900px){
  body.dm-mode #supportBotView>header.support-bot-header.dm-conversation-header .support-bot-avatar{width:32px!important;height:32px!important;max-width:32px!important;max-height:32px!important;flex:0 0 32px!important;transform:scale(8)!important;transform-origin:center center!important;image-rendering:auto!important;}
 }
+
+
+/* DESKTOP ONLY: Diamond Support GIF visual enlargement; preserve its layout footprint and leave mobile rules untouched. */
+@media (min-width: 992px) {
+  body.dm-mode #supportBotView > header.support-bot-header .support-bot-avatar {
+    transform: scale(6) !important;
+    transform-origin: center center !important;
+  }
+}
