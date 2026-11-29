@@ -2220,6 +2220,18 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
     let previousMemberIds = new Set();
     let initializedMembershipSounds = false;
     let latestSnapshotMembers = [];
+    const voiceDebugEnabled = new URLSearchParams(location.search).get("voiceDebug") === "1";
+    let voiceDebugPanel = null;
+    function updateVoiceDebugPanel(details) {
+        if (!voiceDebugEnabled) return;
+        if (!voiceDebugPanel) {
+            voiceDebugPanel = document.createElement("pre");
+            voiceDebugPanel.id = "dl-mobile-voice-debug";
+            voiceDebugPanel.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;max-height:42vh;overflow:auto;margin:0;padding:12px;border:2px solid #60a5fa;border-radius:12px;background:#101820;color:#fff;font:12px/1.4 monospace;white-space:pre-wrap;word-break:break-word;pointer-events:none";
+            document.body.appendChild(voiceDebugPanel);
+        }
+        voiceDebugPanel.textContent = "VOICE DEBUG • " + customRoomId + "\\n" + JSON.stringify(details, null, 2);
+    }
     const rosterEvent = (event) => {
         if (event.detail?.roomId !== customRoomId) return;
         renderStageMembers(event.detail.members || []);
@@ -2460,6 +2472,18 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             );
 
             latestSnapshotMembers = liveMembers;
+            updateVoiceDebugPanel({
+                snapshotDocs: rawMembers.length,
+                liveSnapshotMembers: liveMembers.length,
+                snapshotNames: rawMembers.map(member => ({
+                    name: member.name || "Member",
+                    heartbeatAgeSeconds: Math.round((diagnosticNow - Number(member.heartbeatAt || 0)) / 1000),
+                    isLive: diagnosticNow - Number(member.heartbeatAt || 0) < STALE_AFTER_MS,
+                    isSelf: member.uid === user?.uid
+                })),
+                renderedTiles: stage.querySelectorAll(".created-server-voice-tile").length,
+                stage: (() => { const s = getComputedStyle(stage); const r = stage.getBoundingClientRect(); return { display:s.display, visibility:s.visibility, opacity:s.opacity, width:Math.round(r.width), height:Math.round(r.height) }; })()
+            });
             const activeIds = new Set(liveMembers.map(member => member.uid));
             if (initializedMembershipSounds) {
                 activeIds.forEach(uid => { if (!previousMemberIds.has(uid) && uid !== user?.uid) playVoicePresenceSound("join"); });
@@ -2488,6 +2512,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             if (audience) audience.hidden = true;
         },
         error => {
+            updateVoiceDebugPanel({ firestoreError: error?.code || error?.message || String(error), room: customRoomId });
             console.error("Created-server voice presence failed:", error);
             stage.replaceChildren();
             const message = document.createElement("div");
