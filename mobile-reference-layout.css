@@ -503,8 +503,8 @@
     0 4px 14px rgba(0, 0, 0, .13) !important;
 }
 @media (max-width: 900px) {
-  #loungeVoiceCallView #loungeVoiceStage > .created-server-voice-tile.is-self,
-  #createdServerMessages.is-voice-call-view #createdServerVoiceStage > .created-server-voice-tile.is-self {
+  #loungeVoiceCallView #loungeVoiceStage > .created-server-voice-tile.is-self:not(.is-speaking),
+  #createdServerMessages.is-voice-call-view #createdServerVoiceStage > .created-server-voice-tile.is-self:not(.is-speaking) {
     border: 1px solid rgba(255, 255, 255, .13) !important;
     box-shadow: 0 4px 14px rgba(0, 0, 0, .13) !important;
   }
