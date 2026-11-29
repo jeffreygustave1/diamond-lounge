@@ -2479,7 +2479,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             renderStageMembers([...participants.values()]);
             const diagnosticCount = stage.querySelector(".dl-voice-live-count");
             if (diagnosticCount) {
-                diagnosticCount.textContent = liveMembers.length + " active / " + rawMembers.length + " records";
+                diagnosticCount.textContent = liveMembers.length + (liveMembers.length === 1 ? " member connected" : " members connected");
                 diagnosticCount.title = rawMembers.map(member => {
                     const ageSeconds = Math.round((diagnosticNow - Number(member.heartbeatAt || 0)) / 1000);
                     return (member.name || member.uid || member._voiceDocId) + ": heartbeat age " + ageSeconds + "s";
