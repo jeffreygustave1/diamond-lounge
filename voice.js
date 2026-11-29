@@ -749,8 +749,12 @@ function makePeer(person, callRef, isOfferer = true) {
 
             const kind = videoIndex === 1 ? "screen" : "camera";
 
-            const stream = event.streams[0] ||
-                new MediaStream([event.track]);
+            // Safari can deliver a streamless ontrack event, or expose an
+            // event stream that does not contain this transceiver's track.
+            // Always attach a stream that definitely contains the received track.
+            const stream = event.streams.find(candidate =>
+                candidate.getTracks().some(track => track.id === event.track.id)
+            ) || new MediaStream([event.track]);
 
             attachRemoteVideo(
                 person.uid,
