@@ -1455,7 +1455,7 @@ async function toggleCamera() {
         setPressed(cameraButton, false);
         setButtonLabel(cameraButton, "Camera");
 
-        setStatus("Camera permission was blocked.");
+        setStatus(`Camera started locally, but video sending failed: ${error.name || "Error"}${error.message ? " — " + error.message : ""}`);
     }
 }
 
