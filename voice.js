@@ -2118,12 +2118,21 @@ window.diamondWatchCreatedVoiceSidebarRoom = (customRoomId, strip) => {
             }
             strip.hidden = false;
 
-            members.slice(0, 4).forEach(member => {
+            members.slice(0, 8).forEach(member => {
+                const card = document.createElement("div");
+                card.className = "created-server-voice-sidebar-card";
+                card.dataset.uid = member.uid;
+
                 const avatar = document.createElement("span");
                 avatar.className = "created-server-voice-sidebar-member";
                 avatar.textContent = String(member.name || "M").trim().slice(0, 1).toUpperCase();
                 avatar.title = member.name || "Member";
-                strip.append(avatar);
+
+                const label = document.createElement("span");
+                label.className = "created-server-voice-sidebar-name";
+                label.textContent = member.name || "Member";
+                card.append(avatar, label);
+                strip.append(card);
 
                 let promise = profileCache.get(member.uid);
                 if (!promise) {
@@ -2133,7 +2142,10 @@ window.diamondWatchCreatedVoiceSidebarRoom = (customRoomId, strip) => {
                     profileCache.set(member.uid, promise);
                 }
                 promise.then(profile => {
-                    if (!avatar.isConnected) return;
+                    if (!card.isConnected) return;
+                    const displayName = profile.displayName || member.name || "Member";
+                    label.textContent = displayName;
+                    avatar.title = displayName;
                     if (typeof profile.picture === "string" && profile.picture) {
                         avatar.replaceChildren();
                         const image = document.createElement("img");
@@ -2158,10 +2170,10 @@ window.diamondWatchCreatedVoiceSidebarRoom = (customRoomId, strip) => {
                 });
             });
 
-            if (members.length > 4) {
+            if (members.length > 8) {
                 const extra = document.createElement("span");
                 extra.className = "voice-row-member-extra";
-                extra.textContent = "+" + (members.length - 4);
+                extra.textContent = "+" + (members.length - 8);
                 strip.append(extra);
             }
         },
