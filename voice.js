@@ -1247,6 +1247,10 @@ function watchParticipants() {
             });
 
             renderParticipants();
+            // Keep the active call stage in sync with the authoritative voice roster.
+            window.dispatchEvent(new CustomEvent("diamond-voice-members-updated", {
+                detail: { roomId, members: [...participants.values()] }
+            }));
 
             // Remove connections for people who left.
             [...peers.keys()].forEach((uid) => {
@@ -2203,6 +2207,11 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
     const cardColors = ["#26343f", "#17191d", "#dfc5ad", "#4b74b6", "#3a3544", "#315044"];
     let previousMemberIds = new Set();
     let initializedMembershipSounds = false;
+    let latestSnapshotMembers = [];
+    const rosterEvent = (event) => {
+        if (event.detail?.roomId !== customRoomId) return;
+        renderStageMembers(event.detail.members || []);
+    };
 
     const avatarPresets = {
         diamond: { background: "linear-gradient(145deg,#2b2924,#141416)", color: "#e1c98f", glyph: "✦", tile: "#26343f" },
@@ -2319,6 +2328,47 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         }
     }
 
+    function renderStageMembers(rosterMembers) {
+        const merged = new Map(latestSnapshotMembers.map(member => [member.uid, member]));
+        rosterMembers.forEach(member => {
+            if (member?.uid) merged.set(member.uid, { ...merged.get(member.uid), ...member });
+        });
+        const liveMembers = [...merged.values()].filter(member =>
+            member.uid && Date.now() - Number(member.heartbeatAt || 0) < STALE_AFTER_MS
+        );
+        const activeIds = new Set(liveMembers.map(member => member.uid));
+        [...tileCache.keys()].forEach(uid => {
+            if (!activeIds.has(uid) && uid !== "diamond-lounge-member-bot") {
+                tileCache.get(uid)?.tile.remove();
+                tileCache.delete(uid);
+                tileRoots.delete(uid);
+            }
+        });
+        stage.querySelector(".created-server-voice-empty")?.remove();
+        if (liveMembers.length === 1) {
+            const waiting = document.createElement("div");
+            waiting.className = "created-server-voice-empty";
+            waiting.textContent = "Waiting for people to join…";
+            stage.prepend(waiting);
+        }
+        liveMembers.forEach(member => updateTile(member));
+        if (liveMembers.some(member => member.uid === user?.uid)) {
+            updateTile({ uid: "diamond-lounge-member-bot", name: "Member", muted: false, cameraOn: false, screenOn: false, raisedHand: false });
+        } else {
+            tileCache.get("diamond-lounge-member-bot")?.tile.remove();
+            tileCache.delete("diamond-lounge-member-bot");
+            tileRoots.delete("diamond-lounge-member-bot");
+        }
+        let count = stage.querySelector(".dl-voice-live-count");
+        if (!count) {
+            count = document.createElement("div");
+            count.className = "dl-voice-live-count";
+            count.setAttribute("aria-live", "polite");
+            stage.append(count);
+        }
+        count.textContent = liveMembers.length + (liveMembers.length === 1 ? " member connected" : " members connected");
+    }
+
     function updateTile(member) {
         let parts = tileCache.get(member.uid);
         if (!parts) {
@@ -2394,6 +2444,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
                     Date.now() - Number(member.heartbeatAt || 0) < STALE_AFTER_MS
                 );
 
+            latestSnapshotMembers = liveMembers;
             const activeIds = new Set(liveMembers.map(member => member.uid));
             if (initializedMembershipSounds) {
                 activeIds.forEach(uid => { if (!previousMemberIds.has(uid) && uid !== user?.uid) playVoicePresenceSound("join"); });
@@ -2410,23 +2461,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             });
 
             if (audience) audience.replaceChildren();
-            stage.querySelector(".created-server-voice-empty")?.remove();
-            if (liveMembers.length === 1) {
-                const waiting = document.createElement("div");
-                waiting.className = "created-server-voice-empty";
-                waiting.textContent = "Waiting for people to join…";
-                stage.prepend(waiting);
-            }
-
-            liveMembers.forEach(member => updateTile(member));
-            /* Keep the Diamond Lounge companion tile visible while the current user is in voice. */
-            if (liveMembers.some(member => member.uid === user?.uid)) {
-                updateTile({ uid: "diamond-lounge-member-bot", name: "Member", muted: false, cameraOn: false, screenOn: false, raisedHand: false });
-            } else {
-                tileCache.get("diamond-lounge-member-bot")?.tile.remove();
-                tileCache.delete("diamond-lounge-member-bot");
-                tileRoots.delete("diamond-lounge-member-bot");
-            }
+            renderStageMembers([...participants.values()]);
             if (audience) audience.hidden = true;
         },
         error => {
@@ -2440,7 +2475,12 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         }
     );
 
+    window.addEventListener("diamond-voice-members-updated", rosterEvent);
+    // Immediately render any roster records already received by the primary listener.
+    renderStageMembers([...participants.values()]);
+
     return () => {
+        window.removeEventListener("diamond-voice-members-updated", rosterEvent);
         unsubscribe();
         tileCache.forEach(parts => parts.tile.remove());
         tileCache.clear();
