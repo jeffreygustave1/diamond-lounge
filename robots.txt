@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://diamond-lounge.pages.dev/sitemap.xml
