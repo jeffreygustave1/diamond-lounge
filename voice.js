@@ -2220,14 +2220,14 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
     let previousMemberIds = new Set();
     let initializedMembershipSounds = false;
     let latestSnapshotMembers = [];
-    const voiceDebugEnabled = new URLSearchParams(location.search).get("voiceDebug") === "1" || window.innerWidth <= 768 || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    const voiceDebugEnabled = true;
     let voiceDebugPanel = null;
     function updateVoiceDebugPanel(details) {
         if (!voiceDebugEnabled) return;
         if (!voiceDebugPanel) {
             voiceDebugPanel = document.createElement("pre");
             voiceDebugPanel.id = "dl-mobile-voice-debug";
-            voiceDebugPanel.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;max-height:42vh;overflow:auto;margin:0;padding:12px;border:2px solid #60a5fa;border-radius:12px;background:#101820;color:#fff;font:12px/1.4 monospace;white-space:pre-wrap;word-break:break-word;pointer-events:none";
+            voiceDebugPanel.style.cssText = "position:fixed;top:8px;left:8px;right:8px;z-index:2147483647;max-height:38vh;overflow:auto;margin:0;padding:12px;border:3px solid #60a5fa;border-radius:12px;background:#101820;color:#fff;font:12px/1.4 monospace;white-space:pre-wrap;word-break:break-word;pointer-events:none;display:block;visibility:visible;opacity:1";
             document.body.appendChild(voiceDebugPanel);
         }
         voiceDebugPanel.textContent = "VOICE DEBUG • " + customRoomId + "\\n" + JSON.stringify(details, null, 2);
