@@ -2220,7 +2220,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
     let previousMemberIds = new Set();
     let initializedMembershipSounds = false;
     let latestSnapshotMembers = [];
-    const voiceDebugEnabled = new URLSearchParams(location.search).get("voiceDebug") === "1";
+    const voiceDebugEnabled = new URLSearchParams(location.search).get("voiceDebug") === "1" || window.innerWidth <= 768 || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
     let voiceDebugPanel = null;
     function updateVoiceDebugPanel(details) {
         if (!voiceDebugEnabled) return;
@@ -2232,6 +2232,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         }
         voiceDebugPanel.textContent = "VOICE DEBUG • " + customRoomId + "\\n" + JSON.stringify(details, null, 2);
     }
+    updateVoiceDebugPanel({ status: "Voice watcher started; waiting for Firestore snapshot", viewportWidth: window.innerWidth, userAgent: navigator.userAgent });
     const rosterEvent = (event) => {
         if (event.detail?.roomId !== customRoomId) return;
         renderStageMembers(event.detail.members || []);
