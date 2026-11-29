@@ -1,5 +1,14 @@
 # diamond-lounge
 
+## Project
+
+**Diamond Lounge** is an online community platform for conversations, voice rooms, and sharing photos, videos, GIFs, and other moments.
+
+- **Live website:** https://diamond-lounge.pages.dev/
+- **Founder:** [Jeffrey Gustave](https://diamond-lounge.pages.dev/jeffrey-gustave.html)
+- **Founder profile and portrait:** https://diamond-lounge.pages.dev/jeffrey-gustave.html
+- **Developer:** https://github.com/jeffreygustave1
+
 ## Diamond Support autonomous repair bridge
 
 The repair bridge source is `diamond-support-github-bridge.js`. It is a separate Cloudflare Worker and is not deployed by Pages. The bridge authenticates requests by checking a Firebase ID token with Firebase Identity Toolkit and comparing the verified account UID against the `ADMIN_UID` secret. It creates a repair branch and pull request only; it does not push directly to `main` or auto-merge.
