@@ -2043,6 +2043,38 @@ window.diamondVoiceControls = {
         serverName: activeVoiceServerName,
         outputVolume
     }),
+    getDiagnostics: () => ({
+        userUid: user?.uid || null,
+        sessionId,
+        roomId,
+        participants: [...participants.values()].map(person => ({
+            uid: person.uid,
+            name: person.name,
+            sessionId: person.sessionId,
+            cameraOn: person.cameraOn,
+            screenOn: person.screenOn,
+            heartbeatAgeMs: Date.now() - person.heartbeatAt
+        })),
+        peers: [...peers.entries()].map(([uid, peer]) => ({
+            uid,
+            name: participants.get(uid)?.name || null,
+            connectionState: peer.pc.connectionState,
+            iceConnectionState: peer.pc.iceConnectionState,
+            signalingState: peer.pc.signalingState,
+            remoteDescription: Boolean(peer.pc.remoteDescription),
+            localDescription: Boolean(peer.pc.localDescription),
+            senders: peer.pc.getSenders().map(sender => ({
+                kind: sender.track?.kind || null,
+                trackState: sender.track?.readyState || null,
+                trackEnabled: sender.track?.enabled ?? null
+            })),
+            receivers: peer.pc.getReceivers().map(receiver => ({
+                kind: receiver.track.kind,
+                trackState: receiver.track.readyState,
+                trackMuted: receiver.track.muted
+            }))
+        }))
+    }),
     toggleMute,
     toggleCamera,
     toggleScreen,
@@ -2231,19 +2263,8 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
     let previousMemberIds = new Set();
     let initializedMembershipSounds = false;
     let latestSnapshotMembers = [];
-    const voiceDebugEnabled = true;
-    let voiceDebugPanel = null;
-    function updateVoiceDebugPanel(details) {
-        if (!voiceDebugEnabled) return;
-        if (!voiceDebugPanel) {
-            voiceDebugPanel = document.createElement("pre");
-            voiceDebugPanel.id = "dl-mobile-voice-debug";
-            voiceDebugPanel.style.cssText = "position:fixed;top:8px;left:8px;right:8px;z-index:2147483647;max-height:38vh;overflow:auto;margin:0;padding:12px;border:3px solid #60a5fa;border-radius:12px;background:#101820;color:#fff;font:12px/1.4 monospace;white-space:pre-wrap;word-break:break-word;pointer-events:none;display:block;visibility:visible;opacity:1";
-            document.body.appendChild(voiceDebugPanel);
-        }
-        voiceDebugPanel.textContent = "VOICE DEBUG • " + customRoomId + "\\n" + JSON.stringify(details, null, 2);
-    }
-    updateVoiceDebugPanel({ status: "Voice watcher started; waiting for Firestore snapshot", viewportWidth: window.innerWidth, userAgent: navigator.userAgent });
+    // Diagnostic overlay removed: never expose internal voice/debug data in the live UI.
+    const updateVoiceDebugPanel = () => {};
     const rosterEvent = (event) => {
         if (event.detail?.roomId !== customRoomId) return;
         renderStageMembers(event.detail.members || []);
