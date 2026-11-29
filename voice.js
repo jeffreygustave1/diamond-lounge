@@ -2437,12 +2437,15 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
     const unsubscribe = onSnapshot(
         collection(db, "voiceRooms", customRoomId, "participants"),
         snapshot => {
-            const liveMembers = snapshot.docs
-                .map(entry => entry.data())
-                .filter(member =>
-                    member.uid &&
-                    Date.now() - Number(member.heartbeatAt || 0) < STALE_AFTER_MS
-                );
+            const diagnosticNow = Date.now();
+            const rawMembers = snapshot.docs.map(entry => ({
+                ...entry.data(),
+                _voiceDocId: entry.id
+            }));
+            const liveMembers = rawMembers.filter(member =>
+                member.uid &&
+                diagnosticNow - Number(member.heartbeatAt || 0) < STALE_AFTER_MS
+            );
 
             latestSnapshotMembers = liveMembers;
             const activeIds = new Set(liveMembers.map(member => member.uid));
@@ -2462,6 +2465,14 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
 
             if (audience) audience.replaceChildren();
             renderStageMembers([...participants.values()]);
+            const diagnosticCount = stage.querySelector(".dl-voice-live-count");
+            if (diagnosticCount) {
+                diagnosticCount.textContent = liveMembers.length + " active / " + rawMembers.length + " records";
+                diagnosticCount.title = rawMembers.map(member => {
+                    const ageSeconds = Math.round((diagnosticNow - Number(member.heartbeatAt || 0)) / 1000);
+                    return (member.name || member.uid || member._voiceDocId) + ": heartbeat age " + ageSeconds + "s";
+                }).join("\n") || "No participant documents received";
+            }
             if (audience) audience.hidden = true;
         },
         error => {
