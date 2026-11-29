@@ -1369,24 +1369,31 @@ async function refreshPresenceFlags() {
 async function replaceVideoTrack(kind, track) {
     const updates = [];
 
-    peers.forEach((peer) => {
+    peers.forEach((peer, uid) => {
         const sender = peer.videoSenders?.[kind];
 
-        if (sender) {
-            updates.push(
-                sender.replaceTrack(track || null).catch((error) => {
-                    console.error(
-                        `Could not update ${kind} track:`,
-                        error
-                    );
-                })
-            );
+        if (!sender) {
+            console.warn(`No negotiated ${kind} sender for voice peer:`, uid);
+            return;
         }
+
+        updates.push((async () => {
+            await sender.replaceTrack(track || null);
+
+            // Safari benefits from explicitly associating the replacement
+            // track with its MediaStream for remote stream delivery.
+            const stream = kind === "camera" ? cameraStream : screenStream;
+            if (track && stream) {
+                sender.setStreams?.(stream);
+            }
+        })().catch(error => {
+            console.error(`Could not update ${kind} track for ${uid}:`, error);
+            throw error;
+        }));
     });
 
     await Promise.all(updates);
 }
-
 /* ==========================================
    CAMERA
 ========================================== */
