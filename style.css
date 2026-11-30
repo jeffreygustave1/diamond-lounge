@@ -5068,3 +5068,226 @@ button {
   /* No visible return control: the exposed chat area itself is the tap target. */
 }
 
+
+
+/* =========================================================
+   DIAMOND LOUNGE — unified voice media tiles + expand/minimize
+   Shared by VIP Lounge and every created-server voice room.
+   ========================================================= */
+.created-server-voice-call .created-server-voice-stage {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: auto !important;
+    align-content: start !important;
+    justify-items: stretch !important;
+    gap: 10px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+}
+.created-server-voice-call .created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile) {
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    aspect-ratio: 1 / 1 !important;
+    box-sizing: border-box !important;
+}
+.created-server-voice-call .created-server-voice-stage > .created-server-voice-remote-media {
+    position: relative !important;
+    inset: auto !important;
+    display: none !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    aspect-ratio: 1 / 1 !important;
+    overflow: hidden !important;
+    pointer-events: auto !important;
+    z-index: 2 !important;
+    border: 1px solid rgba(255,255,255,.12) !important;
+    border-radius: 9px !important;
+    background: #08090b !important;
+}
+.created-server-voice-call.is-screen-sharing .created-server-voice-stage > .created-server-voice-remote-media {
+    display: block !important;
+}
+.created-server-voice-remote-media #remoteVideoGrid {
+    display: none !important;
+}
+.created-server-voice-remote-media #screenShareStage {
+    position: relative !important;
+    inset: auto !important;
+    display: flex !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #08090b !important;
+}
+.created-server-voice-remote-media #remoteScreenContainer {
+    display: flex !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #08090b !important;
+}
+.created-server-voice-remote-media #remoteScreenContainer .remote-video-screen {
+    position: relative !important;
+    display: flex !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    flex: 1 1 auto !important;
+    overflow: hidden !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #08090b !important;
+}
+.created-server-voice-remote-media #remoteScreenContainer .remote-video-screen video {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+    background: #08090b !important;
+}
+.created-server-voice-call .created-server-voice-stage > .dl-watch-voice-tile {
+    position: relative !important;
+    display: block !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    aspect-ratio: 1 / 1 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    align-self: stretch !important;
+    justify-self: stretch !important;
+}
+.created-server-voice-call .dl-watch-voice-tile > .dl-watch-player {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+}
+.created-server-voice-call .dl-watch-voice-tile .dl-watch-player iframe,
+.created-server-voice-call .dl-watch-voice-tile .dl-watch-player #dlWatchYT {
+    width: 100% !important;
+    height: 100% !important;
+}
+.created-server-voice-call .dl-watch-voice-tile > .dl-watch-voice-title {
+    position: absolute !important;
+    top: 8px !important;
+    left: 8px !important;
+    right: 8px !important;
+    z-index: 5 !important;
+    margin: 0 !important;
+    pointer-events: none !important;
+}
+.remote-video-screen,
+.dl-watch-voice-tile {
+    touch-action: manipulation;
+    cursor: zoom-in;
+}
+.dl-media-expanded {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 200000 !important;
+    display: flex !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #050506 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: default !important;
+}
+.dl-media-expanded video,
+.dl-media-expanded iframe,
+.dl-media-expanded .dl-watch-player,
+.dl-media-expanded #dlWatchYT {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+}
+.dl-media-expanded > .dl-watch-voice-title,
+.dl-media-expanded figcaption {
+    position: absolute !important;
+    left: 14px !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: 14px !important;
+    z-index: 200002 !important;
+}
+.dl-media-minimize {
+    position: absolute !important;
+    top: max(12px, env(safe-area-inset-top)) !important;
+    right: max(12px, env(safe-area-inset-right)) !important;
+    z-index: 200010 !important;
+    display: grid !important;
+    place-items: center !important;
+    width: 38px !important;
+    height: 38px !important;
+    padding: 0 !important;
+    border: 1px solid rgba(255,255,255,.28) !important;
+    border-radius: 50% !important;
+    background: rgba(12,14,18,.78) !important;
+    color: #fff !important;
+    font-size: 22px !important;
+    line-height: 1 !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    backdrop-filter: blur(12px) !important;
+}
+.dl-media-minimize:hover {
+    background: rgba(29,78,216,.92) !important;
+}
+@media (max-width: 600px) {
+    .created-server-voice-call .created-server-voice-stage {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        padding: 8px !important;
+    }
+    .created-server-voice-call .created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile),
+    .created-server-voice-call .created-server-voice-stage > .created-server-voice-remote-media,
+    .created-server-voice-call .created-server-voice-stage > .dl-watch-voice-tile {
+        width: 100% !important;
+        min-height: 0 !important;
+        height: auto !important;
+        aspect-ratio: 1 / 1 !important;
+    }
+}
