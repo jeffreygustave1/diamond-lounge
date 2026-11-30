@@ -66,7 +66,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   let voiceStage = window.diamondActiveVoiceStage || document.querySelector(".created-server-voice-stage");
   let ownTile = null, ownPlayer = null, ownVideoId = null, ownShared = false, ownUrl = "";
   let apiReady = !!window.YT?.Player, apiLoading = false, remoteVideosUnsub = null, remoteChatUnsub = null;
-  let chatRoom = null, syncTimer = null, remoteCards = new Map(), remoteAudioEnabled = true;
+  let chatRoom = null, syncTimer = null, remoteCards = new Map(), remoteAudioEnabled = true, attachedRoomId = null;
   const muteButton = $("dlWatchMuteVoice"), deafenButton = $("dlWatchDeafenVoice");
   const soundSide = $("dlWatchSoundToggle");
 
@@ -286,10 +286,34 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     remoteCards.clear();
   }
   function attachRoom() {
+    const nextRoomId = voice.connected && voice.roomId && user ? voice.roomId : null;
+    const previousRoomId = attachedRoomId;
     detachRoom();
-    if (!voice.connected || !voice.roomId || !user) {
-      removeOwnTile(); setStatus("Connect to a voice channel to use Watch."); return;
+    attachedRoomId = null;
+
+    // Leaving voice must dismiss the overlay so it cannot block dashboard navigation.
+    if (!nextRoomId) {
+      hide();
+      overlay.classList.remove("dl-watch-theater-mode");
+      $("dlWatchTheater").textContent = "Theater mode";
+      removeOwnTile();
+      input.value = "";
+      ownShared = false;
+      ownVideoId = null;
+      ownUrl = "";
+      if (previousRoomId && user) {
+        deleteDoc(doc(db,"voiceRooms",previousRoomId,"watch","state","videos",user.uid))
+          .catch(error => console.warn("Could not remove Watch video after leaving voice:",error));
+      }
+      setStatus("Connect to a voice channel to use Watch.");
+      return;
     }
+
+    if (previousRoomId && previousRoomId !== nextRoomId && user) {
+      deleteDoc(doc(db,"voiceRooms",previousRoomId,"watch","state","videos",user.uid))
+        .catch(error => console.warn("Could not remove Watch video after changing voice rooms:",error));
+    }
+    attachedRoomId = nextRoomId;
     remoteVideosUnsub=onSnapshot(roomVideos(),snapshot=>{
       const active = new Set();
       snapshot.forEach(item=>{
