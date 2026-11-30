@@ -1029,14 +1029,20 @@ async function ensureUserProfile() {
     // Check independently on every sign-in so a failed first attempt can retry.
     const welcomeRef = doc(db, "messages", "welcome-" + currentUser.uid);
     const welcomeSnapshot = await getDoc(welcomeRef);
+    const welcomeMessage = {
+        uid: currentUser.uid,
+        username: "Diamond Lounge",
+        channelId: "general",
+        text: "Welcome @" + displayName + " to Diamond Lounge! We're glad you're here. Make yourself at home and say hello."
+    };
     if (!welcomeSnapshot.exists()) {
         await setDoc(welcomeRef, {
-            uid: currentUser.uid,
-            username: displayName,
-            channelId: "general",
-            text: "Welcome @" + displayName + " to Diamond Lounge! Make yourself at home and say hello.",
+            ...welcomeMessage,
             timestamp: serverTimestamp()
         });
+    } else {
+        // Keep existing welcome posts, but make the server—not the new member—the author.
+        await updateDoc(welcomeRef, welcomeMessage);
     }
 }
 
