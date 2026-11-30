@@ -210,7 +210,7 @@ function premiumCategorySku(category) {
     return ({ aura:"profile-auras", frame:"avatar-frames", nameplate:"nameplate-styles", badges:"profile-badges", backdrop:"profile-backdrops", serverThemes:"server-themes" })[category];
 }
 
-// Profile cosmetics and server themes require the paid collection.
+// Each cosmetic category has its own entitlement; the complete collection unlocks all categories.
 const PROFILE_COSMETIC_CATALOG = {
     aura: [
         { id: "none", label: "Natural", swatch: "linear-gradient(135deg,#34363d,#17191e)" },
