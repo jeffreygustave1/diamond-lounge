@@ -7,6 +7,8 @@ on:
       - main
     paths:
       - 'firestore.rules'
+      - 'firestore.indexes.json'
+      - 'firebase.json'
       - '.github/workflows/deploy-firebase-rules.yml'
 
 permissions:
@@ -42,5 +44,5 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
-      - name: Deploy Firestore rules
-        run: firebase deploy --only firestore:rules --project diamond-lounge-7caf6
+      - name: Deploy Firestore rules and indexes
+        run: firebase deploy --only firestore:rules,firestore:indexes --project diamond-lounge-7caf6
