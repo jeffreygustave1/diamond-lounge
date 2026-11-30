@@ -198,8 +198,16 @@ function isDiamondLoungeOwner() {
         user.providerData.some(provider => provider.providerId === "google.com"));
 }
 let customizationCollectionEntitled = false;
+let premiumCategoryEntitlements = {};
+const PREMIUM_CATEGORY_FIELDS = { aura:"profileAuras", frame:"avatarFrames", nameplate:"nameplateStyles", badges:"profileBadges", backdrop:"profileBackdrops", serverThemes:"serverThemes" };
 function hasCustomizationCollectionAccess() {
     return isDiamondLoungeOwner() || customizationCollectionEntitled;
+}
+function hasPremiumCategoryAccess(category) {
+    return isDiamondLoungeOwner() || customizationCollectionEntitled || premiumCategoryEntitlements[PREMIUM_CATEGORY_FIELDS[category]] === true;
+}
+function premiumCategorySku(category) {
+    return ({ aura:"profile-auras", frame:"avatar-frames", nameplate:"nameplate-styles", badges:"profile-badges", backdrop:"profile-backdrops", serverThemes:"server-themes" })[category];
 }
 
 // Profile cosmetics and server themes require the paid collection.
@@ -378,7 +386,7 @@ function renderCosmeticPicker(containerId, group) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "dl-cosmetic-option";
-        const canUseCollection = hasCustomizationCollectionAccess();
+        const canUseCollection = hasPremiumCategoryAccess(group);
         button.disabled = !canUseCollection;
         button.classList.toggle("is-locked", !canUseCollection);
         const chosen = isBadgeGroup
@@ -386,7 +394,7 @@ function renderCosmeticPicker(containerId, group) {
             : selectedProfileCosmetics[group] === option.id;
         button.classList.toggle("selected", chosen);
         button.setAttribute("aria-pressed", chosen ? "true" : "false");
-        button.title = canUseCollection ? option.label : option.label + " — locked; unlock the Customization Collection";
+        button.title = canUseCollection ? option.label : option.label + " — locked; purchase this category";
         if (!canUseCollection) button.setAttribute("aria-label", option.label + ", locked premium item");
 
         const swatch = document.createElement("span");
@@ -403,9 +411,8 @@ function renderCosmeticPicker(containerId, group) {
         button.append(swatch, label);
 
         button.addEventListener("click", () => {
-            if (!hasCustomizationCollectionAccess()) {
-                const note = document.getElementById("dlStorePaymentNote");
-                if (note) note.textContent = "This item is locked. Unlock the $4.99 Customization Collection to use every profile style and server theme.";
+            if (!hasPremiumCategoryAccess(group)) {
+                void startPremiumCategoryCheckout(group);
                 return;
             }
             if (isBadgeGroup) {
@@ -435,7 +442,7 @@ function renderServerThemePicker() {
     const note = document.getElementById("dlServerThemeStatus");
     if (!container) return;
     container.replaceChildren();
-    const canCustomize = Boolean(hasCustomizationCollectionAccess() &&
+    const canCustomize = Boolean(hasPremiumCategoryAccess("serverThemes") &&
         currentUser && activeCreatedServerId && activeCreatedServerOwnerUid === currentUser.uid);
     if (note) {
         note.textContent = canCustomize
@@ -480,9 +487,8 @@ function applyServerAppearanceTheme(id) {
     workspace.dataset.dlTheme = theme.id;
 }
 async function saveServerAppearanceTheme(id) {
-    if (!hasCustomizationCollectionAccess()) {
-        const note = document.getElementById("dlServerThemeStatus");
-        if (note) note.textContent = "Server themes are locked. Unlock the Customization Collection first.";
+    if (!hasPremiumCategoryAccess("serverThemes")) {
+        void startPremiumCategoryCheckout("serverThemes");
         return;
     }
     if (!activeCreatedServerId || activeCreatedServerOwnerUid !== currentUser?.uid) {
@@ -513,10 +519,15 @@ function syncCustomizationShopOwnerState() {
     if (heading) heading.textContent = owner
         ? "Owner benefit active: your verified Google account has free access to every customization item, including Silver GIFs."
         : entitled
-            ? "Customization Collection unlocked. Your purchase includes all profile styles and premium server themes. Silver GIFs remain separate."
-            : "Premium collection locked. One $4.99 purchase unlocks every profile aura, avatar frame, nameplate, collectible badge, backdrop and server theme. Silver GIFs remain separate.";
-    document.querySelectorAll(".dl-store-item[data-premium-collection] .dl-store-lock").forEach(el => {
-        el.textContent = owner ? "✦ OWNER ACCESS · FREE" : entitled ? "✦ UNLOCKED" : "🔒 LOCKED · PREMIUM COLLECTION";
+            ? "Your full collection is unlocked. Silver GIFs remain separate."
+            : "Unlock only the categories you want for $1.99 each, or get the complete collection for $4.99. Every category is independent; Silver GIFs remain separate.";
+    document.querySelectorAll(".dl-store-item[data-premium-category]").forEach(card => {
+        const category = card.dataset.premiumCategory;
+        const unlocked = hasPremiumCategoryAccess(category);
+        const lock = card.querySelector(".dl-store-lock");
+        const buy = card.querySelector("[data-premium-buy]");
+        if (lock) lock.textContent = owner ? "✦ OWNER ACCESS · FREE" : unlocked ? "✦ UNLOCKED" : "🔒 INDEPENDENT CATEGORY · $1.99";
+        if (buy) { buy.disabled = owner || unlocked; buy.textContent = owner ? "✦ Owner access · Free" : unlocked ? "✓ Unlocked" : "Unlock category · $1.99"; }
     });
     const collectionButton = document.getElementById("dlBuyCustomizationCollection");
     if (collectionButton) {
@@ -532,11 +543,7 @@ function syncCustomizationShopOwnerState() {
         silverButton.setAttribute("aria-label", owner ? "Silver GIF pack included free for the owner" : silverGifEntitled ? "Silver GIF pack unlocked" : "View Silver GIF pack details");
     }
     const note = document.getElementById("dlStorePaymentNote");
-    if (note) note.textContent = owner
-        ? "Owner access verified for your Google account. Every customization item is included free."
-        : entitled
-            ? "Your Customization Collection is unlocked. Select styles, preview them and save your profile."
-            : "All customization items are locked until the $4.99 collection is purchased. Silver GIFs are a separate purchase.";
+    if (note) note.textContent = owner ? "Owner access verified. Every customization category is free." : entitled ? "Your complete collection is unlocked." : "Each category can be purchased separately for $1.99. The complete collection is also available for $4.99. Silver GIFs remain separate.";
 }
 let silverGifEntitled = false;
 let pendingGifFile = null;
@@ -3850,13 +3857,16 @@ async function loadProfile() {
     if (!currentUser) return;
     let purchasedSilverGif = false;
     let purchasedCustomizationCollection = false;
+    let purchasedCategoryEntitlements = {};
     try {
         const ent = await getDoc(doc(db, "premiumEntitlements", currentUser.uid));
         const data = ent.exists() ? ent.data() : {};
         purchasedSilverGif = data.silverGifPack === true;
         purchasedCustomizationCollection = data.customizationCollection === true;
+        purchasedCategoryEntitlements = { profileAuras:data.profileAuras===true, avatarFrames:data.avatarFrames===true, nameplateStyles:data.nameplateStyles===true, profileBadges:data.profileBadges===true, profileBackdrops:data.profileBackdrops===true, serverThemes:data.serverThemes===true };
     } catch (error) { console.warn("Premium entitlements could not be loaded:", error); }
     customizationCollectionEntitled = purchasedCustomizationCollection;
+    premiumCategoryEntitlements = purchasedCategoryEntitlements;
     silverGifEntitled = isDiamondLoungeOwner() || purchasedSilverGif;
     syncCustomizationShopOwnerState();
     const uploadLabel = document.querySelector('label[for="profileUploadInput"]');
@@ -4323,6 +4333,26 @@ async function startSilverGifCheckout(button, note) {
         button.textContent = "Continue to checkout";
     }
 }
+
+async function startPremiumCategoryCheckout(category) {
+    const sku = premiumCategorySku(category);
+    const note = document.getElementById("dlStorePaymentNote");
+    if (!sku || !auth.currentUser || auth.currentUser.isAnonymous) { if (note) note.textContent = "Sign in with a member account to purchase this category."; return; }
+    if (hasPremiumCategoryAccess(category)) return;
+    const button = document.querySelector('[data-premium-buy="'+category+'"]');
+    if (button) { button.disabled = true; button.textContent = "Opening secure checkout…"; }
+    try {
+        const token = await auth.currentUser.getIdToken();
+        const response = await fetch(PREMIUM_WORKER_URL + "/checkout/" + sku, { method:"POST", headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"} });
+        const data = await response.json();
+        if (!response.ok || !data.url) throw new Error(data.error || "Checkout could not be started.");
+        window.location.assign(data.url);
+    } catch (error) {
+        if (note) note.textContent = error.message || "Unable to start checkout.";
+        if (button) { button.disabled = false; button.textContent = "Unlock category · $1.99"; }
+    }
+}
+document.querySelectorAll("[data-premium-buy]").forEach(button => button.addEventListener("click", () => void startPremiumCategoryCheckout(button.dataset.premiumBuy)));
 
 async function startCustomizationCollectionCheckout(button, note) {
     if (!auth.currentUser || auth.currentUser.isAnonymous) {
