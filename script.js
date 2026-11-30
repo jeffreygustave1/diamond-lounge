@@ -2160,6 +2160,7 @@ function restoreCreatedServerVoiceMedia() {
     if (main && screenShareStage && screenShareStage.parentElement !== main) {
         main.insertBefore(screenShareStage, document.getElementById("loungeView") || null);
     }
+    createdServerRemoteMediaLayer?.remove();
     createdServerRemoteMediaLayer = null;
 }
 
@@ -2441,7 +2442,8 @@ function openPrimaryVoiceCall(channelName, roomId) {
     status.textContent = "You're not connected yet";
 
     // Voice actions are consolidated into the persistent sidebar Voice Connected dock.
-    call.append(stage, mediaLayer, audience, status);
+    stage.append(mediaLayer);
+    call.append(stage, audience, status);
     callView.append(call);
     syncDiscordScreenShareLayout();
 
@@ -2620,7 +2622,8 @@ function openCreatedServerVoiceChannel(channel) {
         status.textContent = "You're not connected yet";
 
         // Voice actions live in the sidebar connection dock, not a duplicate call toolbar.
-        call.append(stage, mediaLayer, audience, status);
+        stage.append(mediaLayer);
+    call.append(stage, audience, status);
         createdServerMessages.append(call);
         syncDiscordScreenShareLayout();
     }
@@ -4369,3 +4372,75 @@ document.addEventListener("pointerdown", (event) => {
     const backdrop = document.getElementById("serverFeatureDialog");
     if (backdrop && !backdrop.querySelector(".created-server-feature-modal")?.contains(event.target)) backdrop.remove();
 }, true);
+
+
+/* Shared voice media interactions: double-click/double-tap to expand, arrow to restore. */
+(() => {
+    let lastTapTarget = null;
+    let lastTapTime = 0;
+
+    function mediaTileFrom(target) {
+        return target instanceof Element
+            ? target.closest(".remote-video-screen, .dl-watch-voice-tile")
+            : null;
+    }
+
+    function setExpanded(tile, expanded) {
+        if (!tile) return;
+        if (expanded) {
+            document.querySelectorAll(".dl-media-expanded").forEach(other => {
+                if (other !== tile) setExpanded(other, false);
+            });
+            tile.classList.add("dl-media-expanded");
+            tile.setAttribute("aria-expanded", "true");
+            if (!tile.querySelector(".dl-media-minimize")) {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "dl-media-minimize";
+                button.setAttribute("aria-label", "Minimize media");
+                button.title = "Minimize";
+                button.textContent = "↙";
+                button.addEventListener("click", event => {
+                    event.stopPropagation();
+                    setExpanded(tile, false);
+                });
+                tile.append(button);
+            }
+        } else {
+            tile.classList.remove("dl-media-expanded");
+            tile.setAttribute("aria-expanded", "false");
+            tile.querySelector(".dl-media-minimize")?.remove();
+        }
+    }
+
+    function toggleExpanded(tile) {
+        if (tile) setExpanded(tile, !tile.classList.contains("dl-media-expanded"));
+    }
+
+    document.addEventListener("pointerup", event => {
+        const tile = mediaTileFrom(event.target);
+        if (!tile || event.target.closest(".dl-media-minimize")) return;
+        const now = Date.now();
+        if (lastTapTarget === tile && now - lastTapTime < 380) {
+            toggleExpanded(tile);
+            lastTapTarget = null;
+            lastTapTime = 0;
+        } else {
+            lastTapTarget = tile;
+            lastTapTime = now;
+        }
+    });
+
+    document.addEventListener("dblclick", event => {
+        const tile = mediaTileFrom(event.target);
+        if (!tile || event.target.closest(".dl-media-minimize")) return;
+        event.preventDefault();
+        toggleExpanded(tile);
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+            document.querySelectorAll(".dl-media-expanded").forEach(tile => setExpanded(tile, false));
+        }
+    });
+})();
