@@ -4378,6 +4378,7 @@ document.addEventListener("pointerdown", (event) => {
 (() => {
     let lastTapTarget = null;
     let lastTapTime = 0;
+    let lastTouchExpandTime = 0;
 
     function mediaTileFrom(target) {
         return target instanceof Element
@@ -4418,11 +4419,13 @@ document.addEventListener("pointerdown", (event) => {
     }
 
     document.addEventListener("pointerup", event => {
+        if (event.pointerType !== "touch") return;
         const tile = mediaTileFrom(event.target);
         if (!tile || event.target.closest(".dl-media-minimize")) return;
         const now = Date.now();
         if (lastTapTarget === tile && now - lastTapTime < 380) {
             toggleExpanded(tile);
+            lastTouchExpandTime = now;
             lastTapTarget = null;
             lastTapTime = 0;
         } else {
@@ -4432,6 +4435,7 @@ document.addEventListener("pointerdown", (event) => {
     });
 
     document.addEventListener("dblclick", event => {
+        if (Date.now() - lastTouchExpandTime < 700) return;
         const tile = mediaTileFrom(event.target);
         if (!tile || event.target.closest(".dl-media-minimize")) return;
         event.preventDefault();
