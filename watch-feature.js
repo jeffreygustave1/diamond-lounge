@@ -81,9 +81,11 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     return null;
   }
   function currentStage() {
-    return window.diamondActiveVoiceStage ||
-      document.querySelector(".created-server-voice-stage-mobile") ||
-      document.querySelector(".created-server-voice-stage") || voiceStage;
+    const active = window.diamondActiveVoiceStage;
+    if (active?.isConnected && active.getClientRects().length) return active;
+    const stages = [...document.querySelectorAll(".created-server-voice-stage-mobile,.created-server-voice-stage")];
+    return stages.find(stage => stage.isConnected && stage.getClientRects().length && getComputedStyle(stage).visibility !== "hidden")
+      || (voiceStage?.isConnected && voiceStage.getClientRects().length ? voiceStage : null);
   }
   function makeTile(name, personal = false) {
     const tile = document.createElement("article");
@@ -106,7 +108,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     }
     const stage = currentStage();
     if (stage && voice.connected && ownTile.tile.parentElement !== stage) stage.prepend(ownTile.tile);
-    requestAnimationFrame(resizePlayers);
+    requestAnimationFrame(() => requestAnimationFrame(resizePlayers));
   }
   function removeOwnTile() {
     if (ownPlayer) { try { ownPlayer.destroy(); } catch {} }
@@ -163,7 +165,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
         }
       }
     });
-    requestAnimationFrame(resizePlayers);
+    requestAnimationFrame(() => requestAnimationFrame(resizePlayers));
   }
   async function buildRemotePlayer(uid, data) {
     let card = remoteCards.get(uid);
@@ -185,8 +187,8 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     host.className = "dl-watch-video-host";
     host.style.width = "100%";
     host.style.height = "100%";
-    host.style.minHeight = "180px";
-    host.style.aspectRatio = "16 / 9";
+    host.style.minHeight = "0";
+    host.style.aspectRatio = "auto";
     entry.screen.append(host);
     entry.videoId = data.videoId; entry.data = data;
     await ensureApi();
