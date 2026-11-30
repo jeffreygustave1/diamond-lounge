@@ -6007,3 +6007,101 @@ button {
 @media (max-width: 900px) {
     .created-server-voice-stage-mobile > .created-server-voice-tile.has-camera { min-height: 0 !important; aspect-ratio: 1 / 1 !important; }
 }
+
+
+/* MOBILE CUSTOMIZATION + PROFILE COSMETIC FRAME PARITY */
+/* The small profile-card portrait is a CSS-background span, so it needs an
+   explicit high-layer frame. Do not apply cosmetics to #logoutButton: that
+   separate button remains the logout control and keeps its animated GIF. */
+#myProfilePicture[class*="dl-frame-"] {
+  position: relative !important;
+  overflow: visible !important;
+  isolation: isolate !important;
+}
+#myProfilePicture[class*="dl-frame-"]::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: -3px !important;
+  z-index: 20 !important;
+  border: 2px solid transparent !important;
+  border-radius: 50% !important;
+  box-shadow: none;
+  pointer-events: none !important;
+}
+
+/* Keep the profile editor and the complete shop usable on phone-sized
+   dashboard viewports. The editor scrolls as one surface; checkout controls
+   remain full-width, reachable touch targets. */
+@media (max-width: 900px) {
+  #profileModal {
+    align-items: center !important;
+    justify-content: center !important;
+    padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)) !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  #profileModal > section.server-modal {
+    width: min(680px, 100%) !important;
+    max-width: 100% !important;
+    max-height: 94dvh !important;
+    margin: auto !important;
+    padding: 22px 14px 18px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  #profileModal .dl-customization-store {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 18px 0 14px !important;
+    padding: 12px !important;
+  }
+
+  #profileModal .dl-store-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  #profileModal .dl-store-item {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  #profileModal .dl-store-buy,
+  #profileModal .dl-silver-action {
+    min-height: 44px !important;
+    width: 100% !important;
+    touch-action: manipulation;
+  }
+
+  #profileModal .dl-cosmetic-options {
+    max-height: 210px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  #profileModal .dl-cosmetic-option {
+    min-height: 40px !important;
+    touch-action: manipulation;
+  }
+
+  #profileModal #profileForm {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  #profileModal .server-modal-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  #profileModal .server-modal-actions button {
+    min-width: 0 !important;
+    min-height: 44px !important;
+  }
+}
