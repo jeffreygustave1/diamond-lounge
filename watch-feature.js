@@ -59,7 +59,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
 
   // Stop dashboard swipe/navigation handlers from interpreting taps inside Watch as navigation.
   ["pointerdown","pointerup","touchstart","touchend","touchmove","click"].forEach(type =>
-    overlay.addEventListener(type, event => event.stopPropagation(), { capture: true, passive: type.startsWith("touch") })
+    overlay.addEventListener(type, event => event.stopPropagation(), { passive: type.startsWith("touch") })
   );
 
   let user = null;
