@@ -4,6 +4,22 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function isGuest() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
     function isMemberAccount() { return request.auth != null && !isGuest(); }
+    function isDiamondLoungeOwner() {
+      return request.auth != null
+        && request.auth.uid == 'NlOxj6tdInP9SMKcYIUtz1MeZ2z2'
+        && request.auth.token.email == 'jeffreygustave1@gmail.com'
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function hasCustomizationCollectionEntitlement() {
+      let entitlementPath = /databases/$(database)/documents/premiumEntitlements/$(request.auth.uid);
+      return request.auth != null
+        && exists(entitlementPath)
+        && get(entitlementPath).data.customizationCollection == true;
+    }
+    function mayUseCustomizationCollection() {
+      return isDiamondLoungeOwner() || hasCustomizationCollectionEntitlement();
+    }
 
     function isValidProfileCosmetics(c) {
       return c is map
@@ -29,8 +45,12 @@ service cloud.firestore {
         return !('picture' in request.resource.data)
           || !(request.resource.data.picture is string
             && request.resource.data.picture.matches('^data:image/gif;base64,.*'))
-          || request.auth.uid == 'NlOxj6tdInP9SMKcYIUtz1MeZ2z2'
+          || isDiamondLoungeOwner()
           || hasSilverGifEntitlement();
+      }
+      function maySaveCosmetics() {
+        return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cosmetics'])
+          || mayUseCustomizationCollection();
       }
 
       allow read: if request.auth != null;
@@ -61,6 +81,7 @@ service cloud.firestore {
         && (!('avatar' in request.resource.data) || request.resource.data.avatar is string)
         && (!('picture' in request.resource.data) || (request.resource.data.picture is string && request.resource.data.picture.size() <= 600000))
         && maySaveGifPicture()
+        && maySaveCosmetics()
         && (!('cosmetics' in request.resource.data) || isValidProfileCosmetics(request.resource.data.cosmetics))
         && (!('badges' in request.resource.data)
           || (request.resource.data.badges is list && request.resource.data.badges.size() <= 4))
@@ -130,7 +151,9 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
 
       allow update: if request.auth != null && (
-        resource.data.ownerUid == request.auth.uid
+        (resource.data.ownerUid == request.auth.uid
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['appearanceTheme'])
+            || mayUseCustomizationCollection()))
         || (
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids'])
           && request.resource.data.memberUids is list
