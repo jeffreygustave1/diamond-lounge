@@ -518,7 +518,8 @@ function renderParticipants() {
 ========================================== */
 
 function getVoiceScreenTileHost() {
-    return document.querySelector(".created-server-voice-stage") || remoteScreenContainer;
+    const active = window.diamondActiveVoiceStage;
+    return active?.isConnected ? active : (document.querySelector(".created-server-voice-stage") || remoteScreenContainer);
 }
 
 function attachRemoteVideo(uid, label, stream, kind = "camera") {
@@ -545,12 +546,20 @@ function attachRemoteVideo(uid, label, stream, kind = "camera") {
         tile.append(video, caption);
         destination.appendChild(tile);
         if (callTile) callTile.classList.add("has-camera");
-    } else if (kind === "screen" && tile.parentElement !== destination) {
+    } else if (tile.parentElement !== destination) {
         destination.appendChild(tile);
     }
     const video = tile.querySelector("video");
-    if (video && video.srcObject !== stream) {
-        video.srcObject = stream;
+    if (video) {
+        video.autoplay = true;
+        video.playsInline = true;
+        video.muted = true;
+        video.style.display = "block";
+        video.style.width = "100%";
+        video.style.height = "100%";
+        if (video.srcObject !== stream) video.srcObject = stream;
+        const liveVideoTrack = stream.getVideoTracks().some(track => track.readyState === "live" && !track.muted);
+        if (liveVideoTrack) tile.hidden = false;
         video.play().catch(error => console.warn("Remote video playback blocked:", error));
     }
 }
