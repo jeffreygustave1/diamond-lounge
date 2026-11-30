@@ -4385,9 +4385,10 @@ document.addEventListener("pointerdown", (event) => {
     let lastTouchExpandTime = 0;
 
     function mediaTileFrom(target) {
-        return target instanceof Element
-            ? target.closest(".remote-video-screen, .dl-watch-voice-tile")
-            : null;
+        if (!(target instanceof Element)) return null;
+        const screen = target.closest(".remote-video-screen");
+        if (screen) return screen.closest(".created-server-voice-remote-media") || screen;
+        return target.closest(".dl-watch-voice-tile");
     }
 
     const expandedTilePlaceholders = new WeakMap();
@@ -4398,8 +4399,9 @@ document.addEventListener("pointerdown", (event) => {
             document.querySelectorAll(".dl-media-expanded").forEach(other => {
                 if (other !== tile) setExpanded(other, false);
             });
-            // Move the media tile to body while expanded so grid overflow,
-            // mobile drawers, and transformed ancestors cannot clip fullscreen.
+            // Move the complete screen-share media wrapper (not just its inner video
+            // node) so the screen stage/container keep their layout and sizing.
+            // This preserves the live video element's full ancestor structure.
             if (!expandedTilePlaceholders.has(tile) && tile.parentNode) {
                 const placeholder = document.createComment("diamond-media-tile-home");
                 tile.parentNode.insertBefore(placeholder, tile);
