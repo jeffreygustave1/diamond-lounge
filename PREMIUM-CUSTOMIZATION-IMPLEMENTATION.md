@@ -1,34 +1,55 @@
 # Diamond Lounge customization shop
 
-## Launch collections
+## Paid launch collections
 
-The profile editor contains a real, selectable styling catalog:
+### Diamond Customization Collection — $4.99 one-time
+A single purchase unlocks:
+- Profile auras
+- Luxury avatar frames
+- Nameplate styles
+- Collectible profile badges (up to three equipped)
+- Profile backdrops
+- Premium themes for servers the purchaser owns
 
-- **Profile auras:** Natural, Moonlight, Starlight, Aurora, Nebula, Ember, Frost and Rose.
-- **Avatar frames:** No frame, Silver, Gold, Diamond, Aurora, Obsidian, Rose Gold, Celestial and Sapphire.
-- **Nameplates:** Classic, Champagne, Silverline, Aurora, Sapphire, Rose Gold, Obsidian, Emerald and Violet.
-- **Collectible profile badges:** Comet, Starlight, Music Lover, Gamer, Creator, Artist, Explorer, Builder, Bookworm, Bloom, Frost, Flame, Crown, Moon and Crystal. Users can equip up to three; they appear beside the display name and never cover the avatar.
-- **Profile backdrops:** Midnight, Aurora, Sapphire, Rose, Emerald, Sunset, Violet and Champagne.
-- **Server themes:** Midnight, Aurora, Sapphire, Rose, Emerald, Sunset, Violet and Champagne. A server owner can set the shared theme for their own created server.
+### Silver GIF Pack — separate purchase
+Animated profile GIF uploads remain a separate Silver entitlement, with a 400 KB upload limit.
 
-The launch styling collection is free for all members. The Diamond Lounge owner also receives the Silver GIF pack for free. Regular members still need the Silver entitlement for animated profile GIF uploads.
+### Owner benefit
+Only the verified Google-authenticated owner account receives free access to every collection:
+- Firebase UID: `NlOxj6tdInP9SMKcYIUtz1MeZ2z2`
+- Verified Google email: `jeffreygustave1@gmail.com`
+
+The client checks UID, verified email and Google provider. Firestore rules independently enforce the same owner identity and require the server-written `premiumEntitlements/{uid}.customizationCollection` flag for ordinary purchasers. Never trust client-side flags or local storage for paid access.
 
 ## Profile storage and security
-
 - User cosmetic choices are saved under `users/{uid}.cosmetics`.
-- Firestore rules restrict the values to the published catalog IDs and allow up to three profile badge IDs.
-- Voice presence documents share the current user's validated cosmetic selection so other members see badge chips and nameplate styling in voice.
-- Server appearance is stored as `servers/{serverId}.appearanceTheme`; only the server owner can edit the server document.
-- Silver GIF profile images are stored as Firestore data URLs capped at 400 KB. The separate Silver purchase entitlement is checked by Firestore rules and the owner UID bypass is fixed in the rules.
-- The app does not need Firebase Storage / Blaze billing for the current profile GIF implementation.
+- Firestore rules restrict values to the published catalog and require the collection entitlement before cosmetics can be changed.
+- Server appearance is stored as `servers/{serverId}.appearanceTheme`; server owners also need the collection entitlement to change it.
+- Premium entitlement documents are readable only by their owner and cannot be written by clients.
+- Stripe webhook fulfillment writes entitlements using the Cloudflare Worker service account.
+- Silver GIF profile images remain separately entitlement-controlled.
+- No Firebase Storage / Blaze upgrade is required for the current profile GIF implementation.
 
-## Silver GIF and payments
+## Stripe and Cloudflare Worker
+The premium Worker supports:
+- `POST /checkout/customization-collection`
+- `POST /checkout/silver-gif-pack`
+- `POST /webhook/stripe`
 
-- Silver GIF profile uploads are implemented.
-- Animated server-icon uploads are not implemented.
-- The premium worker currently has a Silver GIF checkout/webhook path, but it still requires its Stripe/Firebase secrets, price ID and end-to-end test-mode verification before member checkout can be considered live.
-- Other styling choices are intentionally free in the launch catalog; future paid packs must use server-verified entitlements and webhook grants, not client-side flags.
+Checkout requires a Firebase ID token. The webhook verifies Stripe's signature and grants access only for paid Checkout Sessions whose SKU and Firebase UID match. Handle both `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Keep Stripe keys, webhook secret and Firebase service-account JSON in Cloudflare Worker secrets only; never commit them.
+
+Required Worker variables:
+- `PRICE_CUSTOMIZATION_COLLECTION`: Stripe one-time $4.99 USD price ID
+- `PRICE_SILVER_GIF_PACK`: existing Silver GIF price ID
+- `SITE_URL` and `FIREBASE_PROJECT_ID`
+
+Required secrets:
+- `STRIPE_SECRET`
+- `STRIPE_WEBHOOK_SECRET`
+- `FIREBASE_API_KEY`
+- `FIREBASE_SERVICE_ACCOUNT_JSON`
+
+Use Stripe test mode first. Do not enable live payments until test checkout, webhook delivery, entitlement granting, and owner bypass have all been verified. Webhook retries are safe because entitlement grants are idempotent boolean updates. Refund/dispute revocation, rate limiting, and production end-to-end verification remain follow-up work.
 
 ## Advertising and partnerships
-
 The site can host clearly labeled sponsor placements for direct brand partnerships. No ad network or live advertiser inventory is connected yet. Any partner campaign should have a written agreement, approved creative, placement dates, click destination, payment terms and a clear "Sponsored" disclosure. Do not show a company's logo or claim a partnership until it has been approved by that company.
