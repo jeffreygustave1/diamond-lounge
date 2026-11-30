@@ -522,6 +522,29 @@ function getVoiceScreenTileHost() {
     return active?.isConnected ? active : (document.querySelector(".created-server-voice-stage") || remoteScreenContainer);
 }
 
+function retryRemoteVideoPlayback(video, tile) {
+    if (!video) return;
+    video.autoplay = true;
+    video.playsInline = true;
+    video.muted = true;
+    video.setAttribute("autoplay", "");
+    video.setAttribute("playsinline", "");
+    const attempt = () => {
+        if (!video.isConnected || tile?.hidden || !video.srcObject) return;
+        const tracks = video.srcObject.getVideoTracks?.() || [];
+        if (!tracks.some(track => track.readyState === "live" && !track.muted)) return;
+        if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !video.paused) return;
+        video.play().catch(error => {
+            if (error?.name !== "AbortError") console.warn("Screen-share playback retry:", error);
+        });
+    };
+    requestAnimationFrame(() => requestAnimationFrame(attempt));
+    video.addEventListener("loadeddata", attempt, { once: true });
+    video.addEventListener("canplay", attempt, { once: true });
+    setTimeout(attempt, 180);
+    setTimeout(attempt, 650);
+}
+
 function attachRemoteVideo(uid, label, stream, kind = "camera") {
     if (!stream) return;
     const callTile = kind === "camera" ? window.diamondVoiceTileRoots?.get(uid) : null;
@@ -564,8 +587,12 @@ function attachRemoteVideo(uid, label, stream, kind = "camera") {
         video.style.height = "100%";
         if (video.srcObject !== stream) video.srcObject = stream;
         const liveVideoTrack = stream.getVideoTracks().some(track => track.readyState === "live" && !track.muted);
-        if (liveVideoTrack) tile.hidden = false;
-        video.play().catch(error => console.warn("Remote video playback blocked:", error));
+        if (liveVideoTrack) {
+            tile.hidden = false;
+            retryRemoteVideoPlayback(video, tile);
+        } else {
+            video.play().catch(error => console.warn("Remote video playback blocked:", error));
+        }
     }
 }
 
@@ -806,7 +833,7 @@ function makePeer(person, callRef, isOfferer = true) {
 
             event.track.onunmute = () => {
                 if (tile) tile.hidden = false;
-                if (remoteVideo) remoteVideo.play().catch(error => console.warn("Remote video playback retry failed:", error));
+                if (remoteVideo) retryRemoteVideoPlayback(remoteVideo, tile);
                 if (kind === "camera") tile?.parentElement?.classList.add("has-camera");
                 if (kind === "screen") {
                     activeRemoteScreenUids.add(person.uid);
@@ -834,6 +861,7 @@ function makePeer(person, callRef, isOfferer = true) {
 
             if (!event.track.muted && tile) {
                 tile.hidden = false;
+                retryRemoteVideoPlayback(remoteVideo, tile);
                 if (kind === "camera") tile.parentElement?.classList.add("has-camera");
                 if (kind === "screen") {
                     activeRemoteScreenUids.add(person.uid);
