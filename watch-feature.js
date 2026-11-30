@@ -180,23 +180,43 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     }
     if (entry.player) { try { entry.player.destroy(); } catch {} }
     entry.screen.replaceChildren();
-    const host = document.createElement("div"); host.className = "dl-watch-video-host";
+    const host = document.createElement("div");
+    host.id = "dlWatchRemote_" + String(uid).replace(/[^A-Za-z0-9_-]/g, "_");
+    host.className = "dl-watch-video-host";
+    host.style.width = "100%";
+    host.style.height = "100%";
+    host.style.minHeight = "180px";
+    host.style.aspectRatio = "16 / 9";
     entry.screen.append(host);
     entry.videoId = data.videoId; entry.data = data;
     await ensureApi();
     // The card may have been removed while the API was loading.
     if (remoteCards.get(uid) !== entry) return;
-    entry.player = new window.YT.Player(host, {
+    entry.player = new window.YT.Player(host.id, {
       width:"100%", height:"100%", videoId:data.videoId,
-      playerVars:{ autoplay:data.action==="play"?1:0, controls:1, rel:0, playsinline:1, enablejsapi:1, origin:"https://diamond-lounge.pages.dev", start:Math.floor(Number(data.position||0)) },
-      events:{ onReady:e=>{ if(data.action==="pause") e.target.pauseVideo(); resizePlayers(); } }
+      playerVars:{ autoplay:data.action==="play"?1:0, controls:1, rel:0, playsinline:1, enablejsapi:1, origin:location.origin, start:Math.floor(Number(data.position||0)) },
+      events:{
+        onReady:e=>{
+          try {
+            if (data.action === "play") { e.target.mute(); e.target.playVideo(); }
+            else e.target.pauseVideo();
+          } catch {}
+          resizePlayers();
+        },
+        onError:e=>{
+          console.error("Shared YouTube player failed:", { uid, videoId:data.videoId, code:e.data });
+          entry.screen.textContent = e.data === 101 || e.data === 150
+            ? "This video does not allow playback on other websites."
+            : "The shared video could not be loaded. Please try reloading it.";
+        }
+      }
     });
   }
   function applyRemotePlayer(p, data) {
     if (!p?.getPlayerState) return;
     const target = Number(data.position || 0);
     try {
-      if (data.action === "play") { if (Math.abs((p.getCurrentTime?.()||0)-target)>3) p.seekTo(target,true); p.playVideo(); }
+      if (data.action === "play") { if (Math.abs((p.getCurrentTime?.()||0)-target)>3) p.seekTo(target,true); p.mute?.(); p.playVideo(); }
       else { p.pauseVideo(); if (Math.abs((p.getCurrentTime?.()||0)-target)>3) p.seekTo(target,true); }
     } catch {}
   }
