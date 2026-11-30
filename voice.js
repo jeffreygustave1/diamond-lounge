@@ -2419,7 +2419,14 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             "--voice-card-background",
             profile.avatar && profile.avatar !== "diamond" ? preset.tile : fallbackTone
         );
+        [...parts.tile.classList].filter(className => className.startsWith("dl-backdrop-"))
+            .forEach(className => parts.tile.classList.remove(className));
+        [...parts.name.classList].filter(className => className.startsWith("dl-nameplate-"))
+            .forEach(className => parts.name.classList.remove(className));
         parts.avatar.replaceChildren();
+        [...parts.avatar.classList].filter(className =>
+            className.startsWith("dl-aura-") || className.startsWith("dl-frame-")
+        ).forEach(className => parts.avatar.classList.remove(className));
 
         if (picture) {
             const image = document.createElement("img");
@@ -2433,6 +2440,15 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             parts.avatar.style.color = preset.color;
         }
 
+        const cosmetics = profile.cosmetics && typeof profile.cosmetics === "object" ? profile.cosmetics : {};
+        applyVoiceAvatarCosmetics(parts.avatar, cosmetics);
+        if (["champagne","silverline","aurora","sapphire","rosegold","obsidian","emerald","violet"].includes(cosmetics.nameplate)) {
+            parts.name.classList.add("dl-nameplate-" + cosmetics.nameplate);
+        }
+        if (["ice","royal","rose","aurora","emerald"].includes(cosmetics.backdrop)) {
+            parts.tile.classList.add("dl-backdrop-" + cosmetics.backdrop);
+        }
+
         parts.badges.replaceChildren();
         const labels = Array.isArray(member.badges)
             ? member.badges
@@ -2442,6 +2458,15 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             badge.className = "created-server-voice-badge";
             badge.textContent = String(label).trim().slice(0, 24);
             if (badge.textContent) parts.badges.append(badge);
+        });
+        (Array.isArray(cosmetics.badges) ? cosmetics.badges : []).slice(0, 3).forEach(id => {
+            const symbol = VOICE_COSMETIC_BADGE_SYMBOLS[id];
+            if (!symbol) return;
+            const badge = document.createElement("span");
+            badge.className = "created-server-voice-badge dl-voice-cosmetic-badge";
+            badge.textContent = symbol;
+            badge.title = id;
+            parts.badges.append(badge);
         });
 
         if (context.serverId && member.uid) {
