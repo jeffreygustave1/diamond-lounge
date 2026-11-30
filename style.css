@@ -5204,7 +5204,7 @@ button {
     right: 8px !important;
     z-index: 5 !important;
     margin: 0 !important;
-    pointer-events: none !important;
+    pointer-events: auto !important; cursor: zoom-in !important;
 }
 .remote-video-screen,
 .dl-watch-voice-tile {
