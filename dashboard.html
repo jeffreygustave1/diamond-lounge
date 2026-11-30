@@ -347,8 +347,8 @@
                         class="profile-identity"
                         id="profileButton"
                         type="button"
-                        title="Edit your profile"
-                        aria-label="Edit your profile">
+                        title="Edit profile picture and cosmetics"
+                        aria-label="Edit profile picture and cosmetics">
 
                         <span class="profile-copy">
                             <span class="profile-name-line">
@@ -741,7 +741,7 @@
             <h2 id="profileModalTitle">Edit your profile</h2>
 
             <p class="server-modal-description">
-                Choose the picture your community sees beside your name.
+                Your display name is managed by your sign-in account. Choose your profile picture, voice tags and cosmetics here.
             </p>
             <p><a href="account-linking.html">Manage linked sign-in methods (Google, email, phone)</a></p>
 
@@ -763,7 +763,7 @@
                 hidden>
 
             <p class="profile-upload-note">
-                PNG or JPG, under 400 KB. Your picture is saved with your profile.
+                PNG or JPG, under 5 MB. Your picture is applied only after you click Save profile.
             </p>
 
             <div class="profile-crop" id="profileCrop" hidden>
@@ -893,21 +893,11 @@
                     </article>
 
                 </div>
-                <p class="dl-store-payment-note" id="dlStorePaymentNote" role="status">Choose your favorite styles. Your preview updates immediately; click Save profile to keep your selections.</p>
+                <p class="dl-store-payment-note" id="dlStorePaymentNote" role="status">Choose your favorite styles. They stay in preview until you click Save profile.</p>
             </section>
             <form id="profileForm">
 
-                <label for="profileDisplayName">DISPLAY NAME</label>
-
-                <input
-                    id="profileDisplayName"
-                    type="text"
-                    maxlength="30"
-                    placeholder="Your name"
-                    autocomplete="off"
-                    required>
-
-                <label for="profileBadgesInput">VOICE TAGS (OPTIONAL)</label>
+                    <label for="profileBadgesInput">VOICE TAGS (OPTIONAL)</label>
                 <input
                     id="profileBadgesInput"
                     type="text"
