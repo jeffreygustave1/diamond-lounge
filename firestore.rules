@@ -20,7 +20,7 @@ service cloud.firestore {
     function hasPremiumCategoryEntitlement(field) {
       let entitlementPath = /databases/$(database)/documents/premiumEntitlements/$(request.auth.uid);
       return request.auth != null && exists(entitlementPath)
-        && get(entitlementPath).data[field] == true;
+        && get(entitlementPath).data.get(field, false) == true;
     }
     function mayUseCustomizationCollection() {
       return isDiamondLoungeOwner() || hasCustomizationCollectionEntitlement();
@@ -87,27 +87,11 @@ service cloud.firestore {
           || mayUseCustomizationCollection()
           || (
             request.resource.data.cosmetics is map
-            && resource.data.cosmetics is map
-            && (
-              !request.resource.data.cosmetics.diff(resource.data.cosmetics).affectedKeys().hasAny(['aura'])
-              || mayUseCosmeticCategory('aura')
-            )
-            && (
-              !request.resource.data.cosmetics.diff(resource.data.cosmetics).affectedKeys().hasAny(['frame'])
-              || mayUseCosmeticCategory('frame')
-            )
-            && (
-              !request.resource.data.cosmetics.diff(resource.data.cosmetics).affectedKeys().hasAny(['nameplate'])
-              || mayUseCosmeticCategory('nameplate')
-            )
-            && (
-              !request.resource.data.cosmetics.diff(resource.data.cosmetics).affectedKeys().hasAny(['badges'])
-              || mayUseCosmeticCategory('badges')
-            )
-            && (
-              !request.resource.data.cosmetics.diff(resource.data.cosmetics).affectedKeys().hasAny(['backdrop'])
-              || mayUseCosmeticCategory('backdrop')
-            )
+            && (request.resource.data.cosmetics.aura == 'none' || mayUseCosmeticCategory('aura'))
+            && (request.resource.data.cosmetics.frame == 'none' || mayUseCosmeticCategory('frame'))
+            && (request.resource.data.cosmetics.nameplate == 'classic' || mayUseCosmeticCategory('nameplate'))
+            && (request.resource.data.cosmetics.backdrop == 'midnight' || mayUseCosmeticCategory('backdrop'))
+            && (request.resource.data.cosmetics.badges.size() == 0 || mayUseCosmeticCategory('badges'))
           );
       }
 
