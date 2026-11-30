@@ -165,25 +165,44 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     });
   }
   async function buildOwnPlayer(id, autoplay = true, startAt = 0) {
-    await ensureApi();
     if (!ownTile) mountOwnTile();
     if (ownPlayer) { try { ownPlayer.destroy(); } catch {} ownPlayer = null; }
-    player.style.cssText = "position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;aspect-ratio:auto!important;overflow:hidden!important;background:#05070b!important;border:0!important;border-radius:0!important;";
+    player.style.cssText = "position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-height:0!important;aspect-ratio:auto!important;overflow:hidden!important;background:#05070b!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;";
     player.querySelector(".dl-watch-empty")?.remove();
     player.querySelectorAll("iframe,#dlWatchYT").forEach(node => node.remove());
-    const host = document.createElement("div"); host.id = "dlWatchYT"; host.className = "dl-watch-video-host";
-    player.prepend(host);
-    ownPlayer = new window.YT.Player(host, {
-      width:"100%", height:"100%", videoId:id,
-      playerVars:{ autoplay:autoplay?1:0, controls:1, rel:0, playsinline:1, enablejsapi:1, origin:"https://diamond-lounge.pages.dev", start:Math.floor(startAt) },
-      events:{
-        onReady:e=>{ if(startAt) e.target.seekTo(startAt,true); if(autoplay) e.target.playVideo(); refreshSoundButtons(); resizePlayers(); },
-        onStateChange:e=>{ if(!ownShared || !ownVideoId || !window.YT?.PlayerState) return;
-          const action=e.data===window.YT.PlayerState.PLAYING?"play":(e.data===window.YT.PlayerState.PAUSED||e.data===window.YT.PlayerState.ENDED?"pause":null);
-          if(action) publishOwnState(action);
-        }
-      }
-    });
+    const frame = document.createElement("iframe");
+    frame.id = "dlWatchYT";
+    frame.className = "dl-watch-video-host";
+    frame.title = "Diamond Lounge Watch video";
+    frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    const embed = new URL("https://www.youtube.com/embed/" + encodeURIComponent(id));
+    embed.searchParams.set("autoplay", autoplay ? "1" : "0");
+    embed.searchParams.set("mute", "1");
+    embed.searchParams.set("controls", "1");
+    embed.searchParams.set("rel", "0");
+    embed.searchParams.set("playsinline", "1");
+    embed.searchParams.set("enablejsapi", "1");
+    embed.searchParams.set("origin", location.origin);
+    if (startAt > 0) embed.searchParams.set("start", String(Math.floor(startAt)));
+    frame.src = embed.toString();
+    player.prepend(frame);
+    const send = (func, args = []) => {
+      try { frame.contentWindow?.postMessage(JSON.stringify({event:"command",func,args}),"https://www.youtube.com"); } catch {}
+    };
+    ownPlayer = {
+      destroy: () => frame.remove(),
+      mute: () => send("mute"),
+      unMute: () => send("unMute"),
+      setVolume: value => send("setVolume",[value]),
+      getCurrentTime: () => 0,
+      getPlayerState: () => -1
+    };
+    frame.addEventListener("load", () => {
+      if (autoplay) { send("mute"); send("playVideo"); }
+      if (startAt > 0) send("seekTo",[startAt,true]);
+    }, {once:true});
     requestAnimationFrame(() => requestAnimationFrame(resizePlayers));
   }
   function applyRemoteFrame(frame, data) {
@@ -389,7 +408,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     chatRoom=chatCollection();
     remoteChatUnsub=onSnapshot(query(chatRoom,orderBy("createdAt","asc"),limit(60)),snapshot=>renderChat(snapshot.docs.map(d=>d.data())),error=>console.warn("Watch chat listener:",error));
     setStatus("Connected to "+(voice.selectedChannel||"voice")+" — Watch is ready.");
-    syncTimer=setInterval(()=>{ if(ownShared && ownPlayer?.getPlayerState?.()===window.YT?.PlayerState?.PLAYING) publishOwnState("play"); },5000);
+    clearInterval(syncTimer); syncTimer=null;
   }
   function renderChat(items) {
     messages.replaceChildren();
