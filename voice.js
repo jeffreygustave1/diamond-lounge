@@ -663,7 +663,12 @@ function syncLocalVoiceCameraPreview() {
     if (existing) existing.remove();
 
     if (!cameraOn || !cameraStream) {
-        if (!callTile.querySelector(".created-server-embedded-video")) {
+        // A stopped local camera must never leave the member tile in video mode.
+        const embedded = callTile.querySelector(".created-server-embedded-video");
+        const embeddedTrackLive = embedded?.querySelector("video")?.srcObject
+            ?.getVideoTracks?.().some(track => track.readyState === "live" && !track.muted);
+        if (!embeddedTrackLive) {
+            embedded?.remove();
             callTile.classList.remove("has-camera");
         }
         return;
@@ -873,8 +878,28 @@ function makePeer(person, callRef, isOfferer = true) {
             };
 
             event.track.onended = () => {
+                if (kind === "camera") {
+                    // The remote sender stopped its webcam. Remove the stale
+                    // last-frame video and restore the member's profile avatar.
+                    const endedTile = document.getElementById(`tile-camera-${person.uid}`);
+                    const memberTile = window.diamondVoiceTileRoots?.get(person.uid)
+                        || endedTile?.parentElement;
+                    if (endedTile) {
+                        const media = endedTile.querySelector("video");
+                        if (media) {
+                            media.pause?.();
+                            media.srcObject = null;
+                        }
+                        endedTile.remove();
+                    }
+                    if (memberTile && !memberTile.querySelector("#local-voice-camera-preview")) {
+                        memberTile.classList.remove("has-camera");
+                    }
+                }
                 if (kind === "screen") {
                     activeRemoteScreenUids.delete(person.uid);
+                    const endedTile = document.getElementById(`tile-screen-${person.uid}`);
+                    endedTile?.remove();
                     refreshScreenShareStageVisibility();
                 }
             };
@@ -1509,6 +1534,22 @@ async function toggleCamera() {
         });
 
         const track = cameraStream.getVideoTracks()[0];
+        if (!track) throw new Error("The camera did not provide a video track.");
+        track.addEventListener("ended", () => {
+            // Also recover the local avatar if the browser/device ends the
+            // camera track outside the Watch toggle (permission/device change).
+            if (cameraStream?.getVideoTracks().includes(track)) {
+                cameraOn = false;
+                cameraStream = null;
+                syncLocalVoiceCameraPreview();
+                setPressed(cameraButton, false);
+                setButtonLabel(cameraButton, "Camera");
+                void refreshPresenceFlags();
+                window.dispatchEvent(new CustomEvent("diamond-voice-state", {
+                    detail: window.diamondVoiceControls?.getState?.() || {}
+                }));
+            }
+        }, { once: true });
 
         await replaceVideoTrack("camera", track);
 
