@@ -1010,16 +1010,22 @@ async function ensureUserProfile() {
 
     const userRef = doc(db, "users", currentUser.uid);
     const snapshot = await getDoc(userRef);
-    if (snapshot.exists()) return;
+    const displayName = (
+        snapshot.data()?.displayName ||
+        currentUser.displayName ||
+        currentUser.email?.split("@")[0] ||
+        "Member"
+    ).slice(0, 30);
 
-    const displayName = (currentUser.displayName || currentUser.email?.split("@")[0] || "Member").slice(0, 30);
-    await setDoc(userRef, {
-        uid: currentUser.uid,
-        displayName,
-        createdAt: serverTimestamp()
-    });
+    if (!snapshot.exists()) {
+        await setDoc(userRef, {
+            uid: currentUser.uid,
+            displayName,
+            createdAt: serverTimestamp()
+        });
+    }
 
-    // A deterministic welcome post prevents duplicate greetings on refresh.
+    // Check independently on every sign-in so a failed first attempt can retry.
     const welcomeRef = doc(db, "messages", "welcome-" + currentUser.uid);
     const welcomeSnapshot = await getDoc(welcomeRef);
     if (!welcomeSnapshot.exists()) {
@@ -1498,8 +1504,18 @@ function loadDirectMessages() {
             dmMessages.scrollTop = dmMessages.scrollHeight;
         },
         (error) => {
-            console.error("Private message listener failed:", error);
-            dmMessages.textContent = "Private messages could not load.";
+            console.error("Private message listener failed:", {
+                code: error?.code || "unknown",
+                message: error?.message || String(error),
+                conversationId: currentConversationId,
+                userId: currentUser?.uid
+            });
+            const detail = error?.code || error?.message || "unknown error";
+            dmMessages.textContent = "Private messages could not load (" + detail + ").";
+            if (dmStatus) {
+                dmStatus.textContent = "Private message access failed: " + detail;
+                dmStatus.classList.add("error");
+            }
         }
     );
 }
