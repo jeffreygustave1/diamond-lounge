@@ -22,7 +22,7 @@ import {
 ========================================== */
 
 const HEARTBEAT_MS = 10000;
-const STALE_AFTER_MS = 35000;
+const STALE_AFTER_MS = 90000;
 const GUEST_VOICE_LIMIT_MS = 30 * 60 * 1000;
 let guestVoiceTimer = null;
 
