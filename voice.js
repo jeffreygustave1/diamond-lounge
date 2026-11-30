@@ -1443,6 +1443,7 @@ async function refreshPresenceFlags() {
                 name: String(activeVoiceProfile.displayName || user.displayName || "Member").slice(0, 80),
                 sessionId,
                 heartbeatAt: Date.now(),
+                heartbeatServerAt: serverTimestamp(),
                 cameraOn,
                 screenOn,
                 muted,
