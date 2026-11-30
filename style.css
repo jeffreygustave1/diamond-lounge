@@ -5721,3 +5721,65 @@ button {
     aspect-ratio: auto !important;
   }
 }
+
+
+/* MULTI-SHARE: each sharer gets an independent participant card. */
+.created-server-voice-call .created-server-voice-stage > .created-server-screen-share-tile {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    aspect-ratio: 1 / 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 1px solid rgba(255,255,255,.14) !important;
+    border-radius: 10px !important;
+    background: #08090b !important;
+    box-sizing: border-box !important;
+    cursor: zoom-in !important;
+    touch-action: manipulation !important;
+}
+.created-server-voice-call .created-server-voice-stage > .created-server-screen-share-tile video {
+    display: block !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+    background: #08090b !important;
+}
+.created-server-voice-call .created-server-voice-stage > .created-server-screen-share-tile figcaption {
+    position: absolute !important;
+    left: 7px !important;
+    bottom: 7px !important;
+    max-width: calc(100% - 14px) !important;
+    padding: 4px 7px !important;
+    overflow: hidden !important;
+    border-radius: 6px !important;
+    background: rgba(13,15,19,.82) !important;
+    color: #fff !important;
+    font-size: 10px !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+}
+.created-server-voice-call .created-server-voice-stage > .created-server-screen-share-tile[hidden] {
+    display: none !important;
+}
+@media (max-width: 900px) {
+    .created-server-voice-call .created-server-voice-stage > .created-server-screen-share-tile {
+        grid-column: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        aspect-ratio: 1 / 1 !important;
+    }
+}
