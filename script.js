@@ -4390,12 +4390,21 @@ document.addEventListener("pointerdown", (event) => {
             : null;
     }
 
+    const expandedTilePlaceholders = new WeakMap();
+
     function setExpanded(tile, expanded) {
         if (!tile) return;
         if (expanded) {
             document.querySelectorAll(".dl-media-expanded").forEach(other => {
                 if (other !== tile) setExpanded(other, false);
             });
+            // Move the media tile to body while expanded so grid overflow,
+            // mobile drawers, and transformed ancestors cannot clip fullscreen.
+            if (!expandedTilePlaceholders.has(tile) && tile.parentNode) {
+                const placeholder = document.createComment("diamond-media-tile-home");
+                tile.parentNode.insertBefore(placeholder, tile);
+                expandedTilePlaceholders.set(tile, placeholder);
+            }
             tile.classList.add("dl-media-expanded");
             tile.setAttribute("aria-expanded", "true");
             if (!tile.querySelector(".dl-media-minimize")) {
@@ -4411,7 +4420,11 @@ document.addEventListener("pointerdown", (event) => {
                 });
                 tile.append(button);
             }
+            if (tile.parentElement !== document.body) document.body.append(tile);
         } else {
+            const placeholder = expandedTilePlaceholders.get(tile);
+            if (placeholder?.parentNode) placeholder.parentNode.replaceChild(tile, placeholder);
+            expandedTilePlaceholders.delete(tile);
             tile.classList.remove("dl-media-expanded");
             tile.setAttribute("aria-expanded", "false");
             tile.querySelector(".dl-media-minimize")?.remove();
