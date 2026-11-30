@@ -1041,7 +1041,7 @@ async function ensureUserProfile() {
 
 function appendRichMessageText(container, value) {
     const text = String(value || "");
-    const tokenPattern = /(https?:\/\/[^\s<>"']+|@[\p{L}\p{N}_.-]{1,30})/gu;
+    const tokenPattern = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|(?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>"']*)?|@[\p{L}\p{N}_.-]{1,30})/giu;
     let cursor = 0;
     for (const match of text.matchAll(tokenPattern)) {
         const token = match[0];
@@ -1051,7 +1051,7 @@ function appendRichMessageText(container, value) {
             const cleanUrl = token.replace(/[),.!?]+$/g, "");
             const trailing = token.slice(cleanUrl.length);
             try {
-                const url = new URL(cleanUrl);
+                const url = new URL(/^https?:\/\//i.test(cleanUrl) ? cleanUrl : "https://" + cleanUrl);
                 if (url.protocol === "http:" || url.protocol === "https:") {
                     const link = document.createElement("a");
                     link.className = "dl-message-link";
@@ -1464,7 +1464,6 @@ function loadDirectMessages() {
 
     const privateQuery = query(
         collection(db, "conversations", currentConversationId, "messages"),
-        orderBy("timestamp", "asc"),
         limit(100)
     );
 
@@ -1482,7 +1481,11 @@ function loadDirectMessages() {
                 return;
             }
 
-            snapshot.forEach((entry) => {
+            const orderedMessages = snapshot.docs.slice().sort((a, b) => {
+                const timeOf = value => value?.toMillis?.() ?? (value instanceof Date ? value.getTime() : Number(value) || 0);
+                return timeOf(a.data().timestamp) - timeOf(b.data().timestamp) || a.id.localeCompare(b.id);
+            });
+            orderedMessages.forEach((entry) => {
                 const data = entry.data();
 
                 const message = document.createElement("article");
