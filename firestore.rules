@@ -20,6 +20,15 @@ service cloud.firestore {
     function mayUseCustomizationCollection() {
       return isDiamondLoungeOwner() || hasCustomizationCollectionEntitlement();
     }
+    function isDefaultProfileCosmetics(c) {
+      return c is map
+        && c.aura == 'none'
+        && c.frame == 'none'
+        && c.nameplate == 'classic'
+        && c.backdrop == 'midnight'
+        && c.badges is list
+        && c.badges.size() == 0;
+    }
 
     function isValidProfileCosmetics(c) {
       return c is map
@@ -418,7 +427,9 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 80
         && request.resource.data.sessionId is string
         && request.resource.data.heartbeatAt is number
-        && (!('cosmetics' in request.resource.data) || isValidProfileCosmetics(request.resource.data.cosmetics));
+        && (!('cosmetics' in request.resource.data)
+          || (isValidProfileCosmetics(request.resource.data.cosmetics)
+            && (mayUseCustomizationCollection() || isDefaultProfileCosmetics(request.resource.data.cosmetics))));
 
       allow delete: if request.auth != null
         && request.auth.uid == userId;
