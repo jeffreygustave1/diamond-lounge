@@ -6218,3 +6218,10 @@ button {
     background: rgba(65,125,205,.22);
     font-weight: 700;
 }
+
+/* Persistent Watch sound control stays visible in the compact voice-stage player and full Watch view. */
+.dl-watch-player{position:relative}
+.dl-watch-sound-toggle{position:absolute;right:12px;bottom:12px;z-index:30;padding:9px 13px;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(15,22,34,.88);color:#fff;font-size:12px;font-weight:750;box-shadow:0 4px 18px rgba(0,0,0,.3);cursor:pointer;backdrop-filter:blur(12px)}
+.dl-watch-sound-toggle:hover{background:rgba(35,56,82,.96)}
+.dl-watch-sound-toggle:focus-visible{outline:2px solid #9ccfff;outline-offset:3px}
+.dl-watch-side #dlWatchSoundToggle{margin-top:9px}
