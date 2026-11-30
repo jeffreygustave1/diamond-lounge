@@ -2538,12 +2538,6 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             }
         });
         stage.querySelector(".created-server-voice-empty")?.remove();
-        if (liveMembers.length === 1) {
-            const waiting = document.createElement("div");
-            waiting.className = "created-server-voice-empty";
-            waiting.textContent = "Waiting for people to join…";
-            stage.prepend(waiting);
-        }
         liveMembers.forEach(member => updateTile(member));
         if (liveMembers.some(member => member.uid === user?.uid)) {
             updateTile({ uid: "diamond-lounge-member-bot", name: "Member", muted: false, cameraOn: false, screenOn: false, raisedHand: false });
