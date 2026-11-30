@@ -81,6 +81,11 @@ const countElements = [
 ];
 
 const statusElement = document.getElementById("voiceStatus");
+const guestVoiceKickDialog = document.getElementById("guestVoiceKickDialog");
+const guestVoiceKickOk = document.getElementById("guestVoiceKickOk");
+guestVoiceKickOk?.addEventListener("click", () => {
+    if (guestVoiceKickDialog) guestVoiceKickDialog.hidden = true;
+});
 const participantsElement = document.getElementById("voiceParticipants");
 const countElement = document.getElementById("voiceParticipantCount");
 
@@ -1701,7 +1706,9 @@ async function joinVoice() {
         setStatus(`Connected to ${selectedChannel}`);
         if (user?.isAnonymous) {
             clearTimeout(guestVoiceTimer);
-            guestVoiceTimer=setTimeout(()=>{if(localStream){setStatus('Guest voice session ended after 30 minutes. You may rejoin.');leaveVoice();}},GUEST_VOICE_LIMIT_MS);
+            guestVoiceTimer = setTimeout(() => {
+                void endGuestVoiceSession();
+            }, GUEST_VOICE_LIMIT_MS);
         }
 
     } catch (error) {
@@ -1741,6 +1748,18 @@ async function joinVoice() {
             joinButton.disabled = false;
         }
         publishVoiceUiState();
+    }
+}
+
+async function endGuestVoiceSession() {
+    if (!user?.isAnonymous || !localStream) return;
+    await leaveVoice();
+    setStatus("Guest voice session ended after 30 minutes. Create an account to enjoy uninterrupted voice chat.");
+    if (guestVoiceKickDialog) {
+        guestVoiceKickDialog.hidden = false;
+        guestVoiceKickOk?.focus();
+    } else {
+        alert("Your guest voice session ended after 30 minutes. You may rejoin, and the 30-minute limit will apply again. Create an account for uninterrupted voice chat.");
     }
 }
 
