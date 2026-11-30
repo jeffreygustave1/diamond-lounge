@@ -510,11 +510,11 @@ service cloud.firestore {
     // Private DM calling: each call is visible only to its two participants.
     match /dmCalls/{callId} {
       function isParticipant() {
-        return request.auth != null
+        return isMemberAccount()
           && request.auth.uid in resource.data.participants;
       }
       allow read: if isParticipant();
-      allow create: if request.auth != null
+      allow create: if isMemberAccount()
         && request.resource.data.keys().hasOnly(['callerUid','calleeUid','callerName','participants','callType','status','createdAt'])
         && request.resource.data.callerUid == request.auth.uid
         && request.resource.data.calleeUid is string
@@ -546,7 +546,7 @@ service cloud.firestore {
           return get(/databases/$(database)/documents/dmCalls/$(callId)).data;
         }
         function participant() {
-          return request.auth != null && request.auth.uid in parentCall().participants;
+          return isMemberAccount() && request.auth.uid in parentCall().participants;
         }
         allow read: if participant() && candidateCollection in ['callerCandidates','calleeCandidates'];
         allow create: if participant()
