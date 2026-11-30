@@ -6126,28 +6126,6 @@ button {
 }
 
 
-/* Remote Watch viewers: muted autoplay is allowed by browser policy.
-   The viewer can explicitly enable sound without needing to expand the tile. */
-.dl-watch-player { position: relative !important; }
-.dl-watch-player .dl-watch-audio-prompt {
-  position: absolute !important;
-  left: 12px !important;
-  bottom: 12px !important;
-  z-index: 40 !important;
-  padding: 9px 13px !important;
-  border: 1px solid rgba(199,169,107,.7) !important;
-  border-radius: 10px !important;
-  background: rgba(15,17,22,.94) !important;
-  color: #f5e8c9 !important;
-  font: 700 12px/1.2 inherit !important;
-  cursor: pointer !important;
-  box-shadow: 0 5px 18px rgba(0,0,0,.35) !important;
-}
-.dl-watch-player .dl-watch-audio-prompt:hover {
-  background: rgba(38,40,48,.98) !important;
-}
-
-
 /* SHARED VIDEO PLAYBACK: keep screen shares and Watch tiles at a real,
    visible size so the browser does not need a fullscreen/expand gesture
    before it starts rendering frames. */
