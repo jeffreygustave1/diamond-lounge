@@ -19,6 +19,7 @@ import {
     query,
     serverTimestamp,
     setDoc,
+    runTransaction,
     updateDoc,
     where
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
@@ -1005,18 +1006,68 @@ async function consumeServerInviteFromUrl() {
 }
 
 async function ensureUserProfile() {
-    if (!currentUser) return;
+    if (!currentUser || isGuestAccount()) return;
 
     const userRef = doc(db, "users", currentUser.uid);
     const snapshot = await getDoc(userRef);
+    if (snapshot.exists()) return;
 
-    if (!snapshot.exists()) {
-        await setDoc(userRef, {
+    const displayName = (currentUser.displayName || currentUser.email?.split("@")[0] || "Member").slice(0, 30);
+    await setDoc(userRef, {
+        uid: currentUser.uid,
+        displayName,
+        createdAt: serverTimestamp()
+    });
+
+    // A deterministic welcome post prevents duplicate greetings on refresh.
+    const welcomeRef = doc(db, "messages", "welcome-" + currentUser.uid);
+    const welcomeSnapshot = await getDoc(welcomeRef);
+    if (!welcomeSnapshot.exists()) {
+        await setDoc(welcomeRef, {
             uid: currentUser.uid,
-            displayName: (currentUser.displayName || "Member").slice(0, 30),
-            createdAt: serverTimestamp()
+            username: displayName,
+            channelId: "general",
+            text: "Welcome @" + displayName + " to Diamond Lounge! Make yourself at home and say hello.",
+            timestamp: serverTimestamp()
         });
     }
+}
+
+function appendRichMessageText(container, value) {
+    const text = String(value || "");
+    const tokenPattern = /(https?:\/\/[^\s<>"']+|@[\p{L}\p{N}_.-]{1,30})/gu;
+    let cursor = 0;
+    for (const match of text.matchAll(tokenPattern)) {
+        const token = match[0];
+        const start = match.index ?? 0;
+        if (start > cursor) container.append(document.createTextNode(text.slice(cursor, start)));
+        if (token.startsWith("http://") || token.startsWith("https://")) {
+            const cleanUrl = token.replace(/[),.!?]+$/g, "");
+            const trailing = token.slice(cleanUrl.length);
+            try {
+                const url = new URL(cleanUrl);
+                if (url.protocol === "http:" || url.protocol === "https:") {
+                    const link = document.createElement("a");
+                    link.className = "dl-message-link";
+                    link.href = url.href;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    link.textContent = cleanUrl;
+                    container.append(link);
+                } else container.append(document.createTextNode(cleanUrl));
+            } catch {
+                container.append(document.createTextNode(cleanUrl));
+            }
+            if (trailing) container.append(document.createTextNode(trailing));
+        } else {
+            const mention = document.createElement("span");
+            mention.className = "dl-message-mention";
+            mention.textContent = token;
+            container.append(mention);
+        }
+        cursor = start + token.length;
+    }
+    if (cursor < text.length) container.append(document.createTextNode(text.slice(cursor)));
 }
 
 // ==================================================
@@ -1060,10 +1111,8 @@ function loadMessages(channelName) {
                 const author = document.createElement("strong");
                 author.textContent = `${data.username || "Member"}: `;
 
-                message.append(
-                    author,
-                    document.createTextNode(data.text || "")
-                );
+                message.append(author);
+                appendRichMessageText(message, data.text || "");
 
                 messagesElement.appendChild(message);
             });
@@ -1367,14 +1416,22 @@ async function openConversation(member) {
 
     try {
         const conversationRef = doc(db, "conversations", openingId);
-        const snapshot = await getDoc(conversationRef);
-
-        if (!snapshot.exists()) {
-            await setDoc(conversationRef, {
-                participantUids: [currentUser.uid, member.uid],
-                createdAt: serverTimestamp()
-            });
-        }
+        await runTransaction(db, async transaction => {
+            const snapshot = await transaction.get(conversationRef);
+            if (!snapshot.exists()) {
+                transaction.set(conversationRef, {
+                    participantUids: [currentUser.uid, member.uid],
+                    createdAt: serverTimestamp()
+                });
+                return;
+            }
+            const participants = snapshot.data().participantUids;
+            if (!Array.isArray(participants) ||
+                !participants.includes(currentUser.uid) ||
+                !participants.includes(member.uid)) {
+                throw new Error("This private conversation has invalid participant records.");
+            }
+        });
 
         if (currentConversationId === openingId) {
             loadDirectMessages();
@@ -1383,8 +1440,13 @@ async function openConversation(member) {
         console.error("Private conversation failed:", error);
 
         if (dmMessages) {
-            dmMessages.textContent =
-                "This private conversation could not be opened.";
+            dmMessages.textContent = error.code === "permission-denied"
+                ? "Firebase denied access to this private conversation. Check the published Firestore rules."
+                : (error.message || "This private conversation could not be opened.");
+        }
+        if (dmStatus) {
+            dmStatus.textContent = error.code || error.message || "Conversation could not open.";
+            dmStatus.classList.add("error");
         }
     }
 }
@@ -1427,10 +1489,8 @@ function loadDirectMessages() {
                 const author = document.createElement("strong");
                 author.textContent = `${data.username || "Member"}: `;
 
-                message.append(
-                    author,
-                    document.createTextNode(data.text || "")
-                );
+                message.append(author);
+                appendRichMessageText(message, data.text || "");
 
                 dmMessages.appendChild(message);
             });
@@ -1471,12 +1531,18 @@ async function sendDirectMessage() {
         );
 
         dmMessageInput.value = "";
+        if (dmStatus) {
+            dmStatus.textContent = "";
+            dmStatus.classList.remove("error");
+        }
         dmMessageInput.focus();
     } catch (error) {
         console.error("Private message send failed:", error);
 
         if (dmStatus) {
-            dmStatus.textContent = "Your message could not be sent.";
+            dmStatus.textContent = error.code === "permission-denied"
+                ? "Firebase denied this private message. Check the published Firestore rules."
+                : "Your message could not be sent: " + (error.code || error.message || "unknown error");
             dmStatus.classList.add("error");
         }
     } finally {
