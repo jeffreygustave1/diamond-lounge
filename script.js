@@ -658,7 +658,8 @@ document.addEventListener("click", (event) => {
     if (!window.matchMedia("(max-width: 900px)").matches ||
         !dashboard?.classList.contains("mobile-nav-open")) return;
     const target = event.target instanceof Element ? event.target : event.target?.parentElement;
-    if (target?.closest("#mobileSidebar")) return;
+    // Watch is a body-level overlay; its controls must not close the mobile drawer.
+    if (target?.closest("#mobileSidebar, .dl-watch-overlay")) return;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
