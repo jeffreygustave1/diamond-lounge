@@ -1238,52 +1238,94 @@ function loadMembers() {
     );
 }
 
+const dmMemberProfileCache = new Map();
+
 function renderMembers() {
     if (!dmMemberList) return;
-
     dmMemberList.replaceChildren();
-
     const searchText = (memberSearch?.value || "").trim().toLowerCase();
-
-    const filtered = members.filter((member) =>
-        member.displayName.toLowerCase().includes(searchText)
+    const filtered = members.filter(member =>
+        String(member.displayName || "").toLowerCase().includes(searchText)
     );
 
     if (!filtered.length) {
         const empty = document.createElement("li");
         empty.className = "dm-empty";
-        empty.textContent = searchText
-            ? "No members match your search."
-            : "No other members have joined yet.";
-
+        empty.textContent = searchText ? "No members match your search." : "No other members have joined yet.";
         dmMemberList.appendChild(empty);
         return;
     }
 
-    filtered.forEach((member) => {
+    filtered.forEach(member => {
         const item = document.createElement("li");
         item.className = "dm-member-item";
-
         const button = document.createElement("button");
         button.type = "button";
         button.className = "text-channel dm-channel-entry";
+        if (selectedMember?.uid === member.uid) button.classList.add("selected");
 
-        if (selectedMember?.uid === member.uid) {
-            button.classList.add("selected");
-        }
+        const avatar = document.createElement("span");
+        avatar.className = "dm-member-avatar";
+        avatar.textContent = String(member.displayName || "M").trim().slice(0, 1).toUpperCase();
+        avatar.setAttribute("aria-hidden", "true");
 
         const name = document.createElement("span");
         name.className = "dm-channel-name";
-        name.textContent = member.displayName;
-
-        button.append(name);
-
-        button.addEventListener("click", () => {
-            void openConversation(member);
-        });
-
+        name.textContent = member.displayName || "Member";
+        const identity = document.createElement("span");
+        identity.className = "dm-member-identity";
+        identity.append(name);
+        button.append(avatar, identity);
+        button.addEventListener("click", () => void openConversation(member));
         item.appendChild(button);
         dmMemberList.appendChild(item);
+
+        if (!member.uid) return;
+        let profilePromise = dmMemberProfileCache.get(member.uid);
+        if (!profilePromise) {
+            profilePromise = getDoc(doc(db, "users", member.uid))
+                .then(snapshot => snapshot.exists() ? snapshot.data() : {})
+                .catch(() => ({}));
+            dmMemberProfileCache.set(member.uid, profilePromise);
+        }
+        profilePromise.then(profile => {
+            if (!button.isConnected) return;
+            if (typeof profile.picture === "string" && profile.picture) {
+                const image = document.createElement("img");
+                image.src = profile.picture;
+                image.alt = "";
+                avatar.replaceChildren(image);
+            } else {
+                const presets = {
+                    gold: ["#c7a96b", "#1a1610", "G"], silver: ["#c9ccd2", "#191a1d", "S"],
+                    emerald: ["#4f8a63", "#eef7f0", "E"], ruby: ["#a5535a", "#fbeeee", "R"],
+                    royal: ["#5a5fa5", "#eeeffb", "V"], diamond: ["#2b2924", "#e1c98f", "✦"]
+                };
+                const preset = presets[profile.avatar] || presets.diamond;
+                avatar.style.background = preset[0];
+                avatar.style.color = preset[1];
+                avatar.textContent = preset[2];
+            }
+            cosmeticClassNames(profile.cosmetics).forEach(className => {
+                if (className.startsWith("dl-aura-") || className.startsWith("dl-frame-")) avatar.classList.add(className);
+                if (className.startsWith("dl-nameplate-")) name.classList.add(className);
+            });
+            const badges = Array.isArray(profile.cosmetics?.badges) ? profile.cosmetics.badges : [];
+            if (badges.length) {
+                const rail = document.createElement("span");
+                rail.className = "dl-cosmetic-badge-rail";
+                badges.slice(0, 3).forEach(id => {
+                    const option = PROFILE_COSMETIC_CATALOG.badges.find(entry => entry.id === id);
+                    if (!option) return;
+                    const chip = document.createElement("span");
+                    chip.className = "dl-cosmetic-badge-chip";
+                    chip.textContent = option.label || option.name || "✦";
+                    chip.title = option.label || option.name || id;
+                    rail.append(chip);
+                });
+                if (rail.childElementCount) identity.append(rail);
+            }
+        });
     });
 }
 
