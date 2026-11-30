@@ -6225,3 +6225,44 @@ button {
 .dl-watch-sound-toggle:hover{background:rgba(35,56,82,.96)}
 .dl-watch-sound-toggle:focus-visible{outline:2px solid #9ccfff;outline-offset:3px}
 .dl-watch-side #dlWatchSoundToggle{margin-top:9px}
+
+
+/* WATCH VIDEO CARDS — independent member-owned cards for personal and shared playback. */
+.dl-watch-voice-tile {
+  position:relative !important; display:flex !important; flex-direction:column !important;
+  flex:0 1 360px !important; width:min(100%,360px) !important; min-width:0 !important;
+  min-height:0 !important; height:auto !important; aspect-ratio:auto !important;
+  padding:8px !important; overflow:hidden !important; gap:7px !important;
+}
+.dl-watch-voice-tile .dl-watch-voice-title {
+  display:flex !important; align-items:center !important; gap:7px !important;
+  min-width:0 !important; flex:0 0 auto !important;
+}
+.dl-watch-voice-tile .dl-watch-voice-title small { margin-left:auto !important; }
+.dl-watch-video-screen {
+  position:relative !important; display:block !important; width:100% !important;
+  min-width:0 !important; min-height:0 !important; aspect-ratio:16 / 9 !important;
+  overflow:hidden !important; border-radius:9px !important; background:#08090b !important;
+}
+.dl-watch-video-screen > .dl-watch-player,
+.dl-watch-video-host {
+  position:absolute !important; inset:0 !important; display:block !important;
+  width:100% !important; height:100% !important; min-width:0 !important;
+  min-height:0 !important; max-width:none !important; max-height:none !important;
+}
+.dl-watch-video-screen iframe,
+.dl-watch-video-host iframe {
+  position:absolute !important; inset:0 !important; display:block !important;
+  width:100% !important; height:100% !important; border:0 !important;
+}
+.dl-watch-load-personal {
+  border:1px solid rgba(96,165,250,.48) !important;
+  background:linear-gradient(110deg,rgba(37,99,235,.24),rgba(147,197,253,.14)) !important;
+}
+@media (max-width:900px) {
+  .dl-watch-overlay .dl-watch-shell { touch-action:pan-y !important; }
+  .dl-watch-overlay .dl-watch-side button,
+  .dl-watch-overlay .dl-watch-chat-launch,
+  .dl-watch-overlay .dl-watch-close { touch-action:manipulation !important; }
+  .dl-watch-voice-tile { flex-basis:100% !important; width:100% !important; }
+}
