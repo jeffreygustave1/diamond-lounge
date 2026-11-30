@@ -6218,3 +6218,25 @@ button {
         min-height: 190px !important;
     }
 }
+
+
+/* CLICKABLE CHAT LINKS + DISCORD-STYLE MENTIONS — shared across desktop/mobile */
+.dl-message-link {
+    color: #8fc7ff !important;
+    text-decoration: underline !important;
+    text-decoration-color: rgba(143,199,255,.55) !important;
+    overflow-wrap: anywhere !important;
+    cursor: pointer !important;
+}
+.dl-message-link:hover {
+    color: #c5e4ff !important;
+    text-decoration-color: currentColor !important;
+}
+.dl-message-mention {
+    display: inline;
+    padding: 1px 4px;
+    border-radius: 4px;
+    color: #b9d9ff;
+    background: rgba(65,125,205,.22);
+    font-weight: 700;
+}
