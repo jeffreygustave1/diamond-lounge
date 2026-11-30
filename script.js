@@ -2463,8 +2463,12 @@ function syncDiscordScreenShareLayout() {
         !screenStage.hidden &&
         screenContainer?.querySelector(".remote-video-screen:not([hidden])")
     );
+    // Screen sharing is an independent square media card. Never change the
+    // voice-call layout, member cards, or room background when it starts/stops.
     document.querySelectorAll(".created-server-voice-call").forEach(call => {
-        call.classList.toggle("is-screen-sharing", active);
+        call.classList.remove("is-screen-sharing");
+        const mediaLayer = call.querySelector(".created-server-voice-remote-media");
+        mediaLayer?.classList.toggle("has-screen-share", active);
     });
 }
 
@@ -4432,7 +4436,7 @@ document.addEventListener("pointerdown", (event) => {
             lastTapTarget = tile;
             lastTapTime = now;
         }
-    });
+    }, true);
 
     document.addEventListener("dblclick", event => {
         if (Date.now() - lastTouchExpandTime < 700) return;
@@ -4440,7 +4444,7 @@ document.addEventListener("pointerdown", (event) => {
         if (!tile || event.target.closest(".dl-media-minimize")) return;
         event.preventDefault();
         toggleExpanded(tile);
-    });
+    }, true);
 
     document.addEventListener("keydown", event => {
         if (event.key === "Escape") {
