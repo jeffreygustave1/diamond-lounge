@@ -387,7 +387,7 @@ function renderCosmeticPicker(containerId, group) {
         button.type = "button";
         button.className = "dl-cosmetic-option";
         const canUseCollection = hasPremiumCategoryAccess(group);
-        button.disabled = !canUseCollection;
+        button.disabled = false;
         button.classList.toggle("is-locked", !canUseCollection);
         const chosen = isBadgeGroup
             ? selectedProfileCosmetics.badges.includes(option.id)
@@ -453,7 +453,7 @@ function renderServerThemePicker() {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "dl-cosmetic-option";
-        button.disabled = !canCustomize;
+        button.disabled = false;
         button.classList.toggle("selected", activeServerAppearanceTheme === theme.id);
         button.setAttribute("aria-pressed", activeServerAppearanceTheme === theme.id ? "true" : "false");
         const swatch = document.createElement("span");
@@ -3893,7 +3893,7 @@ async function loadProfile() {
         currentProfileBadges = Array.isArray(data.badges)
             ? data.badges.map(value => String(value).trim()).filter(Boolean).slice(0, 4)
             : [];
-        currentProfileCosmetics = hasCustomizationCollectionAccess()
+        currentProfileCosmetics = (hasCustomizationCollectionAccess() || Object.values(premiumCategoryEntitlements).some(Boolean))
             ? normalizeProfileCosmetics(data.cosmetics)
             : normalizeProfileCosmetics({});
         selectedProfileCosmetics = {
@@ -4203,7 +4203,7 @@ profileForm?.addEventListener("submit", async (event) => {
             badges: nextBadges,
             updatedAt: serverTimestamp()
         };
-        if (hasCustomizationCollectionAccess()) {
+        if (hasCustomizationCollectionAccess() || Object.values(premiumCategoryEntitlements).some(Boolean)) {
             profileUpdate.cosmetics = normalizeProfileCosmetics(selectedProfileCosmetics);
         }
         await setDoc(doc(db, "users", currentUser.uid), profileUpdate, { merge: true });
