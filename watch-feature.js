@@ -66,7 +66,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   let voiceStage = window.diamondActiveVoiceStage || document.querySelector(".created-server-voice-stage");
   let ownTile = null, ownPlayer = null, ownVideoId = null, ownShared = false, ownUrl = "";
   let apiReady = !!window.YT?.Player, apiLoading = false, remoteVideosUnsub = null, remoteChatUnsub = null;
-  let chatRoom = null, syncTimer = null, remoteCards = new Map(), remoteAudioEnabled = true, attachedRoomId = null;
+  let chatRoom = null, syncTimer = null, remoteCards = new Map(), remoteVideoData = new Map(), activeVoiceUids = new Set(), remoteAudioEnabled = true, attachedRoomId = null, presenceUnsub = null;
   const muteButton = $("dlWatchMuteVoice"), deafenButton = $("dlWatchDeafenVoice");
   const soundSide = $("dlWatchSoundToggle");
 
@@ -104,10 +104,16 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   function mountOwnTile() {
     if (!ownTile) {
       ownTile = makeTile("Your Watch", !ownShared);
+      ownTile.tile.dataset.dlWatchUid = user?.uid || "self";
       ownTile.screen.append(player);
     }
     const stage = currentStage();
-    if (stage && voice.connected && ownTile.tile.parentElement !== stage) stage.prepend(ownTile.tile);
+    if (stage && voice.connected) {
+      stage.querySelectorAll(".dl-watch-voice-tile").forEach(tile => {
+        if (tile !== ownTile.tile && tile.dataset.dlWatchUid === (user?.uid || "self")) tile.remove();
+      });
+      if (ownTile.tile.parentElement !== stage) stage.prepend(ownTile.tile);
+    }
     requestAnimationFrame(() => requestAnimationFrame(resizePlayers));
   }
   function removeOwnTile() {
@@ -168,10 +174,18 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     requestAnimationFrame(() => requestAnimationFrame(resizePlayers));
   }
   async function buildRemotePlayer(uid, data) {
+    if (!activeVoiceUids.has(uid) || uid === user?.uid) return;
     let card = remoteCards.get(uid);
     if (!card) {
       card = makeTile(data.name || "Member's Watch", false);
-      currentStage()?.append(card.tile);
+      card.tile.dataset.dlWatchUid = uid;
+      const stage = currentStage();
+      if (stage) {
+        stage.querySelectorAll(".dl-watch-voice-tile").forEach(tile => {
+          if (tile.dataset.dlWatchUid === uid) tile.remove();
+        });
+        stage.append(card.tile);
+      }
       remoteCards.set(uid, { ...card, player:null, videoId:null, data });
     }
     const entry = remoteCards.get(uid);
@@ -274,15 +288,21 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   window.addEventListener("resize",resizePlayers,{passive:true});
   window.addEventListener("diamond-voice-stage",event=>{
     voiceStage=event.detail?.stage||null;
-    if (ownTile && currentStage()) currentStage().prepend(ownTile.tile);
-    for (const card of remoteCards.values()) if(currentStage()) currentStage().append(card.tile);
-    requestAnimationFrame(resizePlayers);
+    const stage = currentStage();
+    if (ownTile && stage) stage.prepend(ownTile.tile);
+    for (const [uid, card] of remoteCards) {
+      if (!activeVoiceUids.has(uid)) continue;
+      if (stage) stage.append(card.tile);
+    }
+    requestAnimationFrame(() => requestAnimationFrame(resizePlayers));
   });
 
   function roomVideos() { return voice.roomId ? collection(db,"voiceRooms",voice.roomId,"watch","state","videos") : null; }
   function chatCollection() { return voice.roomId ? collection(db,"voiceRooms",voice.roomId,"watch","state","messages") : null; }
   function detachRoom() {
-    remoteVideosUnsub?.(); remoteChatUnsub?.(); remoteVideosUnsub=remoteChatUnsub=null;
+    remoteVideosUnsub?.(); remoteChatUnsub?.(); presenceUnsub?.();
+    remoteVideosUnsub=remoteChatUnsub=presenceUnsub=null;
+    remoteVideoData.clear(); activeVoiceUids.clear();
     chatRoom=null; messages.replaceChildren(); clearInterval(syncTimer); syncTimer=null;
     for (const entry of remoteCards.values()) { try { entry.player?.destroy(); } catch {} entry.tile.remove(); }
     remoteCards.clear();
@@ -316,16 +336,38 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
         .catch(error => console.warn("Could not remove Watch video after changing voice rooms:",error));
     }
     attachedRoomId = nextRoomId;
-    remoteVideosUnsub=onSnapshot(roomVideos(),snapshot=>{
-      const active = new Set();
+    // A video document alone does not prove its owner is still in this voice room.
+    // Gate remote cards against the authoritative, fresh voice participant roster.
+    presenceUnsub=onSnapshot(collection(db,"voiceRooms",nextRoomId,"participants"),snapshot=>{
+      const now=Date.now(), fresh=new Set();
       snapshot.forEach(item=>{
-        const data=item.data(); active.add(item.id);
-        if(item.id===user.uid) return; // Your own card is already rendered locally.
-        if(data.videoId) buildRemotePlayer(item.id,data);
+        const member=item.data(), serverMs=member.heartbeatServerAt?.toMillis?.();
+        const age=Number.isFinite(serverMs) ? now-serverMs : now-Number(member.heartbeatAt||0);
+        if(member.uid && age>=0 && age<90000) fresh.add(member.uid);
       });
-      for(const [uid,entry] of remoteCards) if(!active.has(uid)) {
+      activeVoiceUids=fresh;
+      for(const [uid,entry] of remoteCards) if(!fresh.has(uid) || uid===user?.uid) {
         try { entry.player?.destroy(); } catch {}
         entry.tile.remove(); remoteCards.delete(uid);
+      }
+      for(const [uid,data] of remoteVideoData) {
+        if(fresh.has(uid) && uid!==user?.uid && data.videoId) void buildRemotePlayer(uid,data);
+      }
+    },error=>console.warn("Watch voice roster:",error));
+    remoteVideosUnsub=onSnapshot(roomVideos(),snapshot=>{
+      const active = new Set();
+      remoteVideoData.clear();
+      snapshot.forEach(item=>{
+        const data=item.data(); active.add(item.id);
+        if(item.id===user.uid) return; // Own playback is rendered once, locally.
+        if(data.videoId) remoteVideoData.set(item.id,data);
+      });
+      for(const [uid,entry] of remoteCards) if(!active.has(uid) || !activeVoiceUids.has(uid)) {
+        try { entry.player?.destroy(); } catch {}
+        entry.tile.remove(); remoteCards.delete(uid);
+      }
+      for(const [uid,data] of remoteVideoData) {
+        if(activeVoiceUids.has(uid)) void buildRemotePlayer(uid,data);
       }
     },error=>{ console.error("Watch video listener:",error); setStatus("Could not load shared videos."); });
     chatRoom=chatCollection();
@@ -357,7 +399,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     input.setCustomValidity("");
     if(!voice.connected||!voice.roomId||!user) { setStatus("Join a voice channel first."); return; }
     ownVideoId=id; ownUrl="https://www.youtube.com/watch?v="+id; ownShared=shared;
-    if(!ownTile) { ownTile=makeTile("Your Watch",!shared); ownTile.screen.append(player); }
+    if(!ownTile) { ownTile=makeTile("Your Watch",!shared); ownTile.tile.dataset.dlWatchUid=user.uid; ownTile.screen.append(player); }
     ownTile.title.textContent="Your Watch";
     ownTile.tile.querySelector("small").textContent=shared?"Shared with voice channel":"Only visible to you";
     mountOwnTile();
