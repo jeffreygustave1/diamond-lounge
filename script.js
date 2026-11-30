@@ -4334,55 +4334,38 @@ async function startSilverGifCheckout(button, note) {
     }
 }
 
-async function startPremiumCategoryCheckout(category) {
-    const sku = premiumCategorySku(category);
-    const note = document.getElementById("dlStorePaymentNote");
-    if (!sku || !auth.currentUser || auth.currentUser.isAnonymous) { if (note) note.textContent = "Sign in with a member account to purchase this category."; return; }
-    if (hasPremiumCategoryAccess(category)) return;
-    const button = document.querySelector('[data-premium-buy="'+category+'"]');
-    if (button) { button.disabled = true; button.textContent = "Opening secure checkout…"; }
+async function startPremiumCheckout(sku, button, note) {
+    const routes = new Set(["customization-collection","profile-auras","avatar-frames","nameplate-styles","profile-badges","profile-backdrops","server-themes","silver-gif-pack"]);
+    if (!routes.has(sku)) return;
+    const current = auth.currentUser;
+    if (!current || current.isAnonymous) { if (note) note.textContent = "Sign in with a member account before purchasing."; return; }
+    if (sku === "customization-collection" && hasCustomizationCollectionAccess()) { if (note) note.textContent = "The complete customization collection is already unlocked."; return; }
+    const category = Object.keys(PREMIUM_CATEGORY_FIELDS).find(key => premiumCategorySku(key) === sku);
+    if (category && hasPremiumCategoryAccess(category)) { if (note) note.textContent = "This category is already unlocked."; return; }
+    if (button) { button.disabled = true; button.dataset.checkoutBusy = "true"; button.textContent = "Opening secure checkout…"; }
     try {
-        const token = await auth.currentUser.getIdToken();
+        const token = await current.getIdToken(true);
         const response = await fetch(PREMIUM_WORKER_URL + "/checkout/" + sku, { method:"POST", headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"} });
-        const data = await response.json();
-        if (!response.ok || !data.url) throw new Error(data.error || "Checkout could not be started.");
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.url || !/^https:\/\/checkout\.stripe\.com\//i.test(data.url)) throw new Error(data.error || "Secure checkout could not be opened. Please try again.");
         window.location.assign(data.url);
     } catch (error) {
-        if (note) note.textContent = error.message || "Unable to start checkout.";
-        if (button) { button.disabled = false; button.textContent = "Unlock category · $1.99"; }
+        console.error("Diamond Lounge checkout failed:", sku, error);
+        if (note) note.textContent = error.message || "Unable to start secure checkout.";
+        if (button) { button.disabled = false; delete button.dataset.checkoutBusy; button.textContent = sku === "customization-collection" ? "Try checkout again · $4.99" : sku === "silver-gif-pack" ? "Continue to checkout" : "Unlock category · $1.99"; }
     }
 }
-document.querySelectorAll("[data-premium-buy]").forEach(button => button.addEventListener("click", () => void startPremiumCategoryCheckout(button.dataset.premiumBuy)));
-
-async function startCustomizationCollectionCheckout(button, note) {
-    if (!auth.currentUser || auth.currentUser.isAnonymous) {
-        if (note) note.textContent = "Create a member account and sign in before purchasing the Customization Collection.";
-        return;
-    }
-    if (hasCustomizationCollectionAccess()) {
-        if (note) note.textContent = "The Customization Collection is already unlocked for this account.";
-        return;
-    }
-    button.disabled = true;
-    button.textContent = "Opening secure checkout…";
-    try {
-        const token = await auth.currentUser.getIdToken();
-        const response = await fetch(PREMIUM_WORKER_URL + "/checkout/customization-collection", {
-            method: "POST",
-            headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }
-        });
-        const data = await response.json();
-        if (!response.ok || !data.url) throw new Error(data.error || "Checkout could not be started.");
-        window.location.assign(data.url);
-    } catch (error) {
-        if (note) note.textContent = error.message || "Unable to start checkout.";
-        button.disabled = false;
-        button.textContent = "Try checkout again · $4.99";
-    }
+function startPremiumCategoryCheckout(category, button) {
+    return startPremiumCheckout(premiumCategorySku(category), button, document.getElementById("dlStorePaymentNote"));
 }
-document.getElementById("dlBuyCustomizationCollection")?.addEventListener("click", event => {
-    void startCustomizationCollectionCheckout(event.currentTarget, document.getElementById("dlStorePaymentNote"));
-});
+document.addEventListener("click", event => {
+    const button = event.target.closest("[data-premium-checkout], [data-premium-buy]");
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const sku = button.dataset.premiumCheckout || premiumCategorySku(button.dataset.premiumBuy);
+    void startPremiumCheckout(sku, button, document.getElementById("dlStorePaymentNote"));
+}, true);
 
 document.querySelector('[data-cosmetic="silver-gif"]')?.addEventListener("click", (event) => {
     const button = event.currentTarget;
