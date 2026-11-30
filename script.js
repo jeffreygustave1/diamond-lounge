@@ -1124,7 +1124,10 @@ function loadMessages(channelName) {
                 message.className = "message";
 
                 const author = document.createElement("strong");
-                author.textContent = `${data.username || "Member"}: `;
+                // Welcome posts are system announcements, even if an older cached or legacy
+                // document still contains the joining member as its stored username.
+                const authorName = entry.id.startsWith("welcome-") ? "Diamond Lounge" : (data.username || "Member");
+                author.textContent = `${authorName}: `;
 
                 message.append(author);
                 appendRichMessageText(message, data.text || "");
