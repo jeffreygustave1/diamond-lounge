@@ -5427,22 +5427,31 @@ button {
 }
 
 
-/* SCREEN SHARE: use a true widescreen tile, not a square black card.
-   The stream and all of its wrappers occupy the entire 16:9 tile on desktop
-   and mobile; participant profile cards retain their existing sizing. */
+/* SCREEN SHARE: render as an ordinary participant tile on every device.
+   Same footprint as member profile cards; fullscreen remains a separate gesture. */
 .created-server-voice-call .created-server-voice-stage > .created-server-voice-remote-media.has-screen-share {
-    grid-column: 1 / -1 !important;
+    position: relative !important;
+    inset: auto !important;
+    display: block !important;
+    grid-column: auto !important;
     grid-row: auto !important;
+    justify-self: stretch !important;
+    align-self: stretch !important;
     width: 100% !important;
     height: auto !important;
+    min-width: 0 !important;
     min-height: 0 !important;
-    aspect-ratio: 16 / 9 !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    aspect-ratio: 1 / 1 !important;
     padding: 0 !important;
+    margin: 0 !important;
     border: 0 !important;
-    border-radius: 8px !important;
-    background: transparent !important;
+    border-radius: 9px !important;
+    background: #08090b !important;
     box-shadow: none !important;
     overflow: hidden !important;
+    box-sizing: border-box !important;
 }
 .created-server-voice-remote-media.has-screen-share #screenShareStage,
 .created-server-voice-remote-media.has-screen-share #remoteScreenContainer,
@@ -5461,7 +5470,8 @@ button {
     border: 0 !important;
     border-radius: 0 !important;
     overflow: hidden !important;
-    background: transparent !important;
+    background: #08090b !important;
+    box-sizing: border-box !important;
 }
 .created-server-voice-remote-media.has-screen-share #remoteScreenContainer .remote-video-screen video {
     position: absolute !important;
@@ -5475,76 +5485,14 @@ button {
     max-height: none !important;
     object-fit: contain !important;
     object-position: center center !important;
-    background: transparent !important;
+    background: #08090b !important;
 }
 @media (max-width: 600px) {
     .created-server-voice-call .created-server-voice-stage > .created-server-voice-remote-media.has-screen-share {
-        grid-column: 1 / -1 !important;
+        grid-column: auto !important;
         width: 100% !important;
         height: auto !important;
         min-height: 0 !important;
-        aspect-ratio: 16 / 9 !important;
+        aspect-ratio: 1 / 1 !important;
     }
-}
-
-/* Fullscreen screen share keeps its complete media wrapper and inner stage intact. */
-.created-server-voice-remote-media.dl-media-expanded {
-    position: fixed !important;
-    inset: 0 !important;
-    z-index: 2147483000 !important;
-    display: block !important;
-    width: 100vw !important;
-    width: 100dvw !important;
-    height: 100vh !important;
-    height: 100dvh !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    max-width: none !important;
-    max-height: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    aspect-ratio: auto !important;
-    overflow: hidden !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: #08090b !important;
-    box-shadow: none !important;
-}
-.created-server-voice-remote-media.dl-media-expanded #screenShareStage,
-.created-server-voice-remote-media.dl-media-expanded #remoteScreenContainer,
-.created-server-voice-remote-media.dl-media-expanded #remoteScreenContainer .remote-video-screen {
-    position: absolute !important;
-    inset: 0 !important;
-    display: block !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    max-width: none !important;
-    max-height: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    overflow: hidden !important;
-    background: #08090b !important;
-}
-.created-server-voice-remote-media.dl-media-expanded #remoteScreenContainer .remote-video-screen video {
-    position: absolute !important;
-    inset: 0 !important;
-    display: block !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    max-width: none !important;
-    max-height: none !important;
-    object-fit: contain !important;
-    background: #08090b !important;
-}
-.created-server-voice-remote-media.dl-media-expanded .dl-media-minimize {
-    position: fixed !important;
-    top: max(16px, env(safe-area-inset-top)) !important;
-    right: max(16px, env(safe-area-inset-right)) !important;
-    z-index: 2147483001 !important;
 }
