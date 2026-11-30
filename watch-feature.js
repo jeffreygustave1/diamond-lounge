@@ -74,9 +74,21 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   function parseVideo(raw) {
     try {
       const url = new URL(raw);
-      if (url.hostname === "youtu.be") return url.pathname.slice(1);
-      if (url.hostname === "youtube.com" || url.hostname.endsWith(".youtube.com"))
-        return url.searchParams.get("v") || url.pathname.split("/").filter(Boolean).pop();
+      const host = url.hostname.toLowerCase();
+      if (host === "youtu.be") return url.pathname.slice(1).split("/")[0] || null;
+      if (host === "youtube.com" || host.endsWith(".youtube.com")) {
+        const videoId = url.searchParams.get("v");
+        if (videoId) return videoId;
+        const listId = url.searchParams.get("list");
+        // YouTube Music/radio mixes use RD + the seed video's 11-character ID.
+        // The mix itself is not a standard embeddable playlist, so load its seed video.
+        if (listId && /^RD[A-Za-z0-9_-]{11}$/.test(listId)) return listId.slice(2);
+        if (url.pathname === "/playlist" || url.pathname === "/watch") return null;
+        const parts = url.pathname.split("/").filter(Boolean);
+        const marker = parts[0];
+        if (["embed", "shorts", "live", "v"].includes(marker)) return parts[1] || null;
+        return null;
+      }
     } catch {}
     return null;
   }
