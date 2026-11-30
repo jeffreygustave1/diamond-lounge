@@ -13,6 +13,7 @@ import {
     onSnapshot,
     query,
     setDoc,
+    serverTimestamp,
     updateDoc,
     where
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
@@ -26,24 +27,14 @@ const STALE_AFTER_MS = 90000;
 const GUEST_VOICE_LIMIT_MS = 30 * 60 * 1000;
 let guestVoiceTimer = null;
 
-// Presence expiry uses this device's monotonic clock, not wall-clock timestamps
-// written by another device. This prevents phone/desktop clock skew from
-// incorrectly hiding live voice participants.
-const presenceClock = new Map();
-function monotonicPresenceNow() {
-    return globalThis.performance?.now?.() ?? Date.now();
-}
+// Presence expiry uses Firestore server timestamps so old participant
+// documents do not appear newly online after a page refresh.
 function presenceAgeMs(room, member) {
     if (!room || !member?.uid) return Infinity;
-    const key = room + ":" + member.uid;
-    const heartbeatAt = Number(member.heartbeatAt || 0);
-    const sessionId = String(member.sessionId || "");
-    let state = presenceClock.get(key);
-    if (!state || state.heartbeatAt !== heartbeatAt || state.sessionId !== sessionId) {
-        state = { heartbeatAt, sessionId, seenAt: monotonicPresenceNow() };
-        presenceClock.set(key, state);
-    }
-    return monotonicPresenceNow() - state.seenAt;
+    const serverTime = member.heartbeatServerAt?.toMillis?.();
+    if (Number.isFinite(serverTime)) return Math.max(0, Date.now() - serverTime);
+    const legacyTime = Number(member.heartbeatAt || 0);
+    return legacyTime > 0 ? Math.max(0, Date.now() - legacyTime) : Infinity;
 }
 function isPresenceFresh(room, member) {
     return Boolean(member?.uid) && presenceAgeMs(room, member) < STALE_AFTER_MS;
@@ -1794,6 +1785,7 @@ async function joinVoice() {
 
                 sessionId,
                 heartbeatAt: Date.now(),
+                heartbeatServerAt: serverTimestamp(),
 
                 cameraOn,
                 screenOn,
