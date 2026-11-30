@@ -6024,9 +6024,8 @@ button {
   position: absolute !important;
   inset: -3px !important;
   z-index: 20 !important;
-  border: 2px solid transparent !important;
+  border: 2px solid transparent;
   border-radius: 50% !important;
-  box-shadow: none;
   pointer-events: none !important;
 }
 
