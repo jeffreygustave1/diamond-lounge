@@ -5425,3 +5425,64 @@ button {
     max-height: 100% !important;
     object-fit: contain !important;
 }
+
+
+/* SCREEN SHARE: use a true widescreen tile, not a square black card.
+   The stream and all of its wrappers occupy the entire 16:9 tile on desktop
+   and mobile; participant profile cards retain their existing sizing. */
+.created-server-voice-call .created-server-voice-stage > .created-server-voice-remote-media.has-screen-share {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 16 / 9 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+}
+.created-server-voice-remote-media.has-screen-share #screenShareStage,
+.created-server-voice-remote-media.has-screen-share #remoteScreenContainer,
+.created-server-voice-remote-media.has-screen-share #remoteScreenContainer .remote-video-screen {
+    position: absolute !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+    background: transparent !important;
+}
+.created-server-voice-remote-media.has-screen-share #remoteScreenContainer .remote-video-screen video {
+    position: absolute !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: contain !important;
+    object-position: center center !important;
+    background: transparent !important;
+}
+@media (max-width: 600px) {
+    .created-server-voice-call .created-server-voice-stage > .created-server-voice-remote-media.has-screen-share {
+        grid-column: 1 / -1 !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        aspect-ratio: 16 / 9 !important;
+    }
+}
