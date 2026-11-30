@@ -187,7 +187,9 @@ let serverLongPressTimer = null;
 let suppressServerClick = false;
 
 let currentAvatar = "diamond";
+let selectedAvatar = "diamond";
 let uploadedPicture = "";
+let selectedUploadedPicture = "";
 const DIAMOND_LOUNGE_OWNER_UID = "NlOxj6tdInP9SMKcYIUtz1MeZ2z2";
 const DIAMOND_LOUNGE_OWNER_EMAIL = "jeffreygustave1@gmail.com";
 function isDiamondLoungeOwner() {
@@ -320,12 +322,11 @@ function cosmeticClassNames(cosmetics) {
     ].filter(Boolean);
 }
 function applyProfileCosmetics() {
-    const c = normalizeProfileCosmetics(selectedProfileCosmetics);
+    const c = normalizeProfileCosmetics(currentProfileCosmetics);
     const avatarTargets = [
         myProfilePicture,
         document.getElementById("mainVoiceUserAvatar"),
-        document.getElementById("createdServerVoiceUserAvatar"),
-        document.querySelector(".profile-modal-preview")
+        document.getElementById("createdServerVoiceUserAvatar")
     ].filter(Boolean);
     avatarTargets.forEach(element => {
         [...element.classList].filter(name =>
@@ -362,6 +363,16 @@ function applyProfileCosmetics() {
     renderCosmeticBadgeRail(document.getElementById("currentUserCosmeticBadges"), c.badges);
     renderCosmeticBadgeRail(document.getElementById("mainVoiceUserCosmeticBadges"), c.badges);
     renderCosmeticBadgeRail(document.getElementById("createdServerVoiceUserCosmeticBadges"), c.badges);
+}
+function applyProfileCosmeticsToPreview() {
+    const preview = document.querySelector(".profile-modal-preview");
+    if (!preview) return;
+    [...preview.classList].filter(name =>
+        name.startsWith("dl-aura-") || name.startsWith("dl-frame-")
+    ).forEach(name => preview.classList.remove(name));
+    cosmeticClassNames(selectedProfileCosmetics)
+        .filter(name => name.startsWith("dl-aura-") || name.startsWith("dl-frame-"))
+        .forEach(name => preview.classList.add(name));
 }
 function renderCosmeticBadgeRail(container, badgeIds) {
     if (!container) return;
@@ -430,7 +441,7 @@ function renderCosmeticPicker(containerId, group) {
                 selectedProfileCosmetics[group] = option.id;
             }
             renderCosmeticPickers();
-            applyProfileCosmetics();
+            applyProfileCosmeticsToPreview();
             const note = document.getElementById("dlStorePaymentNote");
             if (note) note.textContent = "Preview updated. Click Save profile below to keep your selected styles.";
         });
@@ -3853,6 +3864,25 @@ function applyAvatar(key) {
     applyProfileCosmetics();
 }
 
+function renderProfileAvatarDraft(key, picture = "") {
+    const avatarKey = AVATAR_STYLES[key] ? key : "diamond";
+    const style = avatarStyleFor(avatarKey);
+    if (profilePreviewImage) {
+        if (picture) {
+            profilePreviewImage.src = picture;
+            profilePreviewImage.alt = "Profile picture preview";
+            profilePreviewImage.style.background = "transparent";
+            profilePreviewImage.style.objectFit = "cover";
+        } else {
+            profilePreviewImage.removeAttribute("src");
+            profilePreviewImage.alt = avatarKey + " avatar preview";
+            profilePreviewImage.style.background = style.background;
+            profilePreviewImage.style.objectFit = "contain";
+        }
+        profilePreviewImage.style.display = "block";
+    }
+    profileChoiceButtons.forEach(button => button.classList.toggle("selected", !picture && button.dataset.avatar === avatarKey));
+}
 async function loadProfile() {
     if (!currentUser) return;
     let purchasedSilverGif = false;
@@ -3890,6 +3920,7 @@ async function loadProfile() {
 
         uploadedPicture =
             typeof data.picture === "string" ? data.picture : "";
+        selectedUploadedPicture = uploadedPicture;
         currentProfileBadges = Array.isArray(data.badges)
             ? data.badges.map(value => String(value).trim()).filter(Boolean).slice(0, 4)
             : [];
@@ -3902,9 +3933,9 @@ async function loadProfile() {
         };
         syncCreatedServerVoiceUser();
 
-        applyAvatar(
-            typeof data.avatar === "string" ? data.avatar : "diamond"
-        );
+        currentAvatar = typeof data.avatar === "string" && AVATAR_STYLES[data.avatar] ? data.avatar : "diamond";
+        selectedAvatar = currentAvatar;
+        applyAvatar(currentAvatar);
         applyProfileCosmetics();
         renderCosmeticPickers();
     } catch (error) {
@@ -3918,10 +3949,10 @@ async function loadProfile() {
 function openProfileModal() {
     if (!profileModal || !currentUser) return;
 
-    if (profileDisplayName) {
-        profileDisplayName.value =
-            profileName?.textContent?.trim() || "Member";
-    }
+    selectedAvatar = currentAvatar;
+    selectedUploadedPicture = uploadedPicture;
+    pendingGifFile = null;
+    rawPicture = "";
     if (profileBadgesInput) {
         profileBadgesInput.value = currentProfileBadges.join(", ");
     }
@@ -3930,7 +3961,8 @@ function openProfileModal() {
         badges: [...currentProfileCosmetics.badges]
     };
     renderCosmeticPickers();
-    applyProfileCosmetics();
+    applyProfileCosmeticsToPreview();
+    renderProfileAvatarDraft(selectedAvatar, selectedUploadedPicture);
 
     if (profileStatus) {
         profileStatus.textContent = "";
@@ -3952,7 +3984,7 @@ function openProfileModal() {
     profileModal.hidden = false;
     document.body.classList.add("modal-open");
 
-    requestAnimationFrame(() => profileDisplayName?.focus());
+    requestAnimationFrame(() => document.getElementById("profileBadgesInput")?.focus());
 }
 
 function closeProfileModal() {
@@ -3964,6 +3996,10 @@ function closeProfileModal() {
         ...currentProfileCosmetics,
         badges: [...currentProfileCosmetics.badges]
     };
+    selectedAvatar = currentAvatar;
+    selectedUploadedPicture = uploadedPicture;
+    pendingGifFile = null;
+    applyAvatar(currentAvatar);
     applyProfileCosmetics();
 
     if (profileStatus) {
@@ -3975,6 +4011,11 @@ function closeProfileModal() {
     if (profileCrop) {
         profileCrop.hidden = true;
     }
+    selectedAvatar = currentAvatar;
+    selectedUploadedPicture = uploadedPicture;
+    pendingGifFile = null;
+    if (profileUploadInput) profileUploadInput.value = "";
+    applyAvatar(currentAvatar);
 }
 
 profileButton?.addEventListener("click", (event) => {
@@ -4089,9 +4130,11 @@ function renderCroppedPicture() {
 }
 
 document.getElementById("resetProfilePicture")?.addEventListener("click", () => {
-    uploadedPicture = "";
+    selectedUploadedPicture = "";
     rawPicture = "";
     pendingGifFile = null;
+    selectedAvatar = "diamond";
+    renderProfileAvatarDraft(selectedAvatar, "");
     if (profileUploadInput) profileUploadInput.value = "";
     if (profileCrop) profileCrop.hidden = true;
     if (cropZoom) cropZoom.value = "100";
@@ -4102,9 +4145,11 @@ document.getElementById("resetProfilePicture")?.addEventListener("click", () => 
 
 profileChoiceButtons.forEach((button) => {
     button.addEventListener("click", () => {
-        uploadedPicture = "";
+        selectedUploadedPicture = "";
         rawPicture = "";
         pendingGifFile = null;
+        selectedAvatar = button.dataset.avatar;
+        renderProfileAvatarDraft(selectedAvatar, "");
 
         if (profileUploadInput) {
             profileUploadInput.value = "";
@@ -4125,9 +4170,9 @@ profileUploadInput?.addEventListener("change", () => {
     if (gif && !silverGifEntitled) { if (profileStatus) { profileStatus.textContent = "GIF profile pictures require the Silver GIF Pack. Purchase it, then refresh."; profileStatus.className = "error"; } profileUploadInput.value = ""; return; }
     if (gif && file.size > 400*1024) { if (profileStatus) { profileStatus.textContent = "GIFs must be 400 KB or smaller. This keeps profile uploads within the free Firestore document size limit."; profileStatus.className = "error"; } profileUploadInput.value = ""; return; }
     if (!gif && file.size > 5*1024*1024) { if (profileStatus) { profileStatus.textContent = "Please choose an image smaller than 5 MB."; profileStatus.className = "error"; } profileUploadInput.value = ""; return; }
-    if (gif) { pendingGifFile=file; rawPicture=""; uploadedPicture=""; if(profileCrop)profileCrop.hidden=true; if(profilePreviewImage){profilePreviewImage.src=URL.createObjectURL(file);profilePreviewImage.style.display="block";} if(profileStatus){profileStatus.textContent="Silver GIF selected (up to 400 KB). Save your profile to upload it.";profileStatus.className="success";} return; }
+    if (gif) { pendingGifFile=file; rawPicture=""; selectedUploadedPicture=""; if(profileCrop)profileCrop.hidden=true; if(profilePreviewImage){profilePreviewImage.src=URL.createObjectURL(file);profilePreviewImage.style.display="block";profilePreviewImage.alt="Selected animated GIF preview";} if(profileStatus){profileStatus.textContent="Silver GIF selected (up to 400 KB). Click Save profile to apply it.";profileStatus.className="success";} return; }
     pendingGifFile=null; const reader=new FileReader();
-    reader.onload=()=>{rawPicture=String(reader.result||"");cropScale=1;cropX=0;cropY=0;if(profileCrop)profileCrop.hidden=false;if(cropZoom)cropZoom.value="100";if(cropImage){cropImage.src=rawPicture;cropImage.style.transformOrigin="center center";cropImage.style.transform="translate(0px, 0px) scale(1)";}if(profileStatus){profileStatus.textContent="Drag the image to position it. Adjust zoom, then save.";profileStatus.className="success";}};
+    reader.onload=()=>{rawPicture=String(reader.result||"");selectedUploadedPicture="";cropScale=1;cropX=0;cropY=0;if(profileCrop)profileCrop.hidden=false;if(cropZoom)cropZoom.value="100";if(cropImage){cropImage.src=rawPicture;cropImage.style.transformOrigin="center center";cropImage.style.transform="translate(0px, 0px) scale(1)";}renderProfileAvatarDraft(selectedAvatar,rawPicture);if(profileStatus){profileStatus.textContent="Drag the image to position it. Adjust zoom, then click Save profile to apply it.";profileStatus.className="success";}};
     reader.onerror=()=>{if(profileStatus){profileStatus.textContent="The image could not be opened.";profileStatus.className="error";}};reader.readAsDataURL(file);
 });
 
@@ -4140,23 +4185,13 @@ profileForm?.addEventListener("submit", async (event) => {
 
     if (!currentUser) return;
 
-    const nextName = (profileDisplayName?.value || "").trim().slice(0, 30);
+    const nextName = String(currentUser.displayName || profileName?.textContent || "Member").trim().slice(0, 30) || "Member";
     const nextBadges = (profileBadgesInput?.value || "")
         .split(",")
         .map(value => value.trim().replace(/\s+/g, " "))
         .filter(Boolean)
         .slice(0, 4)
         .map(value => value.slice(0, 24));
-
-    if (nextName.length < 2) {
-        if (profileStatus) {
-            profileStatus.textContent =
-                "Display names need at least 2 characters.";
-            profileStatus.className = "error";
-        }
-
-        return;
-    }
 
     const saveButton = document.getElementById("saveProfileButton");
 
@@ -4165,9 +4200,10 @@ profileForm?.addEventListener("submit", async (event) => {
     }
 
     try {
+        let nextPicture = uploadedPicture;
         if (pendingGifFile) {
             if (!silverGifEntitled) throw new Error("Silver GIF Pack entitlement required.");
-            uploadedPicture = await new Promise((resolve, reject) => {
+            nextPicture = await new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = () => resolve(String(reader.result || ""));
                 reader.onerror = () => reject(new Error("The GIF could not be read."));
@@ -4183,11 +4219,11 @@ profileForm?.addEventListener("submit", async (event) => {
                 throw new Error("The selected picture could not be cropped.");
             }
 
-            uploadedPicture = croppedPicture;
+            nextPicture = croppedPicture;
         }
 
         const maxPictureLength = pendingGifFile ? 600000 : 400000;
-        if (uploadedPicture.length > maxPictureLength) {
+        if (nextPicture.length > maxPictureLength) {
             throw new Error(
                 pendingGifFile
                     ? "This GIF is too large after encoding. Please choose a GIF smaller than 400 KB."
@@ -4198,8 +4234,8 @@ profileForm?.addEventListener("submit", async (event) => {
         const profileUpdate = {
             uid: currentUser.uid,
             displayName: nextName,
-            avatar: currentAvatar,
-            picture: uploadedPicture,
+            avatar: selectedAvatar,
+            picture: nextPicture,
             badges: nextBadges,
             updatedAt: serverTimestamp()
         };
@@ -4219,6 +4255,9 @@ profileForm?.addEventListener("submit", async (event) => {
         }
 
         currentProfileBadges = nextBadges;
+        currentAvatar = selectedAvatar;
+        uploadedPicture = nextPicture;
+        selectedUploadedPicture = nextPicture;
         currentProfileCosmetics = normalizeProfileCosmetics(selectedProfileCosmetics);
         selectedProfileCosmetics = {
             ...currentProfileCosmetics,
