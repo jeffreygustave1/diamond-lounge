@@ -502,6 +502,27 @@ service cloud.firestore {
       }
     }
 
+      match /videos/{memberUid} {
+        function isVoiceParticipant() {
+          return request.auth != null
+            && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
+        }
+        allow read: if isVoiceParticipant();
+        allow create, update: if isVoiceParticipant()
+          && request.auth.uid == memberUid
+          && request.resource.data.keys().hasOnly(['videoId','action','position','updatedAt','updatedBy','name'])
+          && request.resource.data.videoId is string
+          && request.resource.data.videoId.size() >= 6
+          && request.resource.data.videoId.size() <= 20
+          && request.resource.data.action in ['play','pause']
+          && request.resource.data.position is number
+          && request.resource.data.updatedAt is number
+          && request.resource.data.updatedBy == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 80;
+        allow delete: if isVoiceParticipant() && request.auth.uid == memberUid;
+      }
     match /voiceRooms/{roomId}/calls/{callId} {
       allow read: if request.auth != null
         && (
