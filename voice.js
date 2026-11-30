@@ -2438,6 +2438,15 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         parts.tile.classList.toggle("is-muted", Boolean(member.muted));
         parts.tile.classList.toggle("has-raised-hand", Boolean(member.raisedHand));
 
+        // Presence is authoritative for camera state. Some browsers do not
+        // reliably emit a remote track "mute" event after replaceTrack(null),
+        // which can leave the last video frame covering the saved avatar.
+        if (!member.cameraOn) {
+            const cameraTile = document.getElementById("tile-camera-" + member.uid);
+            if (cameraTile) cameraTile.hidden = true;
+            parts.tile.classList.remove("has-camera");
+        }
+
         parts.indicators.replaceChildren();
         if (member.muted) {
             const icon = document.createElement("span");
