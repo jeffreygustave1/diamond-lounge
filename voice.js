@@ -84,6 +84,11 @@ const statusElement = document.getElementById("voiceStatus");
 const guestVoiceKickDialog = document.getElementById("guestVoiceKickDialog");
 const guestVoiceKickOk = document.getElementById("guestVoiceKickOk");
 guestVoiceKickOk?.addEventListener("click", () => {
+    try {
+        if (user?.uid) localStorage.removeItem(`diamondLoungeGuestVoiceStartedAt:${user.uid}`);
+    } catch (error) {
+        console.warn("Guest voice timer storage could not be cleared:", error);
+    }
     if (guestVoiceKickDialog) guestVoiceKickDialog.hidden = true;
 });
 const participantsElement = document.getElementById("voiceParticipants");
@@ -1583,6 +1588,19 @@ async function joinVoice() {
         return;
     }
 
+    if (user?.isAnonymous) {
+        try {
+            const startedAt = Number(localStorage.getItem(`diamondLoungeGuestVoiceStartedAt:${user.uid}`));
+            if (startedAt > 0 && Date.now() - startedAt >= GUEST_VOICE_LIMIT_MS) {
+                setStatus("Your 30-minute guest voice session has ended. Press OK to rejoin.");
+                if (guestVoiceKickDialog) guestVoiceKickDialog.hidden = false;
+                return;
+            }
+        } catch (error) {
+            console.warn("Guest voice timer storage could not be read:", error);
+        }
+    }
+
     if (localStream || joining) return;
 
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -1706,9 +1724,18 @@ async function joinVoice() {
         setStatus(`Connected to ${selectedChannel}`);
         if (user?.isAnonymous) {
             clearTimeout(guestVoiceTimer);
+            const timerKey = `diamondLoungeGuestVoiceStartedAt:${user.uid}`;
+            let startedAt = Date.now();
+            try {
+                startedAt = Number(localStorage.getItem(timerKey)) || startedAt;
+                localStorage.setItem(timerKey, String(startedAt));
+            } catch (error) {
+                console.warn("Guest voice timer could not persist across reloads:", error);
+            }
+            const remainingMs = Math.max(0, GUEST_VOICE_LIMIT_MS - (Date.now() - startedAt));
             guestVoiceTimer = setTimeout(() => {
                 void endGuestVoiceSession();
-            }, GUEST_VOICE_LIMIT_MS);
+            }, remainingMs);
         }
 
     } catch (error) {
@@ -1769,6 +1796,11 @@ async function endGuestVoiceSession() {
 
 async function leaveVoice(knownUid = user?.uid) {
     clearTimeout(guestVoiceTimer); guestVoiceTimer=null;
+    try {
+        if (user?.isAnonymous) localStorage.removeItem(`diamondLoungeGuestVoiceStartedAt:${user.uid}`);
+    } catch (error) {
+        console.warn("Guest voice timer could not be cleared:", error);
+    }
     const oldRoom = roomId;
     const oldUid = knownUid;
 
