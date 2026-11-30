@@ -2456,19 +2456,13 @@ window.diamondOpenPrimaryVoiceCall = openPrimaryVoiceCall;
 window.diamondClosePrimaryVoiceCall = closePrimaryVoiceCallView;
 
 function syncDiscordScreenShareLayout() {
-    const screenStage = document.getElementById("screenShareStage");
-    const screenContainer = document.getElementById("remoteScreenContainer");
-    const active = Boolean(
-        screenStage &&
-        !screenStage.hidden &&
-        screenContainer?.querySelector(".remote-video-screen:not([hidden])")
-    );
-    // Screen sharing is an independent square media card. Never change the
-    // voice-call layout, member cards, or room background when it starts/stops.
+    // Each screen stream is an independent participant-grid child.
     document.querySelectorAll(".created-server-voice-call").forEach(call => {
         call.classList.remove("is-screen-sharing");
-        const mediaLayer = call.querySelector(".created-server-voice-remote-media");
-        mediaLayer?.classList.toggle("has-screen-share", active);
+        call.querySelector(".created-server-voice-remote-media")?.classList.remove("has-screen-share");
+    });
+    document.querySelectorAll(".created-server-screen-share-tile").forEach(tile => {
+        tile.classList.add("remote-video-screen");
     });
 }
 
@@ -4387,7 +4381,7 @@ document.addEventListener("pointerdown", (event) => {
     function mediaTileFrom(target) {
         if (!(target instanceof Element)) return null;
         const screen = target.closest(".remote-video-screen");
-        if (screen) return screen.closest(".created-server-voice-remote-media") || screen;
+        if (screen) return screen;
         return target.closest(".dl-watch-voice-tile");
     }
 
