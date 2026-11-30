@@ -6325,3 +6325,72 @@ button {
 .dl-watch-player .dl-watch-sound-toggle {
   display: none !important;
 }
+
+
+/* WATCH CARD HEIGHT FIX — card ends exactly at the 16:9 video frame on desktop and mobile. */
+.created-server-voice-stage > .dl-watch-voice-tile,
+.created-server-voice-stage-mobile > .dl-watch-voice-tile,
+.created-server-voice-stage-mobile .dl-watch-voice-tile {
+  box-sizing:border-box !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  justify-content:flex-start !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  aspect-ratio:auto !important;
+  padding:8px !important;
+  gap:6px !important;
+  overflow:hidden !important;
+  align-self:start !important;
+}
+.created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen,
+.created-server-voice-stage-mobile .dl-watch-voice-tile > .dl-watch-video-screen {
+  box-sizing:border-box !important;
+  position:relative !important;
+  display:block !important;
+  flex:0 0 auto !important;
+  width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  aspect-ratio:16 / 9 !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  line-height:0 !important;
+  background:#08090b !important;
+}
+.created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen > .dl-watch-player,
+.created-server-voice-stage-mobile .dl-watch-voice-tile > .dl-watch-video-screen > .dl-watch-player,
+.created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen > .dl-watch-video-host,
+.created-server-voice-stage-mobile .dl-watch-voice-tile > .dl-watch-video-screen > .dl-watch-video-host {
+  position:absolute !important;
+  inset:0 !important;
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  max-height:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  aspect-ratio:auto !important;
+}
+.created-server-voice-stage > .dl-watch-voice-tile .dl-watch-video-screen iframe,
+.created-server-voice-stage-mobile .dl-watch-voice-tile .dl-watch-video-screen iframe,
+.created-server-voice-stage > .dl-watch-voice-tile .dl-watch-video-screen #dlWatchYT,
+.created-server-voice-stage-mobile .dl-watch-voice-tile .dl-watch-video-screen #dlWatchYT,
+.created-server-voice-stage > .dl-watch-voice-tile .dl-watch-video-screen #dlWatchYT iframe,
+.created-server-voice-stage-mobile .dl-watch-voice-tile .dl-watch-video-screen #dlWatchYT iframe {
+  position:absolute !important;
+  inset:0 !important;
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  max-height:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+}
