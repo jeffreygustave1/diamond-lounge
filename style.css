@@ -5486,3 +5486,65 @@ button {
         aspect-ratio: 16 / 9 !important;
     }
 }
+
+/* Fullscreen screen share keeps its complete media wrapper and inner stage intact. */
+.created-server-voice-remote-media.dl-media-expanded {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 2147483000 !important;
+    display: block !important;
+    width: 100vw !important;
+    width: 100dvw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    aspect-ratio: auto !important;
+    overflow: hidden !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #08090b !important;
+    box-shadow: none !important;
+}
+.created-server-voice-remote-media.dl-media-expanded #screenShareStage,
+.created-server-voice-remote-media.dl-media-expanded #remoteScreenContainer,
+.created-server-voice-remote-media.dl-media-expanded #remoteScreenContainer .remote-video-screen {
+    position: absolute !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+    background: #08090b !important;
+}
+.created-server-voice-remote-media.dl-media-expanded #remoteScreenContainer .remote-video-screen video {
+    position: absolute !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: contain !important;
+    background: #08090b !important;
+}
+.created-server-voice-remote-media.dl-media-expanded .dl-media-minimize {
+    position: fixed !important;
+    top: max(16px, env(safe-area-inset-top)) !important;
+    right: max(16px, env(safe-area-inset-right)) !important;
+    z-index: 2147483001 !important;
+}
