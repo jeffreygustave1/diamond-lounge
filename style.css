@@ -5975,3 +5975,35 @@ button {
 .dl-store-item[data-premium-collection] .dl-store-lock {
     color: #93c5fd;
 }
+
+
+/* DIAMOND LOUNGE VOICE VIDEO VISIBILITY — camera tiles stay visible without expanding. */
+.created-server-voice-stage > .created-server-voice-tile.has-camera,
+.created-server-voice-stage-mobile > .created-server-voice-tile.has-camera {
+    position: relative !important; isolation: isolate !important; overflow: hidden !important;
+}
+.created-server-voice-stage > .created-server-voice-tile.has-camera > .created-server-embedded-video,
+.created-server-voice-stage-mobile > .created-server-voice-tile.has-camera > .created-server-embedded-video {
+    position: absolute !important; inset: 0 !important; z-index: 1 !important;
+    display: block !important; visibility: visible !important; opacity: 1 !important;
+    width: 100% !important; height: 100% !important; min-width: 0 !important;
+    min-height: 0 !important; max-width: none !important; max-height: none !important;
+    overflow: hidden !important; pointer-events: auto !important;
+}
+.created-server-voice-stage > .created-server-voice-tile.has-camera > .created-server-embedded-video video,
+.created-server-voice-stage-mobile > .created-server-voice-tile.has-camera > .created-server-embedded-video video {
+    position: absolute !important; inset: 0 !important; display: block !important;
+    visibility: visible !important; opacity: 1 !important; width: 100% !important;
+    height: 100% !important; min-width: 0 !important; min-height: 0 !important;
+    max-width: none !important; max-height: none !important; object-fit: cover !important;
+    object-position: center !important; background: #08090b !important;
+}
+.created-server-voice-stage > .created-server-voice-tile.has-camera > .created-server-voice-tile-footer,
+.created-server-voice-stage-mobile > .created-server-voice-tile.has-camera > .created-server-voice-tile-footer { z-index: 4 !important; }
+.created-server-voice-stage > .created-server-screen-share-tile:not([hidden]),
+.created-server-voice-stage-mobile > .created-server-screen-share-tile:not([hidden]) {
+    display: flex !important; visibility: visible !important; opacity: 1 !important;
+}
+@media (max-width: 900px) {
+    .created-server-voice-stage-mobile > .created-server-voice-tile.has-camera { min-height: 0 !important; aspect-ratio: 1 / 1 !important; }
+}
