@@ -17,8 +17,33 @@ service cloud.firestore {
         && exists(entitlementPath)
         && get(entitlementPath).data.customizationCollection == true;
     }
+    function hasPremiumCategoryEntitlement(field) {
+      let entitlementPath = /databases/$(database)/documents/premiumEntitlements/$(request.auth.uid);
+      return request.auth != null && exists(entitlementPath)
+        && get(entitlementPath).data[field] == true;
+    }
     function mayUseCustomizationCollection() {
       return isDiamondLoungeOwner() || hasCustomizationCollectionEntitlement();
+    }
+    function mayUseServerThemes() {
+      return isDiamondLoungeOwner() || hasCustomizationCollectionEntitlement()
+        || hasPremiumCategoryEntitlement('serverThemes');
+    }
+    function mayUseCosmeticCategory(category) {
+      return isDiamondLoungeOwner() || hasCustomizationCollectionEntitlement()
+        || (category == 'aura' && hasPremiumCategoryEntitlement('profileAuras'))
+        || (category == 'frame' && hasPremiumCategoryEntitlement('avatarFrames'))
+        || (category == 'nameplate' && hasPremiumCategoryEntitlement('nameplateStyles'))
+        || (category == 'badges' && hasPremiumCategoryEntitlement('profileBadges'))
+        || (category == 'backdrop' && hasPremiumCategoryEntitlement('profileBackdrops'));
+    }
+    function mayDisplayCosmetics(c) {
+      return isValidProfileCosmetics(c)
+        && (c.aura == 'none' || mayUseCosmeticCategory('aura'))
+        && (c.frame == 'none' || mayUseCosmeticCategory('frame'))
+        && (c.nameplate == 'classic' || mayUseCosmeticCategory('nameplate'))
+        && (c.backdrop == 'midnight' || mayUseCosmeticCategory('backdrop'))
+        && (c.badges.size() == 0 || mayUseCosmeticCategory('badges'));
     }
     function isDefaultProfileCosmetics(c) {
       return c is map
@@ -59,7 +84,31 @@ service cloud.firestore {
       }
       function maySaveCosmetics() {
         return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cosmetics'])
-          || mayUseCustomizationCollection();
+          || mayUseCustomizationCollection()
+          || (
+            request.resource.data.cosmetics is map
+            && resource.data.cosmetics is map
+            && (
+              !request.resource.data.cosmetics.diff(resource.data.cosmetics).affectedKeys().hasAny(['aura'])
+              || mayUseCosmeticCategory('aura')
+            )
+            && (
+              !request.resource.data.cosmetics.diff(resource.data.cosmetics).affectedKeys().hasAny(['frame'])
+              || mayUseCosmeticCategory('frame')
+            )
+            && (
+              !request.resource.data.cosmetics.diff(resource.data.cosmetics).affectedKeys().hasAny(['nameplate'])
+              || mayUseCosmeticCategory('nameplate')
+            )
+            && (
+              !request.resource.data.cosmetics.diff(resource.data.cosmetics).affectedKeys().hasAny(['badges'])
+              || mayUseCosmeticCategory('badges')
+            )
+            && (
+              !request.resource.data.cosmetics.diff(resource.data.cosmetics).affectedKeys().hasAny(['backdrop'])
+              || mayUseCosmeticCategory('backdrop')
+            )
+          );
       }
 
       allow read: if request.auth != null;
@@ -162,7 +211,7 @@ service cloud.firestore {
       allow update: if request.auth != null && (
         (resource.data.ownerUid == request.auth.uid
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['appearanceTheme'])
-            || mayUseCustomizationCollection()))
+            || mayUseServerThemes()))
         || (
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids'])
           && request.resource.data.memberUids is list
@@ -428,8 +477,7 @@ service cloud.firestore {
         && request.resource.data.sessionId is string
         && request.resource.data.heartbeatAt is number
         && (!('cosmetics' in request.resource.data)
-          || (isValidProfileCosmetics(request.resource.data.cosmetics)
-            && (mayUseCustomizationCollection() || isDefaultProfileCosmetics(request.resource.data.cosmetics))));
+          || (mayDisplayCosmetics(request.resource.data.cosmetics)));
 
       allow delete: if request.auth != null
         && request.auth.uid == userId;
