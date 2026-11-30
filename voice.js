@@ -26,6 +26,29 @@ const STALE_AFTER_MS = 90000;
 const GUEST_VOICE_LIMIT_MS = 30 * 60 * 1000;
 let guestVoiceTimer = null;
 
+// Presence expiry uses this device's monotonic clock, not wall-clock timestamps
+// written by another device. This prevents phone/desktop clock skew from
+// incorrectly hiding live voice participants.
+const presenceClock = new Map();
+function monotonicPresenceNow() {
+    return globalThis.performance?.now?.() ?? Date.now();
+}
+function presenceAgeMs(room, member) {
+    if (!room || !member?.uid) return Infinity;
+    const key = room + ":" + member.uid;
+    const heartbeatAt = Number(member.heartbeatAt || 0);
+    const sessionId = String(member.sessionId || "");
+    let state = presenceClock.get(key);
+    if (!state || state.heartbeatAt !== heartbeatAt || state.sessionId !== sessionId) {
+        state = { heartbeatAt, sessionId, seenAt: monotonicPresenceNow() };
+        presenceClock.set(key, state);
+    }
+    return monotonicPresenceNow() - state.seenAt;
+}
+function isPresenceFresh(room, member) {
+    return Boolean(member?.uid) && presenceAgeMs(room, member) < STALE_AFTER_MS;
+}
+
 const ICE_SERVERS = [
     { urls: "stun:stun.l.google.com:19302" },
     { urls: "stun:stun1.l.google.com:19302" },
@@ -405,11 +428,8 @@ function watchChannelCounts() {
             (snapshot) => {
                 const liveMembers = snapshot.docs
                     .map(entry => entry.data())
-                    .filter(member =>
-                        member.uid &&
-                        Date.now() - Number(member.heartbeatAt || 0) < STALE_AFTER_MS
-                    )
-                    .sort((a, b) => Number(a.heartbeatAt || 0) - Number(b.heartbeatAt || 0));
+                    .filter(member => isPresenceFresh(room, member))
+                .sort((a, b) => presenceAgeMs(room, a) - presenceAgeMs(room, b));
                 const live = liveMembers.length;
                 const displayedCount = live > 0 ? live + 1 : 0;
 
@@ -442,7 +462,7 @@ function renderParticipants() {
     if (!participantsElement) return;
 
     const online = [...participants.values()]
-        .filter((person) => Date.now() - person.heartbeatAt < STALE_AFTER_MS)
+        .filter((person) => presenceAgeMs(roomId, person) < STALE_AFTER_MS)
         .sort((a, b) => a.name.localeCompare(b.name));
     const displayedMembers = online.length
         ? [...online, {
@@ -1255,7 +1275,7 @@ function watchParticipants() {
 
                 if (!data.uid || !data.name) return;
 
-                if (Date.now() - heartbeatAt >= STALE_AFTER_MS) {
+                if (presenceAgeMs(roomId, data) >= STALE_AFTER_MS) {
                     return;
                 }
 
@@ -2150,7 +2170,7 @@ window.diamondVoiceControls = {
             sessionId: person.sessionId,
             cameraOn: person.cameraOn,
             screenOn: person.screenOn,
-            heartbeatAgeMs: Date.now() - person.heartbeatAt
+            heartbeatAgeMs: presenceAgeMs(roomId, person)
         })),
         peers: [...peers.entries()].map(([uid, peer]) => ({
             uid,
@@ -2245,11 +2265,8 @@ window.diamondWatchCreatedVoiceSidebarRoom = (customRoomId, strip) => {
         snapshot => {
             const members = snapshot.docs
                 .map(entry => entry.data())
-                .filter(member =>
-                    member.uid &&
-                    Date.now() - Number(member.heartbeatAt || 0) < STALE_AFTER_MS
-                )
-                .sort((a, b) => Number(a.heartbeatAt || 0) - Number(b.heartbeatAt || 0));
+                .filter(member => isPresenceFresh(customRoomId, member))
+                .sort((a, b) => presenceAgeMs(customRoomId, a) - presenceAgeMs(customRoomId, b));
 
             strip.replaceChildren();
             if (!members.length) {
@@ -2527,7 +2544,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             if (member?.uid) merged.set(member.uid, { ...merged.get(member.uid), ...member });
         });
         const liveMembers = [...merged.values()].filter(member =>
-            member.uid && Date.now() - Number(member.heartbeatAt || 0) < STALE_AFTER_MS
+            member.uid && presenceAgeMs(customRoomId, member) < STALE_AFTER_MS
         );
         const activeIds = new Set(liveMembers.map(member => member.uid));
         [...tileCache.keys()].forEach(uid => {
@@ -2636,14 +2653,12 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
     const unsubscribe = onSnapshot(
         collection(db, "voiceRooms", customRoomId, "participants"),
         snapshot => {
-            const diagnosticNow = Date.now();
             const rawMembers = snapshot.docs.map(entry => ({
                 ...entry.data(),
                 _voiceDocId: entry.id
             }));
             const liveMembers = rawMembers.filter(member =>
-                member.uid &&
-                diagnosticNow - Number(member.heartbeatAt || 0) < STALE_AFTER_MS
+                member.uid && isPresenceFresh(customRoomId, member)
             );
 
             latestSnapshotMembers = liveMembers;
@@ -2652,8 +2667,8 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
                 liveSnapshotMembers: liveMembers.length,
                 snapshotNames: rawMembers.map(member => ({
                     name: member.name || "Member",
-                    heartbeatAgeSeconds: Math.round((diagnosticNow - Number(member.heartbeatAt || 0)) / 1000),
-                    isLive: diagnosticNow - Number(member.heartbeatAt || 0) < STALE_AFTER_MS,
+                    heartbeatAgeSeconds: Math.round(presenceAgeMs(customRoomId, member) / 1000),
+                    isLive: presenceAgeMs(customRoomId, member) < STALE_AFTER_MS,
                     isSelf: member.uid === user?.uid
                 })),
                 renderedTiles: stage.querySelectorAll(".created-server-voice-tile").length,
