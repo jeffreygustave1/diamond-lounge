@@ -507,35 +507,37 @@ function renderParticipants() {
    REMOTE VIDEO
 ========================================== */
 
+function getVoiceScreenTileHost() {
+    return document.querySelector(".created-server-voice-stage") || remoteScreenContainer;
+}
+
 function attachRemoteVideo(uid, label, stream, kind = "camera") {
     if (!stream) return;
     const callTile = kind === "camera" ? window.diamondVoiceTileRoots?.get(uid) : null;
-    const destination = callTile || (kind === "screen" ? remoteScreenContainer : videoGrid);
+    const destination = kind === "screen" ? getVoiceScreenTileHost() : (callTile || videoGrid);
     if (!destination) return;
-
     const tileId = "tile-" + kind + "-" + uid;
     let tile = document.getElementById(tileId);
     if (!tile) {
         tile = document.createElement("figure");
         tile.id = tileId;
-        tile.className = callTile
-            ? "remote-video-tile remote-video-camera created-server-embedded-video"
-            : "remote-video-tile remote-video-" + kind;
+        tile.className = kind === "screen"
+            ? "remote-video-tile remote-video-screen created-server-screen-share-tile"
+            : (callTile ? "remote-video-tile remote-video-camera created-server-embedded-video" : "remote-video-tile remote-video-" + kind);
         tile.hidden = true;
-
         const video = document.createElement("video");
         video.autoplay = true;
         video.playsInline = true;
         video.muted = true;
         video.style.objectFit = kind === "screen" ? "contain" : "cover";
-
         const caption = document.createElement("figcaption");
         caption.textContent = label + " — " + (kind === "screen" ? "Screen" : "Camera");
         tile.append(video, caption);
         destination.appendChild(tile);
         if (callTile) callTile.classList.add("has-camera");
+    } else if (kind === "screen" && tile.parentElement !== destination) {
+        destination.appendChild(tile);
     }
-
     const video = tile.querySelector("video");
     if (video && video.srcObject !== stream) {
         video.srcObject = stream;
@@ -545,39 +547,35 @@ function attachRemoteVideo(uid, label, stream, kind = "camera") {
 
 function refreshScreenShareStageVisibility() {
     const active = Boolean(screenOn || activeRemoteScreenUids.size);
-    if (screenShareStage) screenShareStage.hidden = !active;
+    if (screenShareStage) screenShareStage.hidden = true;
     window.dispatchEvent(new CustomEvent("diamond-screen-share-layout", {
         detail: { active, local: screenOn, remoteCount: activeRemoteScreenUids.size }
     }));
 }
 
 function syncLocalScreenPreview() {
-    if (!remoteScreenContainer) return;
     let tile = document.getElementById("local-screen-share-preview");
-
     if (!screenOn || !screenStream) {
         tile?.remove();
         refreshScreenShareStageVisibility();
         return;
     }
-
+    const destination = getVoiceScreenTileHost();
+    if (!destination) return;
     if (!tile) {
         tile = document.createElement("figure");
         tile.id = "local-screen-share-preview";
-        tile.className = "remote-video-tile remote-video-screen created-server-local-screen";
-
+        tile.className = "remote-video-tile remote-video-screen created-server-screen-share-tile created-server-local-screen";
         const video = document.createElement("video");
         video.autoplay = true;
         video.playsInline = true;
         video.muted = true;
         video.style.objectFit = "contain";
-
         const caption = document.createElement("figcaption");
         caption.textContent = "Your screen";
         tile.append(video, caption);
-        remoteScreenContainer.append(tile);
     }
-
+    if (tile.parentElement !== destination) destination.appendChild(tile);
     const video = tile.querySelector("video");
     if (video && video.srcObject !== screenStream) {
         video.srcObject = screenStream;
