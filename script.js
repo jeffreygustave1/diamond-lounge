@@ -673,6 +673,7 @@ document.addEventListener("click", (event) => {
     document.addEventListener("touchstart", (event) => {
         const origin = event.target instanceof Element ? event.target : event.target?.parentElement;
         if (!mobileQuery.matches || event.touches.length !== 1 ||
+            origin?.closest(".dl-watch-overlay") ||
             dashboard?.classList.contains("mobile-nav-open") ||
             !origin?.closest(".chat-area")) {
             tracking = false;
