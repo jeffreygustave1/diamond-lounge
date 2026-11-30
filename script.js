@@ -1096,11 +1096,12 @@ function loadMessages(channelName) {
     stopPublicMessages();
     messagesElement.textContent = "Loading messages...";
 
+    // Filter by channel using Firestore's automatic single-field index.
+    // Sort and cap locally so this channel listener does not depend on a
+    // composite channelId + timestamp index being built in Firebase.
     const messagesQuery = query(
         collection(db, "messages"),
-        where("channelId", "==", channelName),
-        orderBy("timestamp", "asc"),
-        limitToLast(100)
+        where("channelId", "==", channelName)
     );
 
     stopMessagesListener = onSnapshot(
@@ -1118,7 +1119,14 @@ function loadMessages(channelName) {
                 return;
             }
 
-            snapshot.forEach((entry) => {
+            const channelEntries = [];
+            snapshot.forEach((entry) => channelEntries.push(entry));
+            channelEntries.sort((a, b) => {
+                const aTime = a.data().timestamp?.toMillis?.() ?? 0;
+                const bTime = b.data().timestamp?.toMillis?.() ?? 0;
+                return aTime - bTime;
+            });
+            channelEntries.slice(-100).forEach((entry) => {
                 const data = entry.data();
 
                 const message = document.createElement("article");
