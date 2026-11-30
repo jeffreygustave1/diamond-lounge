@@ -5865,3 +5865,91 @@ button {
         aspect-ratio: 1 / 1 !important;
     }
 }
+
+
+/* GUEST VOICE SESSION EXPIRY — shared desktop and mobile dialog */
+.dl-guest-kick-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483600;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(7, 12, 25, .76);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+.dl-guest-kick-backdrop[hidden] { display: none !important; }
+.dl-guest-kick-card {
+    width: min(100%, 440px);
+    padding: 28px 24px 24px;
+    border: 1px solid rgba(96, 165, 250, .48);
+    border-radius: 24px;
+    background: linear-gradient(155deg, #fff 0%, #f3f7ff 100%);
+    color: #172554;
+    text-align: center;
+    box-shadow: 0 24px 90px rgba(0, 0, 0, .38), 0 0 34px rgba(59, 130, 246, .16);
+}
+.dl-guest-kick-eyebrow {
+    margin-bottom: 12px;
+    color: #2563eb;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .18em;
+}
+.dl-guest-kick-card h2 {
+    margin: 0 0 12px;
+    color: #142b59;
+    font-size: clamp(20px, 4vw, 25px);
+    line-height: 1.2;
+}
+.dl-guest-kick-card p {
+    margin: 0 auto 20px;
+    max-width: 360px;
+    color: #405477;
+    font-size: 14px;
+    line-height: 1.6;
+}
+.dl-guest-kick-ok {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 92px;
+    height: 64px;
+    padding: 0;
+    border: 1px solid rgba(37, 99, 235, .35);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #eaf2ff;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(37, 99, 235, .18);
+    -webkit-tap-highlight-color: transparent;
+}
+.dl-guest-kick-ok img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: .72;
+}
+.dl-guest-kick-ok span {
+    position: relative;
+    z-index: 1;
+    padding: 5px 17px;
+    border: 1px solid rgba(255,255,255,.85);
+    border-radius: 999px;
+    background: rgba(255,255,255,.88);
+    color: #1746a2;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: .08em;
+}
+.dl-guest-kick-ok:focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 4px;
+}
+@media (max-width: 600px) {
+    .dl-guest-kick-card { padding: 24px 18px 20px; border-radius: 20px; }
+    .dl-guest-kick-card p { font-size: 13px; }
+}
