@@ -549,6 +549,11 @@ function attachRemoteVideo(uid, label, stream, kind = "camera") {
     } else if (tile.parentElement !== destination) {
         destination.appendChild(tile);
     }
+    if (kind === "camera" && callTile) {
+        tile.classList.add("created-server-embedded-video");
+        tile.classList.remove("remote-video-camera");
+        callTile.classList.add("has-camera");
+    }
     const video = tile.querySelector("video");
     if (video) {
         video.autoplay = true;
@@ -2558,8 +2563,10 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
 
         stage.append(parts.tile);
         const earlyCamera = document.getElementById("tile-camera-" + member.uid);
-        if (earlyCamera && earlyCamera.parentElement !== parts.tile) {
-            parts.tile.append(earlyCamera);
+        if (earlyCamera) {
+            if (earlyCamera.parentElement !== parts.tile) parts.tile.append(earlyCamera);
+            earlyCamera.classList.add("created-server-embedded-video");
+            earlyCamera.classList.remove("remote-video-camera");
             parts.tile.classList.add("has-camera");
         }
         if (member.uid === user?.uid && cameraOn && cameraStream) {
