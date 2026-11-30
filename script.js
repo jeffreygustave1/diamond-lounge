@@ -4139,8 +4139,7 @@ document.getElementById("resetProfilePicture")?.addEventListener("click", () => 
     if (profileCrop) profileCrop.hidden = true;
     if (cropZoom) cropZoom.value = "100";
     cropScale = 1; cropX = 0; cropY = 0;
-    applyAvatar("diamond");
-    if (profileStatus) { profileStatus.textContent = "Uploaded picture removed. Diamond avatar selected."; profileStatus.className = "success"; }
+    if (profileStatus) { profileStatus.textContent = "Diamond avatar selected. Click Save profile to apply it."; profileStatus.className = "success"; }
 });
 
 profileChoiceButtons.forEach((button) => {
@@ -4159,7 +4158,6 @@ profileChoiceButtons.forEach((button) => {
             profileCrop.hidden = true;
         }
 
-        applyAvatar(button.dataset.avatar);
     });
 });
 
@@ -4185,7 +4183,7 @@ profileForm?.addEventListener("submit", async (event) => {
 
     if (!currentUser) return;
 
-    const nextName = String(currentUser.displayName || profileName?.textContent || "Member").trim().slice(0, 30) || "Member";
+    const nextName = String(profileName?.textContent || currentUser.displayName || "Member").trim().slice(0, 30) || "Member";
     const nextBadges = (profileBadgesInput?.value || "")
         .split(",")
         .map(value => value.trim().replace(/\s+/g, " "))
@@ -4200,7 +4198,7 @@ profileForm?.addEventListener("submit", async (event) => {
     }
 
     try {
-        let nextPicture = uploadedPicture;
+        let nextPicture = selectedUploadedPicture;
         if (pendingGifFile) {
             if (!silverGifEntitled) throw new Error("Silver GIF Pack entitlement required.");
             nextPicture = await new Promise((resolve, reject) => {
@@ -4209,7 +4207,7 @@ profileForm?.addEventListener("submit", async (event) => {
                 reader.onerror = () => reject(new Error("The GIF could not be read."));
                 reader.readAsDataURL(pendingGifFile);
             });
-            if (!uploadedPicture.startsWith("data:image/gif;base64,")) {
+            if (!nextPicture.startsWith("data:image/gif;base64,")) {
                 throw new Error("The selected file could not be saved as a GIF.");
             }
         } else if (rawPicture) {
