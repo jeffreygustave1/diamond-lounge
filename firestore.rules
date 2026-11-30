@@ -236,7 +236,8 @@ service cloud.firestore {
 
         match /messages/{messageId} {
           allow read: if isServerMember();
-          allow create: if isServerMember()
+          allow create: if isMemberAccount()
+            && isServerMember()
             && (isServerOwner() || hasServerPermission('sendMessages'))
             && request.resource.data.keys().hasOnly([
               'uid', 'username', 'displayName', 'text', 'timestamp'
