@@ -5953,3 +5953,25 @@ button {
     .dl-guest-kick-card { padding: 24px 18px 20px; border-radius: 20px; }
     .dl-guest-kick-card p { font-size: 13px; }
 }
+
+
+/* Premium customization collection: locked controls stay visible but cannot be selected. */
+.dl-cosmetic-option.is-locked,
+.dl-cosmetic-option:disabled {
+    opacity: .48;
+    filter: grayscale(.72);
+    cursor: not-allowed;
+    pointer-events: none;
+}
+.dl-customization-pack-card {
+    border: 1px solid rgba(96, 165, 250, .42);
+    background: linear-gradient(135deg, rgba(29, 78, 216, .12), rgba(255,255,255,.035));
+}
+.customization-pack-art {
+    color: #dbeafe;
+    background: linear-gradient(135deg, #1d4ed8, #93c5fd);
+    text-shadow: 0 0 16px rgba(255,255,255,.65);
+}
+.dl-store-item[data-premium-collection] .dl-store-lock {
+    color: #93c5fd;
+}
