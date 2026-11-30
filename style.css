@@ -5783,3 +5783,85 @@ button {
         aspect-ratio: 1 / 1 !important;
     }
 }
+
+
+/* MULTI-PUBLISHER SCREEN SHARING — one independent card per member.
+   These selectors intentionally target each stream tile, not the legacy
+   single #screenShareStage surface, so concurrent shares never overlap. */
+.created-server-voice-stage > .created-server-screen-share-tile,
+.created-server-voice-stage-mobile > .created-server-screen-share-tile {
+    position: relative !important;
+    inset: auto !important;
+    display: flex !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    float: none !important;
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    aspect-ratio: 1 / 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    border: 1px solid rgba(255,255,255,.14) !important;
+    border-radius: 12px !important;
+    background: #08090b !important;
+    z-index: 2 !important;
+}
+.created-server-voice-stage > .created-server-screen-share-tile[hidden],
+.created-server-voice-stage-mobile > .created-server-screen-share-tile[hidden] {
+    display: none !important;
+}
+.created-server-voice-stage > .created-server-screen-share-tile > video,
+.created-server-voice-stage-mobile > .created-server-screen-share-tile > video {
+    position: absolute !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: contain !important;
+    background: #08090b !important;
+}
+.created-server-voice-stage > .created-server-screen-share-tile > figcaption,
+.created-server-voice-stage-mobile > .created-server-screen-share-tile > figcaption {
+    position: absolute !important;
+    left: 8px !important;
+    bottom: 8px !important;
+    z-index: 3 !important;
+    max-width: calc(100% - 16px) !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    pointer-events: none !important;
+}
+.created-server-voice-stage > .created-server-screen-share-tile.dl-media-expanded,
+.created-server-voice-stage-mobile > .created-server-screen-share-tile.dl-media-expanded {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 2147483000 !important;
+    width: 100vw !important;
+    width: 100dvw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    aspect-ratio: auto !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+}
+@media (max-width: 900px) {
+    .created-server-voice-stage > .created-server-screen-share-tile,
+    .created-server-voice-stage-mobile > .created-server-screen-share-tile {
+        grid-column: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 1 / 1 !important;
+    }
+}
