@@ -19,7 +19,6 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
       <div class="dl-watch-grid">
         <div class="dl-watch-main">
           <div class="dl-watch-player" id="dlWatchPlayer">
-            <button type="button" id="dlWatchPlayerSound" class="dl-watch-sound-toggle" aria-label="Turn video sound off" aria-pressed="true">🔊 Sound on</button>
             <div class="dl-watch-empty"><span>◆</span><strong>YOUR WATCH LOUNGE</strong><small>Choose a video to get started</small></div>
             <div class="dl-watch-chat-glass" id="dlWatchChat"><div class="chat-label">LIVE WATCH CHAT</div><div class="dl-watch-chat-messages" id="dlWatchChatMessages"></div><form id="dlWatchChatForm" class="dl-watch-chat-form"><input id="dlWatchChatInput" maxlength="500" placeholder="Message the Watch lounge…" autocomplete="off"><button type="submit">Send</button></form></div>
           </div>
@@ -69,7 +68,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   let apiReady = !!window.YT?.Player, apiLoading = false, remoteVideosUnsub = null, remoteChatUnsub = null;
   let chatRoom = null, syncTimer = null, remoteCards = new Map(), remoteAudioEnabled = true;
   const muteButton = $("dlWatchMuteVoice"), deafenButton = $("dlWatchDeafenVoice");
-  const soundSide = $("dlWatchSoundToggle"), soundPlayer = $("dlWatchPlayerSound");
+  const soundSide = $("dlWatchSoundToggle");
 
   function setStatus(message) { status.textContent = message; }
   function parseVideo(raw) {
@@ -211,8 +210,8 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   }
   function refreshSoundButtons() {
     const enabled = !!remoteAudioEnabled;
-    for (const button of [soundSide,soundPlayer]) if (button) {
-      button.textContent = enabled ? (button===soundSide?"🔊 Video sound on":"🔊 Sound on") : (button===soundSide?"🔇 Video sound off":"🔇 Sound off");
+    for (const button of [soundSide]) if (button) {
+      button.textContent = enabled ? "🔊 Video sound on" : "🔇 Video sound off";
       button.setAttribute("aria-pressed",String(enabled));
       button.setAttribute("aria-label",enabled?"Turn video sound off":"Turn video sound on");
     }
@@ -224,7 +223,6 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     setStatus(remoteAudioEnabled?"Your video sound is on.":"Your video sound is muted.");
   }
   soundSide.addEventListener("click",toggleSound);
-  soundPlayer.addEventListener("click",toggleSound);
   function refreshVoiceButtons() {
     const state = window.diamondVoiceControls?.getState?.() || {};
     muteButton.textContent = state.muted ? "🎙 Unmute microphone" : "🎙 Mute microphone";
