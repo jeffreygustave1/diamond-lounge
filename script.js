@@ -112,6 +112,29 @@ const channelDescriptions = {
 };
 
 let currentUser = null;
+const isGuestAccount = () => Boolean(currentUser?.isAnonymous);
+function syncGuestMessageAccess() {
+    const guest = isGuestAccount();
+    if (input) {
+        input.disabled = guest;
+        input.placeholder = guest ? "Create an account to send messages..." : "Write something to the lounge…";
+    }
+    if (sendButton) sendButton.disabled = guest;
+    if (dmMessageInput) {
+        dmMessageInput.disabled = guest;
+        dmMessageInput.placeholder = guest ? "Create an account to send private messages..." : "Message privately...";
+    }
+    if (dmSendButton) dmSendButton.disabled = guest;
+    if (createdServerMessageInput) {
+        createdServerMessageInput.disabled = guest;
+        createdServerMessageInput.placeholder = guest ? "Create an account to send messages..." : "Message this channel...";
+    }
+    if (createdServerSendButton) createdServerSendButton.disabled = guest;
+    if (guest) {
+        if (dmStatus) dmStatus.textContent = "Create an account to send private messages.";
+        if (createdServerMessageStatus) createdServerMessageStatus.textContent = "Create an account to send messages in server channels.";
+    }
+}
 let activeTextChannel = null;
 let activeCreatedServerId = null;
 let activeCreatedServerRecord = null;
@@ -816,6 +839,7 @@ onAuthStateChanged(auth, async (user) => {
     }
 
     currentUser = user;
+    syncGuestMessageAccess();
 
     const displayName = (user.displayName || "Member").slice(0, 30);
 
@@ -1014,7 +1038,7 @@ function loadMessages(channelName) {
 }
 
 async function sendMessage() {
-    if (!currentUser || !input || !sendButton || !activeTextChannel) return;
+    if (!currentUser || isGuestAccount() || !input || !sendButton || !activeTextChannel) return;
 
     const text = input.value.trim();
     if (!text) return;
@@ -1335,6 +1359,7 @@ function loadDirectMessages() {
 async function sendDirectMessage() {
     if (
         !currentUser ||
+        isGuestAccount() ||
         !currentConversationId ||
         !selectedMember ||
         !dmMessageInput ||
@@ -1950,13 +1975,14 @@ function openCreatedServerChannel(channel) {
     }
 
     if (createdServerMessageInput) {
-        createdServerMessageInput.disabled = false;
-        createdServerMessageInput.placeholder =
-            `Message #${channel.name}`;
+        createdServerMessageInput.disabled = isGuestAccount();
+        createdServerMessageInput.placeholder = isGuestAccount()
+            ? "Create an account to send messages..."
+            : `Message #${channel.name}`;
     }
 
     if (createdServerSendButton) {
-        createdServerSendButton.disabled = false;
+        createdServerSendButton.disabled = isGuestAccount();
     }
     if (createdServerMessageForm) createdServerMessageForm.hidden = false;
     if (createdServerMessageStatus) createdServerMessageStatus.hidden = false;
@@ -2075,6 +2101,7 @@ function loadCreatedServerMessages(serverId, channelId) {
 async function sendCreatedServerMessage() {
     if (
         !currentUser ||
+        isGuestAccount() ||
         !activeCreatedServerId ||
         !activeCreatedServerChannelId ||
         activeCreatedServerChannelType !== "text" ||
