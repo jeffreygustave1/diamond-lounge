@@ -2456,13 +2456,18 @@ window.diamondOpenPrimaryVoiceCall = openPrimaryVoiceCall;
 window.diamondClosePrimaryVoiceCall = closePrimaryVoiceCallView;
 
 function syncDiscordScreenShareLayout() {
-    // Each screen stream is an independent participant-grid child.
-    document.querySelectorAll(".created-server-voice-call").forEach(call => {
-        call.classList.remove("is-screen-sharing");
-        call.querySelector(".created-server-voice-remote-media")?.classList.remove("has-screen-share");
-    });
+    // Every publisher owns a separate screen tile (tile-screen-<uid>).
+    // Never funnel multiple publishers into one shared screen surface.
     document.querySelectorAll(".created-server-screen-share-tile").forEach(tile => {
-        tile.classList.add("remote-video-screen");
+        tile.classList.add("remote-video-screen", "dl-screen-share-card");
+        tile.classList.toggle("dl-screen-share-active", !tile.hidden);
+    });
+    document.querySelectorAll(".created-server-voice-call").forEach(call => {
+        const hasScreens = Boolean(call.querySelector(".created-server-screen-share-tile:not([hidden])"));
+        call.classList.toggle("has-multiple-screen-shares", call.querySelectorAll(".created-server-screen-share-tile:not([hidden])").length > 1);
+        call.classList.toggle("has-screen-shares", hasScreens);
+        call.classList.remove("is-screen-sharing");
+        call.querySelectorAll(".created-server-voice-remote-media").forEach(layer => layer.classList.remove("has-screen-share"));
     });
 }
 
