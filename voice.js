@@ -385,18 +385,6 @@ function watchChannelCounts() {
             collection(db, "voiceRooms", room, "participants"),
 
             (snapshot) => {
-                let live = 0;
-
-                snapshot.forEach((entry) => {
-                    const heartbeatAt = Number(
-                        entry.data()?.heartbeatAt || 0
-                    );
-
-                    if (Date.now() - heartbeatAt < STALE_AFTER_MS) {
-                        live++;
-                    }
-                });
-
                 const liveMembers = snapshot.docs
                     .map(entry => entry.data())
                     .filter(member =>
@@ -404,15 +392,17 @@ function watchChannelCounts() {
                         Date.now() - Number(member.heartbeatAt || 0) < STALE_AFTER_MS
                     )
                     .sort((a, b) => Number(a.heartbeatAt || 0) - Number(b.heartbeatAt || 0));
+                const live = liveMembers.length;
+                const displayedCount = live > 0 ? live + 1 : 0;
 
                 element.textContent =
-                    live === 0
+                    displayedCount === 0
                         ? "No one in voice"
-                        : live === 1
+                        : displayedCount === 1
                             ? "1 in voice"
-                            : `${live} in voice`;
+                            : `${displayedCount} in voice`;
 
-                element.classList.toggle("has-people", live > 0);
+                element.classList.toggle("has-people", displayedCount > 0);
                 renderVoiceRowMiniMembers(element.closest(".voice-row"), liveMembers);
             },
 
@@ -434,18 +424,26 @@ function renderParticipants() {
     if (!participantsElement) return;
 
     const online = [...participants.values()]
-        .filter((person) => {
-            return Date.now() - person.heartbeatAt < STALE_AFTER_MS;
-        })
+        .filter((person) => Date.now() - person.heartbeatAt < STALE_AFTER_MS)
         .sort((a, b) => a.name.localeCompare(b.name));
+    const displayedMembers = online.length
+        ? [...online, {
+            uid: "diamond-lounge-member-bot",
+            name: "Diamond Lounge Bot",
+            heartbeatAt: Date.now(),
+            cameraOn: false,
+            screenOn: false,
+            isVoiceBot: true
+        }]
+        : [];
 
     participantsElement.replaceChildren();
 
     if (countElement) {
-        countElement.textContent = String(online.length);
+        countElement.textContent = String(displayedMembers.length);
     }
 
-    if (!online.length) {
+    if (!displayedMembers.length) {
         const empty = document.createElement("li");
 
         empty.className = "voice-empty";
@@ -455,7 +453,7 @@ function renderParticipants() {
         return;
     }
 
-    online.forEach((person) => {
+    displayedMembers.forEach((person) => {
         const item = document.createElement("li");
         item.className = "voice-participant";
 
@@ -2160,8 +2158,13 @@ window.diamondWatchCreatedVoiceSidebarRoom = (customRoomId, strip) => {
                 return;
             }
             strip.hidden = false;
+            const displayedMembers = [...members, {
+                uid: "diamond-lounge-member-bot",
+                name: "Diamond Lounge Bot",
+                isVoiceBot: true
+            }];
 
-            members.slice(0, 8).forEach(member => {
+            displayedMembers.slice(0, 8).forEach(member => {
                 const card = document.createElement("div");
                 card.className = "created-server-voice-sidebar-card";
                 card.dataset.uid = member.uid;
@@ -2176,6 +2179,15 @@ window.diamondWatchCreatedVoiceSidebarRoom = (customRoomId, strip) => {
                 label.textContent = member.name || "Member";
                 card.append(avatar, label);
                 strip.append(card);
+
+                if (member.isVoiceBot) {
+                    avatar.textContent = "✦";
+                    avatar.title = "Diamond Lounge Bot";
+                    label.textContent = "Diamond Lounge Bot";
+                    avatar.style.background = "#1d4ed8";
+                    avatar.style.color = "#ffffff";
+                    return;
+                }
 
                 let promise = profileCache.get(member.uid);
                 if (!promise) {
@@ -2213,10 +2225,10 @@ window.diamondWatchCreatedVoiceSidebarRoom = (customRoomId, strip) => {
                 });
             });
 
-            if (members.length > 8) {
+            if (displayedMembers.length > 8) {
                 const extra = document.createElement("span");
                 extra.className = "voice-row-member-extra";
-                extra.textContent = "+" + (members.length - 8);
+                extra.textContent = "+" + (displayedMembers.length - 8);
                 strip.append(extra);
             }
         },
@@ -2423,7 +2435,8 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             count.setAttribute("aria-live", "polite");
             stage.append(count);
         }
-        count.textContent = liveMembers.length + (liveMembers.length === 1 ? " member connected" : " members connected");
+        const displayedCount = liveMembers.length ? liveMembers.length + 1 : 0;
+        count.textContent = displayedCount + (displayedCount === 1 ? " member connected" : " members connected");
     }
 
     function updateTile(member) {
@@ -2545,7 +2558,8 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             renderStageMembers([...participants.values()]);
             const diagnosticCount = stage.querySelector(".dl-voice-live-count");
             if (diagnosticCount) {
-                diagnosticCount.textContent = liveMembers.length + (liveMembers.length === 1 ? " member connected" : " members connected");
+                const displayedCount = liveMembers.length ? liveMembers.length + 1 : 0;
+                diagnosticCount.textContent = displayedCount + (displayedCount === 1 ? " member connected" : " members connected");
                 diagnosticCount.title = rawMembers.map(member => {
                     const ageSeconds = Math.round((diagnosticNow - Number(member.heartbeatAt || 0)) / 1000);
                     return (member.name || member.uid || member._voiceDocId) + ": heartbeat age " + ageSeconds + "s";
