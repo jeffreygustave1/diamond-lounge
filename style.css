@@ -6266,3 +6266,33 @@ button {
   .dl-watch-overlay .dl-watch-close { touch-action:manipulation !important; }
   .dl-watch-voice-tile { flex-basis:100% !important; width:100% !important; }
 }
+
+
+/* Higher-specificity overrides for the existing voice-stage tile sizing rules. */
+.created-server-voice-stage > .dl-watch-voice-tile,
+.created-server-voice-stage-mobile > .dl-watch-voice-tile {
+  display:flex !important; flex-direction:column !important; grid-column:auto !important;
+  grid-row:auto !important; width:min(100%,420px) !important; min-width:0 !important;
+  height:auto !important; min-height:0 !important; max-width:100% !important;
+  max-height:none !important; aspect-ratio:auto !important; padding:8px !important;
+  overflow:hidden !important;
+}
+.created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen,
+.created-server-voice-stage-mobile > .dl-watch-voice-tile > .dl-watch-video-screen {
+  position:relative !important; inset:auto !important; display:block !important;
+  flex:0 0 auto !important; width:100% !important; height:auto !important;
+  min-height:0 !important; aspect-ratio:16 / 9 !important;
+}
+.created-server-voice-stage > .dl-watch-voice-tile .dl-watch-video-host,
+.created-server-voice-stage-mobile > .dl-watch-voice-tile .dl-watch-video-host,
+.created-server-voice-stage > .dl-watch-voice-tile .dl-watch-player,
+.created-server-voice-stage-mobile > .dl-watch-voice-tile .dl-watch-player {
+  position:absolute !important; inset:0 !important; width:100% !important;
+  height:100% !important; min-height:0 !important;
+}
+@media (max-width:900px) {
+  .created-server-voice-stage > .dl-watch-voice-tile,
+  .created-server-voice-stage-mobile > .dl-watch-voice-tile {
+    width:100% !important; max-width:100% !important;
+  }
+}
