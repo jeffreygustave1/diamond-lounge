@@ -299,7 +299,10 @@ function applyVoiceAvatarCosmetics(element, cosmetics) {
 function renderVoiceRowMiniMembers(row, members) {
     if (!row) return;
     let strip = row.querySelector(".voice-row-member-avatars");
-    const live = members.slice(0, 4);
+    const displayedMembers = members.length
+        ? [...members, { uid: "diamond-lounge-member-bot", name: "Diamond Lounge Bot", isVoiceBot: true }]
+        : [];
+    const live = displayedMembers.slice(0, 4);
     if (!live.length) {
         strip?.remove();
         row.classList.remove("has-voice-members");
@@ -317,9 +320,14 @@ function renderVoiceRowMiniMembers(row, members) {
     live.forEach(person => {
         const avatar = document.createElement("span");
         avatar.className = "voice-row-member-avatar";
-        avatar.textContent = String(person.name || "M").trim().slice(0, 1).toUpperCase();
+        avatar.textContent = person.isVoiceBot ? "✦" : String(person.name || "M").trim().slice(0, 1).toUpperCase();
         avatar.title = person.name || "Member";
         strip.append(avatar);
+        if (person.isVoiceBot) {
+            avatar.style.background = "#1d4ed8";
+            avatar.style.color = "#ffffff";
+            return;
+        }
         let profilePromise = voiceSidebarProfileCache.get(person.uid);
         if (!profilePromise) {
             profilePromise = getDoc(doc(db, "users", person.uid))
@@ -358,10 +366,10 @@ function renderVoiceRowMiniMembers(row, members) {
             }
         });
     });
-    if (members.length > live.length) {
+    if (displayedMembers.length > live.length) {
         const extra = document.createElement("span");
         extra.className = "voice-row-member-extra";
-        extra.textContent = "+" + (members.length - live.length);
+        extra.textContent = "+" + (displayedMembers.length - live.length);
         strip.append(extra);
     }
 }
