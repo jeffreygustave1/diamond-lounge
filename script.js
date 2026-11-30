@@ -14,6 +14,7 @@ import {
     getDoc,
     getDocs,
     limit,
+    limitToLast,
     onSnapshot,
     orderBy,
     query,
@@ -1090,7 +1091,7 @@ function loadMessages(channelName) {
         collection(db, "messages"),
         where("channelId", "==", channelName),
         orderBy("timestamp", "asc"),
-        limit(100)
+        limitToLast(100)
     );
 
     stopMessagesListener = onSnapshot(
@@ -1464,7 +1465,8 @@ function loadDirectMessages() {
 
     const privateQuery = query(
         collection(db, "conversations", currentConversationId, "messages"),
-        limit(100)
+        orderBy("timestamp", "asc"),
+        limitToLast(100)
     );
 
     stopDirectMessagesListener = onSnapshot(
@@ -1481,11 +1483,7 @@ function loadDirectMessages() {
                 return;
             }
 
-            const orderedMessages = snapshot.docs.slice().sort((a, b) => {
-                const timeOf = value => value?.toMillis?.() ?? (value instanceof Date ? value.getTime() : Number(value) || 0);
-                return timeOf(a.data().timestamp) - timeOf(b.data().timestamp) || a.id.localeCompare(b.id);
-            });
-            orderedMessages.forEach((entry) => {
+            snapshot.forEach((entry) => {
                 const data = entry.data();
 
                 const message = document.createElement("article");
