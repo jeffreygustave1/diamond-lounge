@@ -2604,15 +2604,6 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             tileCache.delete("diamond-lounge-member-bot");
             tileRoots.delete("diamond-lounge-member-bot");
         }
-        let count = stage.querySelector(".dl-voice-live-count");
-        if (!count) {
-            count = document.createElement("div");
-            count.className = "dl-voice-live-count";
-            count.setAttribute("aria-live", "polite");
-            stage.append(count);
-        }
-        const displayedCount = liveMembers.length ? liveMembers.length + 1 : 0;
-        count.textContent = displayedCount + (displayedCount === 1 ? " member connected" : " members connected");
     }
 
     function updateTile(member) {
@@ -2732,15 +2723,6 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
 
             if (audience) audience.replaceChildren();
             renderStageMembers([...participants.values()]);
-            const diagnosticCount = stage.querySelector(".dl-voice-live-count");
-            if (diagnosticCount) {
-                const displayedCount = liveMembers.length ? liveMembers.length + 1 : 0;
-                diagnosticCount.textContent = displayedCount + (displayedCount === 1 ? " member connected" : " members connected");
-                diagnosticCount.title = rawMembers.map(member => {
-                    const ageSeconds = Math.round((diagnosticNow - Number(member.heartbeatAt || 0)) / 1000);
-                    return (member.name || member.uid || member._voiceDocId) + ": heartbeat age " + ageSeconds + "s";
-                }).join("\n") || "No participant documents received";
-            }
             if (audience) audience.hidden = true;
         },
         error => {
