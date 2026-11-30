@@ -1048,7 +1048,9 @@ function appendRichMessageText(container, value) {
         const token = match[0];
         const start = match.index ?? 0;
         if (start > cursor) container.append(document.createTextNode(text.slice(cursor, start)));
-        if (token.startsWith("http://") || token.startsWith("https://")) {
+        const isUrl = /^(?:https?:\/\/|www\.)/i.test(token)
+            || /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:\/|$)/i.test(token);
+        if (isUrl) {
             const cleanUrl = token.replace(/[),.!?]+$/g, "");
             const trailing = token.slice(cleanUrl.length);
             try {
@@ -2199,7 +2201,7 @@ function loadCreatedServerMessages(serverId, channelId) {
     const messagesQuery = query(
         messagesRef,
         orderBy("timestamp", "asc"),
-        limit(100)
+        limitToLast(100)
     );
 
     stopCreatedServerMessagesListener = onSnapshot(
