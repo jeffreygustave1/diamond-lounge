@@ -1,68 +1,362 @@
 import { auth, db } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { doc, collection, setDoc, addDoc, onSnapshot, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
-/* Diamond Lounge Watch: voice-room scoped synchronized YouTube playback and realtime chat */
+/* Diamond Lounge Watch — independent per-member video cards, shared across desktop/mobile. */
 (() => {
-const buttons=[...document.querySelectorAll("[data-watch-launch]")]; if(!buttons.length)return;
-const overlay=document.createElement("div");overlay.className="dl-watch-overlay";overlay.hidden=true;
-overlay.innerHTML=`
-<div class="dl-watch-shell" role="dialog" aria-modal="true" aria-label="Watch activities">
- <div class="dl-watch-top"><div class="dl-watch-brand"><img src="diamond.gif" alt=""><span>DIAMOND LOUNGE · WATCH</span></div><div class="dl-watch-top-actions"><span class="dl-watch-live-label">VOICE ACTIVITY · SYNCED</span><button class="dl-watch-close" aria-label="Close Watch">×</button></div></div>
- <div class="dl-watch-grid"><div class="dl-watch-main">
-  <div class="dl-watch-player" id="dlWatchPlayer"><button type="button" id="dlWatchPlayerSound" class="dl-watch-sound-toggle" aria-label="Turn video sound off" aria-pressed="true">🔊 Sound on</button><div class="dl-watch-empty"><span>◆</span><strong>YOUR WATCH LOUNGE</strong><small>Choose a video to get started</small></div><div class="dl-watch-chat-glass" id="dlWatchChat"><div class="chat-label">LIVE WATCH CHAT</div><div class="dl-watch-chat-messages" id="dlWatchChatMessages"></div><form id="dlWatchChatForm" class="dl-watch-chat-form"><input id="dlWatchChatInput" maxlength="500" placeholder="Message the Watch lounge…" autocomplete="off"><button type="submit">Send</button></form></div></div>
-  <div class="dl-watch-video-meta"><div><h2 class="dl-watch-title">Watch together</h2><p class="dl-watch-caption" id="dlWatchStatus">Connect to a voice channel to use Watch.</p></div><button class="dl-watch-theater" id="dlWatchTheater" type="button">Theater mode</button></div>
- </div><aside class="dl-watch-side"><h3>WATCH CONTROLS</h3><div class="dl-watch-live-chat-control"><span class="dl-watch-live-pill"><i></i> LIVE</span><button type="button" class="dl-watch-chat-launch">▤ Watch chat</button></div><label class="dl-watch-field-label" for="dlWatchUrl">VIDEO LINK</label><input class="dl-watch-url" id="dlWatchUrl" type="url" placeholder="Paste a YouTube link…"><button class="dl-watch-load" id="dlWatchLoad">▶ Load video for everyone</button>
- <div class="dl-watch-voice-controls" style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap"><button type="button" id="dlWatchSoundToggle" class="dl-watch-load" aria-pressed="true">🔊 Video sound on</button><button type="button" id="dlWatchMuteVoice" class="dl-watch-load">🎙 Mute microphone</button><button type="button" id="dlWatchDeafenVoice" class="dl-watch-load">🔊 Deafen audio</button></div><div class="dl-watch-option-group"><button type="button" id="dlWatchBrowse">⌕ <span><b>Browse YouTube</b><small>Find something to watch</small></span><i>↗</i></button><button type="button" id="dlWatchInvite">♧ <span><b>Invite to Watch</b><small>Copy current video link</small></span><i>⧉</i></button><button type="button" id="dlWatchChatToggle" aria-pressed="true">▤ <span><b>Show chat overlay</b><small>Toggle the glass chat panel</small></span><i>◉</i></button><button type="button" id="dlWatchReload">↻ <span><b>Reload video</b><small>Restart for everyone</small></span><i>↻</i></button><button type="button" id="dlWatchClear">⌫ <span><b>Clear player</b><small>Clear shared playback</small></span><i>×</i></button></div><p class="dl-watch-note">Playback state is shared within the connected voice channel. Chat is live.</p></aside></div></div>`;
-document.body.append(overlay);
-/* Move chat out of the YouTube player and into the Watch side controls. */
-const watchChatPanel=overlay.querySelector("#dlWatchChat");watchChatPanel.hidden=true;overlay.querySelector(".dl-watch-live-chat-control").after(watchChatPanel);
-const $=selector=>overlay.querySelector(selector.startsWith("#")||selector.startsWith(".")?selector:"#"+selector), close=$(".dl-watch-close"),input=$("dlWatchUrl"),player=$("dlWatchPlayer"),status=$("dlWatchStatus"),messages=$("dlWatchChatMessages");
-const watchTile=document.createElement("article");watchTile.className="created-server-voice-tile dl-watch-voice-tile";watchTile.innerHTML=`<div class="dl-watch-voice-title"><span>▶</span><strong>YouTube Watch</strong><small>Shared voice activity</small></div>`;watchTile.append(player);let voiceStage=window.diamondActiveVoiceStage||document.querySelector(".created-server-voice-stage");
-let user=null,voice={connected:false,roomId:null,selectedChannel:null},currentId=null,currentUrl="",yt=null,apiReady=false,applyingRemote=false,remoteStateUnsub=null,remoteChatUnsub=null,chatRoom=null,sharedStateRef=null,lastStateSignature="",syncTimer=null,pendingAutoplay=true,pendingStartAt=0,remotePlayback=false,remoteAudioEnabled=true;
-const watchMute=$("dlWatchMuteVoice"),watchDeafen=$("dlWatchDeafenVoice"),watchSoundSide=$("dlWatchSoundToggle"),watchSoundPlayer=$("dlWatchPlayerSound");function refreshWatchSoundButtons(){const enabled=!!remoteAudioEnabled;for(const button of [watchSoundSide,watchSoundPlayer])if(button){button.textContent=enabled?(button===watchSoundSide?"🔊 Video sound on":"🔊 Sound on"):(button===watchSoundSide?"🔇 Video sound off":"🔇 Sound off");button.setAttribute("aria-pressed",String(enabled));button.setAttribute("aria-label",enabled?"Turn video sound off":"Turn video sound on");}}function toggleWatchSound(){remoteAudioEnabled=!remoteAudioEnabled;try{if(yt){if(remoteAudioEnabled){yt.unMute();yt.setVolume(100);yt.playVideo();}else yt.mute();}}catch(error){console.warn("Watch sound control:",error);}refreshWatchSoundButtons();setStatus(remoteAudioEnabled?"Video sound enabled.":"Video sound muted.");}watchSoundSide?.addEventListener("click",toggleWatchSound);watchSoundPlayer?.addEventListener("click",toggleWatchSound);refreshWatchSoundButtons();function refreshVoiceButtons(){const s=window.diamondVoiceControls?.getState?.()||{};if(watchMute){watchMute.textContent=s.muted?"🎙 Unmute microphone":"🎙 Mute microphone";watchMute.setAttribute("aria-pressed",String(!!s.muted));}if(watchDeafen){watchDeafen.textContent=s.deafened?"🔊 Restore audio":"🔊 Deafen audio";watchDeafen.setAttribute("aria-pressed",String(!!s.deafened));}}watchMute?.addEventListener("click",()=>{window.diamondVoiceControls?.toggleMute?.();refreshVoiceButtons();});watchDeafen?.addEventListener("click",()=>{window.diamondVoiceControls?.toggleDeafen?.();refreshVoiceButtons();});window.addEventListener("diamond-voice-state",refreshVoiceButtons);refreshVoiceButtons();function show(){overlay.hidden=false;overlay.classList.add("dl-watch-compact-open");buttons.forEach(b=>b.setAttribute("aria-expanded","true"));requestAnimationFrame(()=>{resizeWatchPlayer();});}function hide(){overlay.hidden=true;overlay.classList.remove("dl-watch-compact-open");buttons.forEach(b=>b.setAttribute("aria-expanded","false"));}function toggleWatchActivities(){if(overlay.hidden)show();else hide();}
-function resizeWatchPlayer(){
- const rect=player.getBoundingClientRect();
- const width=Math.max(280,Math.floor(rect.width||player.clientWidth||0));
- const height=Math.max(158,Math.floor(rect.height||width*9/16));
- if(yt?.setSize&&width>0&&height>0)try{yt.setSize(width,height);}catch(error){console.warn("Watch player resize:",error);}
-}
-function mountWatchTile(){
- const activeStage=window.diamondActiveVoiceStage||document.querySelector(".created-server-voice-stage")||voiceStage;
- if(activeStage&&voice.connected){
-  voiceStage=activeStage;
-  if(watchTile.parentElement!==activeStage)activeStage.prepend(watchTile);
-  requestAnimationFrame(()=>{resizeWatchPlayer();requestAnimationFrame(resizeWatchPlayer);});
- }
-}
-function removeWatchTile(){watchTile.remove();}
-window.addEventListener("diamond-voice-stage",e=>{voiceStage=e.detail?.stage||null;if(voice.connected&&currentId)mountWatchTile();});
-function parseVideo(raw){try{const u=new URL(raw);if(u.hostname==="youtu.be")return u.pathname.slice(1);if(u.hostname==="youtube.com"||u.hostname.endsWith(".youtube.com"))return u.searchParams.get("v")||u.pathname.split("/").filter(Boolean).pop();}catch{}return null;}
-function roomBase(){return voice.roomId&&user?doc(db,"voiceRooms",voice.roomId,"watch","state"):null;}
-function chatBase(){return voice.roomId&&user?collection(db,"voiceRooms",voice.roomId,"watch","state","messages"):null;}
-function setStatus(s){status.textContent=s;}
-function emptyPlayer(){player.querySelector("#dlWatchPlayer iframe")?.remove();player.querySelector("iframe")?.remove();player.querySelector(".dl-watch-empty")?.remove();removeWatchTile();const e=document.createElement("div");e.className="dl-watch-empty";e.innerHTML="<span>◆</span><strong>YOUR WATCH LOUNGE</strong><small>Choose a video to get started</small>";player.prepend(e);}
-function loadLocal(id,autoplay=true,startAt=0,fromRemote=false){currentId=id;currentUrl="https://www.youtube.com/watch?v="+id;input.value=currentUrl;pendingAutoplay=autoplay;pendingStartAt=startAt;remotePlayback=fromRemote;remoteAudioEnabled=true;refreshWatchSoundButtons();mountWatchTile();player.querySelector(".dl-watch-empty")?.remove();if(!apiReady){ensureApi();setStatus("Preparing synchronized video player…");return;}buildPlayer(id,autoplay,startAt,fromRemote);}
-function buildPlayer(id,autoplay,startAt,fromRemote=false){player.querySelectorAll("#dlWatchYT,iframe").forEach(n=>n.remove());const host=document.createElement("div");host.id="dlWatchYT";player.prepend(host);yt=new window.YT.Player(host,{height:"100%",width:"100%",videoId:id,playerVars:{autoplay:autoplay?1:0,controls:1,rel:0,playsinline:1,enablejsapi:1,mute:0,origin:"https://diamond-lounge.pages.dev",start:Math.floor(startAt)},events:{onReady:e=>{resizeWatchPlayer();if(startAt>0)e.target.seekTo(startAt,true);try{e.target.unMute();e.target.setVolume(100);}catch{}if(autoplay)e.target.playVideo();refreshWatchSoundButtons();setStatus("Video synced. If your browser blocks autoplay sound, tap Video sound on.");},onStateChange:handlePlayerState}});}
-function ensureApi(){if(window.YT?.Player){apiReady=true;if(currentId)buildPlayer(currentId,pendingAutoplay,pendingStartAt,remotePlayback);return;}if(window.dlWatchApiLoading)return;window.dlWatchApiLoading=true;window.onYouTubeIframeAPIReady=()=>{apiReady=true;if(currentId)buildPlayer(currentId,pendingAutoplay,pendingStartAt,remotePlayback);};const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";document.head.append(s);}
-function playerTime(){try{return yt?.getCurrentTime?.()||0;}catch{return 0;}}
-async function publishState(state){if(!sharedStateRef||!user)return;const data={videoId:currentId,action:state,position:playerTime(),updatedAt:Date.now(),updatedBy:user.uid};lastStateSignature=JSON.stringify(data);try{await setDoc(sharedStateRef,data);}catch(e){console.error("Watch sync write failed",e);setStatus("Could not sync playback. Check Firestore Watch rules.");}}
-function handlePlayerState(e){if(applyingRemote||remotePlayback)return;if(window.YT?.PlayerState&&e.data===window.YT.PlayerState.PLAYING)publishState("play");else if(window.YT?.PlayerState&&e.data===window.YT.PlayerState.PAUSED)publishState("pause");else if(window.YT?.PlayerState&&e.data===window.YT.PlayerState.ENDED)publishState("pause");}
-function applyRemoteState(data){if(!data)return;if(data.action==="clear"||!data.videoId){currentId=null;currentUrl="";yt=null;remotePlayback=false;remoteAudioEnabled=true;refreshWatchSoundButtons();emptyPlayer();setStatus("Shared player cleared.");return;}const id=data.videoId;if(id!==currentId){applyingRemote=true;loadLocal(id,data.action==="play",data.position||0,true);setTimeout(()=>applyingRemote=false,1200);return;}if(!yt?.getPlayerState)return;applyingRemote=true;const target=Number(data.position||0);try{if(data.action==="play"){if(remoteAudioEnabled)yt.unMute();else yt.mute();if(Math.abs(playerTime()-target)>3)yt.seekTo(target,true);yt.playVideo();}else{yt.pauseVideo();if(Math.abs(playerTime()-target)>3)yt.seekTo(target,true);}}catch{}setTimeout(()=>applyingRemote=false,900);}
-function detachRoom(){remoteStateUnsub?.();remoteChatUnsub?.();remoteStateUnsub=remoteChatUnsub=null;sharedStateRef=null;chatRoom=null;messages.replaceChildren();clearInterval(syncTimer);syncTimer=null;}
-function attachRoom(){detachRoom();if(!voice.connected||!voice.roomId||!user){removeWatchTile();setStatus("Connect to a voice channel to use Watch.");return;}sharedStateRef=roomBase();chatRoom=chatBase();remoteStateUnsub=onSnapshot(sharedStateRef,s=>{if(s.exists()){const data=s.data();if(data.updatedBy===user.uid&&JSON.stringify(data)===lastStateSignature)return;applyRemoteState(data);}},e=>console.warn("Watch state listener",e));remoteChatUnsub=onSnapshot(query(chatRoom,orderBy("createdAt","asc"),limit(60)),s=>renderChat(s.docs.map(d=>d.data())),e=>console.warn("Watch chat listener",e));setStatus("Connected to "+(voice.selectedChannel||"voice")+" — shared Watch ready.");syncTimer=setInterval(()=>{if(window.YT?.PlayerState&&yt?.getPlayerState?.()===window.YT.PlayerState.PLAYING&&!applyingRemote)publishState("play");},5000);}
-function renderChat(items){messages.replaceChildren();items.forEach(m=>{const line=document.createElement("p");line.className="dl-watch-chat-line";const name=document.createElement("b");name.textContent=m.name||"Member";const txt=document.createElement("span");txt.textContent=" "+(m.text||"");line.append(name,txt);messages.append(line);});messages.scrollTop=messages.scrollHeight;}
-$("#dlWatchChatForm").addEventListener("submit",async e=>{e.preventDefault();const box=$("#dlWatchChatInput"),text=box.value.trim();if(!text||!chatRoom||!user)return;box.value="";try{await addDoc(chatRoom,{uid:user.uid,name:user.displayName||user.email||"Member",text,createdAt:serverTimestamp()});}catch(err){setStatus("Chat message could not be sent.");console.error(err);}});
-$("dlWatchLoad").addEventListener("click",async()=>{const id=parseVideo(input.value.trim());if(!id||!/^[A-Za-z0-9_-]{6,}$/.test(id)){input.setCustomValidity("Please enter a valid YouTube link.");input.reportValidity();return;}input.setCustomValidity("");if(!voice.connected||!sharedStateRef){setStatus("Join a voice channel first.");return;}loadLocal(id,true,0);await publishState("play");});
-input.addEventListener("keydown",e=>{if(e.key==="Enter")$("dlWatchLoad").click();});
-$("dlWatchBrowse").addEventListener("click",()=>window.open("https://www.youtube.com/","_blank","noopener,noreferrer"));
-$("dlWatchInvite").addEventListener("click",async()=>{if(!currentUrl){setStatus("Load a video first.");return;}try{await navigator.clipboard.writeText(currentUrl);setStatus("Video link copied.");}catch{input.value=currentUrl;input.select();setStatus("Copy the link from the input.");}});
-function toggleWatchChat(){const chat=$("#dlWatchChat"),visible=chat.hidden;chat.hidden=!visible;$("#dlWatchChatToggle").setAttribute("aria-pressed",String(visible));$("#dlWatchChatToggle").querySelector("b").textContent=visible?"Hide chat overlay":"Show chat overlay";$(".dl-watch-chat-launch").textContent=visible?"▤ Hide Watch chat":"▤ Watch chat";} $("#dlWatchChatToggle").addEventListener("click",toggleWatchChat);
-$("dlWatchTheater").addEventListener("click",()=>{const active=overlay.classList.toggle("dl-watch-theater-mode");$("dlWatchTheater").textContent=active?"Exit theater mode":"Theater mode";});
-$("dlWatchReload").addEventListener("click",()=>{if(!currentId){setStatus("Load a video first.");return;}loadLocal(currentId,true,playerTime());publishState("play");});
-$("dlWatchClear").addEventListener("click",async()=>{currentId=null;currentUrl="";yt=null;emptyPlayer();if(sharedStateRef)try{await setDoc(sharedStateRef,{videoId:null,action:"clear",position:0,updatedAt:Date.now(),updatedBy:user.uid});}catch(e){console.error(e);}setStatus("Shared player cleared.");});
-overlay.querySelector(".dl-watch-chat-launch").addEventListener("click",toggleWatchChat);close.addEventListener("click",hide);overlay.addEventListener("click",e=>{if(e.target===overlay)hide();});overlay.addEventListener("pointerdown",e=>{const shell=overlay.querySelector(".dl-watch-shell");if(!overlay.hidden&&shell&&!shell.contains(e.target))hide();},true);document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!overlay.hidden)hide();});buttons.forEach(b=>b.addEventListener("click",toggleWatchActivities));
-window.addEventListener("resize",resizeWatchPlayer,{passive:true});
-window.addEventListener("diamond-voice-state",e=>{voice=e.detail||{};attachRoom();});
-onAuthStateChanged(auth,u=>{user=u;if(voice.connected)attachRoom();});
+  const launchButtons = [...document.querySelectorAll("[data-watch-launch]")];
+  if (!launchButtons.length) return;
+
+  const overlay = document.createElement("div");
+  overlay.className = "dl-watch-overlay";
+  overlay.hidden = true;
+  overlay.innerHTML = `
+    <div class="dl-watch-shell" role="dialog" aria-modal="true" aria-label="Watch activities">
+      <div class="dl-watch-top">
+        <div class="dl-watch-brand"><img src="diamond.gif" alt=""><span>DIAMOND LOUNGE · WATCH</span></div>
+        <div class="dl-watch-top-actions"><span class="dl-watch-live-label">VOICE ACTIVITY · SYNCED</span><button class="dl-watch-close" type="button" aria-label="Close Watch">×</button></div>
+      </div>
+      <div class="dl-watch-grid">
+        <div class="dl-watch-main">
+          <div class="dl-watch-player" id="dlWatchPlayer">
+            <button type="button" id="dlWatchPlayerSound" class="dl-watch-sound-toggle" aria-label="Turn video sound off" aria-pressed="true">🔊 Sound on</button>
+            <div class="dl-watch-empty"><span>◆</span><strong>YOUR WATCH LOUNGE</strong><small>Choose a video to get started</small></div>
+            <div class="dl-watch-chat-glass" id="dlWatchChat"><div class="chat-label">LIVE WATCH CHAT</div><div class="dl-watch-chat-messages" id="dlWatchChatMessages"></div><form id="dlWatchChatForm" class="dl-watch-chat-form"><input id="dlWatchChatInput" maxlength="500" placeholder="Message the Watch lounge…" autocomplete="off"><button type="submit">Send</button></form></div>
+          </div>
+          <div class="dl-watch-video-meta"><div><h2 class="dl-watch-title">Watch together</h2><p class="dl-watch-caption" id="dlWatchStatus">Connect to a voice channel to use Watch.</p></div><button class="dl-watch-theater" id="dlWatchTheater" type="button">Theater mode</button></div>
+        </div>
+        <aside class="dl-watch-side">
+          <h3>WATCH CONTROLS</h3>
+          <div class="dl-watch-live-chat-control"><span class="dl-watch-live-pill"><i></i> LIVE</span><button type="button" class="dl-watch-chat-launch">▤ Watch chat</button></div>
+          <label class="dl-watch-field-label" for="dlWatchUrl">VIDEO LINK</label>
+          <input class="dl-watch-url" id="dlWatchUrl" type="url" placeholder="Paste a YouTube link…">
+          <button class="dl-watch-load" id="dlWatchLoad" type="button">▶ Load video for everyone</button>
+          <button class="dl-watch-load dl-watch-load-personal" id="dlWatchLoadPersonal" type="button">◉ Load video for me only</button>
+          <div class="dl-watch-voice-controls" style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap">
+            <button type="button" id="dlWatchSoundToggle" class="dl-watch-load" aria-pressed="true">🔊 Video sound on</button>
+            <button type="button" id="dlWatchMuteVoice" class="dl-watch-load">🎙 Mute microphone</button>
+            <button type="button" id="dlWatchDeafenVoice" class="dl-watch-load">🔊 Deafen audio</button>
+          </div>
+          <div class="dl-watch-option-group">
+            <button type="button" id="dlWatchBrowse">⌕ <span><b>Browse YouTube</b><small>Find something to watch</small></span><i>↗</i></button>
+            <button type="button" id="dlWatchInvite">♧ <span><b>Invite to Watch</b><small>Copy your video link</small></span><i>⧉</i></button>
+            <button type="button" id="dlWatchChatToggle" aria-pressed="true">▤ <span><b>Show chat overlay</b><small>Toggle the glass chat panel</small></span><i>◉</i></button>
+            <button type="button" id="dlWatchReload">↻ <span><b>Reload my video</b><small>Restart your current video</small></span><i>↻</i></button>
+            <button type="button" id="dlWatchClear">⌫ <span><b>Clear my video</b><small>Remove your video card</small></span><i>×</i></button>
+          </div>
+          <p class="dl-watch-note">Every member has a separate video card. Shared videos appear for everyone; personal videos appear only to you.</p>
+        </aside>
+      </div>
+    </div>`;
+  document.body.append(overlay);
+
+  const $ = s => overlay.querySelector(s.startsWith("#") || s.startsWith(".") ? s : "#" + s);
+  const close = $(".dl-watch-close"), input = $("dlWatchUrl"), player = $("dlWatchPlayer");
+  const status = $("dlWatchStatus"), messages = $("dlWatchChatMessages");
+  const chatPanel = $("dlWatchChat");
+  chatPanel.hidden = true;
+  $(".dl-watch-live-chat-control").after(chatPanel);
+
+  // Stop dashboard swipe/navigation handlers from interpreting taps inside Watch as navigation.
+  ["pointerdown","pointerup","touchstart","touchend","touchmove","click"].forEach(type =>
+    overlay.addEventListener(type, event => event.stopPropagation(), { capture: true, passive: type.startsWith("touch") })
+  );
+
+  let user = null;
+  let voice = { connected:false, roomId:null, selectedChannel:null };
+  let voiceStage = window.diamondActiveVoiceStage || document.querySelector(".created-server-voice-stage");
+  let ownTile = null, ownPlayer = null, ownVideoId = null, ownShared = false, ownUrl = "";
+  let apiReady = !!window.YT?.Player, apiLoading = false, remoteVideosUnsub = null, remoteChatUnsub = null;
+  let chatRoom = null, syncTimer = null, remoteCards = new Map(), remoteAudioEnabled = true;
+  const muteButton = $("dlWatchMuteVoice"), deafenButton = $("dlWatchDeafenVoice");
+  const soundSide = $("dlWatchSoundToggle"), soundPlayer = $("dlWatchPlayerSound");
+
+  function setStatus(message) { status.textContent = message; }
+  function parseVideo(raw) {
+    try {
+      const url = new URL(raw);
+      if (url.hostname === "youtu.be") return url.pathname.slice(1);
+      if (url.hostname === "youtube.com" || url.hostname.endsWith(".youtube.com"))
+        return url.searchParams.get("v") || url.pathname.split("/").filter(Boolean).pop();
+    } catch {}
+    return null;
+  }
+  function currentStage() {
+    return window.diamondActiveVoiceStage ||
+      document.querySelector(".created-server-voice-stage-mobile") ||
+      document.querySelector(".created-server-voice-stage") || voiceStage;
+  }
+  function makeTile(name, personal = false) {
+    const tile = document.createElement("article");
+    tile.className = "created-server-voice-tile dl-watch-voice-tile";
+    const heading = document.createElement("div");
+    heading.className = "dl-watch-voice-title";
+    const icon = document.createElement("span"); icon.textContent = "▶";
+    const title = document.createElement("strong"); title.textContent = name || "Member's Watch";
+    const sub = document.createElement("small"); sub.textContent = personal ? "Only visible to you" : "Shared with voice channel";
+    heading.append(icon, title, sub);
+    const screen = document.createElement("div");
+    screen.className = "dl-watch-video-screen";
+    tile.append(heading, screen);
+    return { tile, screen, title };
+  }
+  function mountOwnTile() {
+    if (!ownTile) {
+      ownTile = makeTile("Your Watch", !ownShared);
+      ownTile.screen.append(player);
+    }
+    const stage = currentStage();
+    if (stage && voice.connected && ownTile.tile.parentElement !== stage) stage.prepend(ownTile.tile);
+    requestAnimationFrame(resizePlayers);
+  }
+  function removeOwnTile() {
+    if (ownPlayer) { try { ownPlayer.destroy(); } catch {} }
+    ownPlayer = null; ownVideoId = null; ownShared = false; ownUrl = "";
+    if (ownTile) ownTile.tile.remove();
+    ownTile = null;
+    player.querySelectorAll("iframe,#dlWatchYT").forEach(node => node.remove());
+    if (!player.querySelector(".dl-watch-empty")) {
+      const empty = document.createElement("div");
+      empty.className = "dl-watch-empty";
+      empty.innerHTML = "<span>◆</span><strong>YOUR WATCH LOUNGE</strong><small>Choose a video to get started</small>";
+      player.prepend(empty);
+    }
+    refreshSoundButtons();
+  }
+  function resizePlayers() {
+    for (const p of [ownPlayer, ...[...remoteCards.values()].map(card => card.player)]) {
+      if (!p?.setSize) continue;
+      const host = p.getIframe?.()?.parentElement;
+      const rect = host?.getBoundingClientRect();
+      if (rect?.width) try { p.setSize(Math.floor(rect.width), Math.floor(rect.height || rect.width * 9 / 16)); } catch {}
+    }
+  }
+  function ensureApi() {
+    if (window.YT?.Player) { apiReady = true; return Promise.resolve(); }
+    if (apiLoading) return new Promise(resolve => window.addEventListener("dl-watch-api-ready", resolve, { once:true }));
+    apiLoading = true;
+    return new Promise(resolve => {
+      window.onYouTubeIframeAPIReady = () => {
+        apiReady = true; apiLoading = false;
+        window.dispatchEvent(new Event("dl-watch-api-ready")); resolve();
+      };
+      const script = document.createElement("script");
+      script.src = "https://www.youtube.com/iframe_api";
+      document.head.append(script);
+    });
+  }
+  async function buildOwnPlayer(id, autoplay = true, startAt = 0) {
+    await ensureApi();
+    if (!ownTile) mountOwnTile();
+    if (ownPlayer) { try { ownPlayer.destroy(); } catch {} ownPlayer = null; }
+    player.querySelector(".dl-watch-empty")?.remove();
+    player.querySelectorAll("iframe,#dlWatchYT").forEach(node => node.remove());
+    const host = document.createElement("div"); host.id = "dlWatchYT"; host.className = "dl-watch-video-host";
+    player.prepend(host);
+    ownPlayer = new window.YT.Player(host, {
+      width:"100%", height:"100%", videoId:id,
+      playerVars:{ autoplay:autoplay?1:0, controls:1, rel:0, playsinline:1, enablejsapi:1, origin:"https://diamond-lounge.pages.dev", start:Math.floor(startAt) },
+      events:{
+        onReady:e=>{ if(startAt) e.target.seekTo(startAt,true); if(autoplay) e.target.playVideo(); refreshSoundButtons(); resizePlayers(); },
+        onStateChange:e=>{ if(!ownShared || !ownVideoId || !window.YT?.PlayerState) return;
+          const action=e.data===window.YT.PlayerState.PLAYING?"play":(e.data===window.YT.PlayerState.PAUSED||e.data===window.YT.PlayerState.ENDED?"pause":null);
+          if(action) publishOwnState(action);
+        }
+      }
+    });
+    requestAnimationFrame(resizePlayers);
+  }
+  async function buildRemotePlayer(uid, data) {
+    let card = remoteCards.get(uid);
+    if (!card) {
+      card = makeTile(data.name || "Member's Watch", false);
+      currentStage()?.append(card.tile);
+      remoteCards.set(uid, { ...card, player:null, videoId:null, data });
+    }
+    const entry = remoteCards.get(uid);
+    entry.title.textContent = data.name || "Member's Watch";
+    if (entry.videoId === data.videoId && entry.player) {
+      applyRemotePlayer(entry.player, data);
+      return;
+    }
+    if (entry.player) { try { entry.player.destroy(); } catch {} }
+    entry.screen.replaceChildren();
+    const host = document.createElement("div"); host.className = "dl-watch-video-host";
+    entry.screen.append(host);
+    entry.videoId = data.videoId; entry.data = data;
+    await ensureApi();
+    // The card may have been removed while the API was loading.
+    if (remoteCards.get(uid) !== entry) return;
+    entry.player = new window.YT.Player(host, {
+      width:"100%", height:"100%", videoId:data.videoId,
+      playerVars:{ autoplay:data.action==="play"?1:0, controls:1, rel:0, playsinline:1, enablejsapi:1, origin:"https://diamond-lounge.pages.dev", start:Math.floor(Number(data.position||0)) },
+      events:{ onReady:e=>{ if(data.action==="pause") e.target.pauseVideo(); resizePlayers(); } }
+    });
+  }
+  function applyRemotePlayer(p, data) {
+    if (!p?.getPlayerState) return;
+    const target = Number(data.position || 0);
+    try {
+      if (data.action === "play") { if (Math.abs((p.getCurrentTime?.()||0)-target)>3) p.seekTo(target,true); p.playVideo(); }
+      else { p.pauseVideo(); if (Math.abs((p.getCurrentTime?.()||0)-target)>3) p.seekTo(target,true); }
+    } catch {}
+  }
+  async function publishOwnState(action) {
+    if (!ownShared || !user || !voice.roomId || !ownVideoId) return;
+    const ref = doc(db,"voiceRooms",voice.roomId,"watch","state","videos",user.uid);
+    try {
+      await setDoc(ref,{ videoId:ownVideoId, action, position:ownPlayer?.getCurrentTime?.()||0,
+        updatedAt:Date.now(), updatedBy:user.uid, name:user.displayName||user.email||"Member" });
+    } catch(error) { console.error("Watch video sync failed:",error); setStatus("Could not share video. Check Watch permissions."); }
+  }
+  function refreshSoundButtons() {
+    const enabled = !!remoteAudioEnabled;
+    for (const button of [soundSide,soundPlayer]) if (button) {
+      button.textContent = enabled ? (button===soundSide?"🔊 Video sound on":"🔊 Sound on") : (button===soundSide?"🔇 Video sound off":"🔇 Sound off");
+      button.setAttribute("aria-pressed",String(enabled));
+      button.setAttribute("aria-label",enabled?"Turn video sound off":"Turn video sound on");
+    }
+  }
+  function toggleSound() {
+    remoteAudioEnabled = !remoteAudioEnabled;
+    try { if (ownPlayer) { if (remoteAudioEnabled) { ownPlayer.unMute(); ownPlayer.setVolume(100); } else ownPlayer.mute(); } } catch {}
+    refreshSoundButtons();
+    setStatus(remoteAudioEnabled?"Your video sound is on.":"Your video sound is muted.");
+  }
+  soundSide.addEventListener("click",toggleSound);
+  soundPlayer.addEventListener("click",toggleSound);
+  function refreshVoiceButtons() {
+    const state = window.diamondVoiceControls?.getState?.() || {};
+    muteButton.textContent = state.muted ? "🎙 Unmute microphone" : "🎙 Mute microphone";
+    muteButton.setAttribute("aria-pressed",String(!!state.muted));
+    deafenButton.textContent = state.deafened ? "🔊 Restore audio" : "🔊 Deafen audio";
+    deafenButton.setAttribute("aria-pressed",String(!!state.deafened));
+  }
+  muteButton.addEventListener("click",()=>{ window.diamondVoiceControls?.toggleMute?.(); refreshVoiceButtons(); });
+  deafenButton.addEventListener("click",()=>{ window.diamondVoiceControls?.toggleDeafen?.(); refreshVoiceButtons(); });
+  window.addEventListener("diamond-voice-state",refreshVoiceButtons);
+  refreshVoiceButtons(); refreshSoundButtons();
+
+  function show() {
+    overlay.hidden = false; overlay.classList.add("dl-watch-compact-open");
+    launchButtons.forEach(button=>button.setAttribute("aria-expanded","true"));
+    requestAnimationFrame(resizePlayers);
+  }
+  function hide() {
+    overlay.hidden = true; overlay.classList.remove("dl-watch-compact-open");
+    launchButtons.forEach(button=>button.setAttribute("aria-expanded","false"));
+  }
+  function toggle() { overlay.hidden ? show() : hide(); }
+  close.addEventListener("click",hide);
+  overlay.addEventListener("click",event=>{ if(event.target===overlay) hide(); });
+  document.addEventListener("keydown",event=>{ if(event.key==="Escape"&&!overlay.hidden) hide(); });
+  launchButtons.forEach(button=>button.addEventListener("click",toggle));
+  window.addEventListener("resize",resizePlayers,{passive:true});
+  window.addEventListener("diamond-voice-stage",event=>{
+    voiceStage=event.detail?.stage||null;
+    if (ownTile && currentStage()) currentStage().prepend(ownTile.tile);
+    for (const card of remoteCards.values()) if(currentStage()) currentStage().append(card.tile);
+    requestAnimationFrame(resizePlayers);
+  });
+
+  function roomVideos() { return voice.roomId ? collection(db,"voiceRooms",voice.roomId,"watch","state","videos") : null; }
+  function chatCollection() { return voice.roomId ? collection(db,"voiceRooms",voice.roomId,"watch","state","messages") : null; }
+  function detachRoom() {
+    remoteVideosUnsub?.(); remoteChatUnsub?.(); remoteVideosUnsub=remoteChatUnsub=null;
+    chatRoom=null; messages.replaceChildren(); clearInterval(syncTimer); syncTimer=null;
+    for (const entry of remoteCards.values()) { try { entry.player?.destroy(); } catch {} entry.tile.remove(); }
+    remoteCards.clear();
+  }
+  function attachRoom() {
+    detachRoom();
+    if (!voice.connected || !voice.roomId || !user) {
+      removeOwnTile(); setStatus("Connect to a voice channel to use Watch."); return;
+    }
+    remoteVideosUnsub=onSnapshot(roomVideos(),snapshot=>{
+      const active = new Set();
+      snapshot.forEach(item=>{
+        const data=item.data(); active.add(item.id);
+        if(item.id===user.uid) return; // Your own card is already rendered locally.
+        if(data.videoId) buildRemotePlayer(item.id,data);
+      });
+      for(const [uid,entry] of remoteCards) if(!active.has(uid)) {
+        try { entry.player?.destroy(); } catch {}
+        entry.tile.remove(); remoteCards.delete(uid);
+      }
+    },error=>{ console.error("Watch video listener:",error); setStatus("Could not load shared videos."); });
+    chatRoom=chatCollection();
+    remoteChatUnsub=onSnapshot(query(chatRoom,orderBy("createdAt","asc"),limit(60)),snapshot=>renderChat(snapshot.docs.map(d=>d.data())),error=>console.warn("Watch chat listener:",error));
+    setStatus("Connected to "+(voice.selectedChannel||"voice")+" — Watch is ready.");
+    syncTimer=setInterval(()=>{ if(ownShared && ownPlayer?.getPlayerState?.()===window.YT?.PlayerState?.PLAYING) publishOwnState("play"); },5000);
+  }
+  function renderChat(items) {
+    messages.replaceChildren();
+    items.forEach(message=>{
+      const line=document.createElement("p"); line.className="dl-watch-chat-line";
+      const name=document.createElement("b"); name.textContent=message.name||"Member";
+      const body=document.createElement("span"); body.textContent=" "+(message.text||"");
+      line.append(name,body); messages.append(line);
+    });
+    messages.scrollTop=messages.scrollHeight;
+  }
+  $("#dlWatchChatForm").addEventListener("submit",async event=>{
+    event.preventDefault(); const box=$("#dlWatchChatInput"), text=box.value.trim();
+    if(!text||!chatRoom||!user) return;
+    box.value="";
+    try { await addDoc(chatRoom,{uid:user.uid,name:user.displayName||user.email||"Member",text,createdAt:serverTimestamp()}); }
+    catch(error) { setStatus("Chat message could not be sent."); console.error(error); }
+  });
+
+  async function loadFromInput(shared) {
+    const id=parseVideo(input.value.trim());
+    if(!id||!/^[A-Za-z0-9_-]{6,}$/.test(id)) { input.setCustomValidity("Please enter a valid YouTube link."); input.reportValidity(); return; }
+    input.setCustomValidity("");
+    if(!voice.connected||!voice.roomId||!user) { setStatus("Join a voice channel first."); return; }
+    ownVideoId=id; ownUrl="https://www.youtube.com/watch?v="+id; ownShared=shared;
+    if(!ownTile) { ownTile=makeTile("Your Watch",!shared); ownTile.screen.append(player); }
+    ownTile.title.textContent="Your Watch";
+    ownTile.tile.querySelector("small").textContent=shared?"Shared with voice channel":"Only visible to you";
+    mountOwnTile();
+    remoteAudioEnabled=true; refreshSoundButtons();
+    await buildOwnPlayer(id,true,0);
+    if(shared) await publishOwnState("play");
+    else {
+      // If you switch from a shared video to personal playback, remove the public card.
+      try { await deleteDoc(doc(db,"voiceRooms",voice.roomId,"watch","state","videos",user.uid)); } catch(error) { console.warn("Could not clear previous shared video:",error); }
+      setStatus("Your personal video is visible only to you.");
+    }
+  }
+  $("dlWatchLoad").addEventListener("click",()=>loadFromInput(true));
+  $("dlWatchLoadPersonal").addEventListener("click",()=>loadFromInput(false));
+  input.addEventListener("keydown",event=>{ if(event.key==="Enter") $("dlWatchLoad").click(); });
+  $("dlWatchBrowse").addEventListener("click",()=>window.open("https://www.youtube.com/","_blank","noopener,noreferrer"));
+  $("dlWatchInvite").addEventListener("click",async()=>{
+    if(!ownUrl) { setStatus("Load your video first."); return; }
+    try { await navigator.clipboard.writeText(ownUrl); setStatus("Your video link was copied."); }
+    catch { input.value=ownUrl; input.select(); setStatus("Copy the link from the input."); }
+  });
+  function toggleChat() {
+    const visible=chatPanel.hidden; chatPanel.hidden=!visible;
+    $("dlWatchChatToggle").setAttribute("aria-pressed",String(visible));
+    $("dlWatchChatToggle").querySelector("b").textContent=visible?"Hide chat overlay":"Show chat overlay";
+    $(".dl-watch-chat-launch").textContent=visible?"▤ Hide Watch chat":"▤ Watch chat";
+  }
+  $("dlWatchChatToggle").addEventListener("click",toggleChat);
+  $(".dl-watch-chat-launch").addEventListener("click",toggleChat);
+  $("dlWatchTheater").addEventListener("click",()=>{
+    const active=overlay.classList.toggle("dl-watch-theater-mode");
+    $("dlWatchTheater").textContent=active?"Exit theater mode":"Theater mode";
+  });
+  $("dlWatchReload").addEventListener("click",async()=>{
+    if(!ownVideoId) { setStatus("Load your video first."); return; }
+    await buildOwnPlayer(ownVideoId,true,0);
+    if(ownShared) await publishOwnState("play");
+  });
+  $("dlWatchClear").addEventListener("click",async()=>{
+    if(ownShared&&user&&voice.roomId) try { await deleteDoc(doc(db,"voiceRooms",voice.roomId,"watch","state","videos",user.uid)); } catch(error) { console.error(error); }
+    removeOwnTile(); setStatus("Your video card was removed.");
+  });
+
+  window.addEventListener("diamond-voice-state",event=>{ voice=event.detail||{}; attachRoom(); });
+  onAuthStateChanged(auth,nextUser=>{ user=nextUser; if(voice.connected) attachRoom(); });
 })();
