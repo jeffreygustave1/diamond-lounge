@@ -156,6 +156,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     await ensureApi();
     if (!ownTile) mountOwnTile();
     if (ownPlayer) { try { ownPlayer.destroy(); } catch {} ownPlayer = null; }
+    player.style.cssText = "position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;aspect-ratio:auto!important;overflow:hidden!important;background:#05070b!important;border:0!important;border-radius:0!important;";
     player.querySelector(".dl-watch-empty")?.remove();
     player.querySelectorAll("iframe,#dlWatchYT").forEach(node => node.remove());
     const host = document.createElement("div"); host.id = "dlWatchYT"; host.className = "dl-watch-video-host";
@@ -173,11 +174,25 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     });
     requestAnimationFrame(() => requestAnimationFrame(resizePlayers));
   }
-  async function buildRemotePlayer(uid, data) {
+  function applyRemoteFrame(frame, data) {
+    const target = Number(data.position || 0);
+    const send = (func, args = []) => {
+      try { frame?.contentWindow?.postMessage(JSON.stringify({ event:"command", func, args }), "https://www.youtube.com"); } catch {}
+    };
+    if (data.action === "play") {
+      send("mute");
+      if (Number.isFinite(target) && target > 0) send("seekTo", [target, true]);
+      send("playVideo");
+    } else {
+      send("pauseVideo");
+      if (Number.isFinite(target) && target > 0) send("seekTo", [target, true]);
+    }
+  }
+  function buildRemotePlayer(uid, data) {
     if (!activeVoiceUids.has(uid) || uid === user?.uid) return;
-    let card = remoteCards.get(uid);
-    if (!card) {
-      card = makeTile(data.name || "Member's Watch", false);
+    let entry = remoteCards.get(uid);
+    if (!entry) {
+      const card = makeTile(data.name || "Member's Watch", false);
       card.tile.dataset.dlWatchUid = uid;
       const stage = currentStage();
       if (stage) {
@@ -186,55 +201,44 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
         });
         stage.append(card.tile);
       }
-      remoteCards.set(uid, { ...card, player:null, videoId:null, data });
+      entry = { ...card, frame:null, videoId:null, data:null };
+      remoteCards.set(uid, entry);
     }
-    const entry = remoteCards.get(uid);
     entry.title.textContent = data.name || "Member's Watch";
-    if (entry.videoId === data.videoId && entry.player) {
-      applyRemotePlayer(entry.player, data);
+    if (entry.videoId === data.videoId && entry.frame) {
+      if (entry.data?.action !== data.action || Math.abs(Number(entry.data?.position||0)-Number(data.position||0)) > 3) {
+        applyRemoteFrame(entry.frame, data);
+      }
+      entry.data = data;
       return;
     }
-    if (entry.player) { try { entry.player.destroy(); } catch {} }
+    entry.frame?.remove();
     entry.screen.replaceChildren();
-    const host = document.createElement("div");
-    host.id = "dlWatchRemote_" + String(uid).replace(/[^A-Za-z0-9_-]/g, "_");
-    host.className = "dl-watch-video-host";
-    host.style.width = "100%";
-    host.style.height = "100%";
-    host.style.minHeight = "0";
-    host.style.aspectRatio = "auto";
-    entry.screen.append(host);
-    entry.videoId = data.videoId; entry.data = data;
-    await ensureApi();
-    // The card may have been removed while the API was loading.
-    if (remoteCards.get(uid) !== entry) return;
-    entry.player = new window.YT.Player(host.id, {
-      width:"100%", height:"100%", videoId:data.videoId,
-      playerVars:{ autoplay:data.action==="play"?1:0, controls:1, rel:0, playsinline:1, enablejsapi:1, origin:location.origin, start:Math.floor(Number(data.position||0)) },
-      events:{
-        onReady:e=>{
-          try {
-            if (data.action === "play") { e.target.mute(); e.target.playVideo(); }
-            else e.target.pauseVideo();
-          } catch {}
-          resizePlayers();
-        },
-        onError:e=>{
-          console.error("Shared YouTube player failed:", { uid, videoId:data.videoId, code:e.data });
-          entry.screen.textContent = e.data === 101 || e.data === 150
-            ? "This video does not allow playback on other websites."
-            : "The shared video could not be loaded. Please try reloading it.";
-        }
-      }
-    });
-  }
-  function applyRemotePlayer(p, data) {
-    if (!p?.getPlayerState) return;
-    const target = Number(data.position || 0);
-    try {
-      if (data.action === "play") { if (Math.abs((p.getCurrentTime?.()||0)-target)>3) p.seekTo(target,true); p.mute?.(); p.playVideo(); }
-      else { p.pauseVideo(); if (Math.abs((p.getCurrentTime?.()||0)-target)>3) p.seekTo(target,true); }
-    } catch {}
+    const frame = document.createElement("iframe");
+    frame.className = "dl-watch-video-host";
+    frame.title = (data.name || "Member") + " shared video";
+    frame.loading = "eager";
+    frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    const embed = new URL("https://www.youtube.com/embed/" + encodeURIComponent(data.videoId));
+    embed.searchParams.set("autoplay", data.action === "play" ? "1" : "0");
+    embed.searchParams.set("mute", "1");
+    embed.searchParams.set("controls", "1");
+    embed.searchParams.set("rel", "0");
+    embed.searchParams.set("playsinline", "1");
+    embed.searchParams.set("enablejsapi", "1");
+    embed.searchParams.set("origin", location.origin);
+    const start = Math.max(0, Math.floor(Number(data.position || 0)));
+    if (start) embed.searchParams.set("start", String(start));
+    frame.src = embed.toString();
+    entry.screen.append(frame);
+    entry.frame = frame;
+    entry.videoId = data.videoId;
+    entry.data = data;
+    frame.addEventListener("load", () => {
+      if (remoteCards.get(uid) === entry && entry.data?.action === "play") applyRemoteFrame(frame, entry.data);
+    }, { once:true });
   }
   async function publishOwnState(action) {
     if (!ownShared || !user || !voice.roomId || !ownVideoId) return;
