@@ -6370,3 +6370,93 @@ button {
   .created-server-voice-stage-mobile > .dl-watch-voice-tile,
   .created-server-voice-stage > .dl-watch-voice-tile { width:100%!important; max-width:100%!important; }
 }
+
+
+/* DESKTOP VOICE STAGE — fit Watch card to its 16:9 video and compact member tiles.
+   Intentionally desktop-only; mobile layout remains unchanged. */
+@media (min-width: 901px) {
+  .created-server-voice-stage {
+    align-items: start !important;
+    align-content: start !important;
+    grid-auto-rows: max-content !important;
+    gap: 12px !important;
+  }
+
+  .created-server-voice-stage > .dl-watch-voice-tile {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-self: start !important;
+    justify-self: stretch !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    height: fit-content !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    grid-row: auto !important;
+    padding: 8px !important;
+    gap: 6px !important;
+    overflow: hidden !important;
+  }
+
+  .created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-voice-title {
+    position: relative !important;
+    inset: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-height: 22px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen {
+    position: relative !important;
+    display: block !important;
+    flex: 0 0 auto !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 16 / 9 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen > .dl-watch-player,
+  .created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen iframe,
+  .created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen #dlWatchYT {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  .created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile) {
+    align-self: start !important;
+    height: auto !important;
+    min-height: 112px !important;
+    aspect-ratio: auto !important;
+    padding: 8px !important;
+    gap: 6px !important;
+  }
+
+  .created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile) .created-server-voice-avatar {
+    width: 54px !important;
+    height: 54px !important;
+    min-width: 54px !important;
+    min-height: 54px !important;
+    font-size: 21px !important;
+  }
+
+  .created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile) .created-server-voice-name {
+    font-size: 12px !important;
+  }
+}
