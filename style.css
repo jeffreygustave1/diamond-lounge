@@ -6460,3 +6460,9 @@ button {
     font-size: 12px !important;
   }
 }
+
+
+/* WATCH VIDEO — remove the overlaid "Your Watch / Shared with voice channel" label on all devices. */
+.dl-watch-voice-tile > .dl-watch-voice-title {
+  display: none !important;
+}
