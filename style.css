@@ -6466,3 +6466,98 @@ button {
 .dl-watch-voice-tile > .dl-watch-voice-title {
   display: none !important;
 }
+
+
+/* MOBILE VOICE REFERENCE RESTORE — media first, compact member tiles below.
+   Layout-only overrides: leave voice.js/WebRTC, microphone and camera handling untouched. */
+@media (max-width: 900px) {
+  .created-server-voice-call .created-server-voice-stage,
+  .created-server-voice-call .created-server-voice-stage-mobile,
+  #loungeVoiceStage.created-server-voice-stage {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: max-content !important;
+    align-content: start !important;
+    justify-items: stretch !important;
+    gap: 8px !important;
+    padding: 8px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    min-width: 0 !important;
+  }
+
+  .created-server-voice-call .created-server-voice-stage > .dl-watch-voice-tile,
+  .created-server-voice-call .created-server-voice-stage-mobile > .dl-watch-voice-tile {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 16 / 9 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .created-server-voice-call .created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen,
+  .created-server-voice-call .created-server-voice-stage-mobile > .dl-watch-voice-tile > .dl-watch-video-screen {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+  }
+
+  .created-server-voice-call .created-server-voice-stage > .created-server-screen-share-tile:not([hidden]),
+  .created-server-voice-call .created-server-voice-stage-mobile > .created-server-screen-share-tile:not([hidden]),
+  .created-server-voice-call .created-server-voice-stage > .created-server-voice-remote-media.has-screen-share:not([hidden]),
+  .created-server-voice-call .created-server-voice-stage-mobile > .created-server-voice-remote-media.has-screen-share:not([hidden]) {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    position: relative !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 16 / 9 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border-radius: 10px !important;
+  }
+
+  .created-server-voice-call .created-server-voice-stage > .created-server-screen-share-tile video,
+  .created-server-voice-call .created-server-voice-stage-mobile > .created-server-screen-share-tile video,
+  .created-server-voice-call .created-server-voice-stage > .created-server-voice-remote-media.has-screen-share video,
+  .created-server-voice-call .created-server-voice-stage-mobile > .created-server-voice-remote-media.has-screen-share video {
+    position: absolute !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    object-fit: contain !important;
+    object-position: center !important;
+  }
+
+  .created-server-voice-call .created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile),
+  .created-server-voice-call .created-server-voice-stage-mobile > .created-server-voice-tile:not(.dl-watch-voice-tile) {
+    grid-column: auto !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 112px !important;
+    aspect-ratio: 1 / 1 !important;
+    box-sizing: border-box !important;
+  }
+}
