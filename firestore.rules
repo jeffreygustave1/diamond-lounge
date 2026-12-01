@@ -472,7 +472,7 @@ service cloud.firestore {
         return request.auth != null
           && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
       }
-      allow read: if isVoiceParticipant();
+      allow read: if request.auth != null;
       allow create, update: if isVoiceParticipant()
         && request.resource.data.keys().hasOnly(['videoId', 'action', 'position', 'updatedAt', 'updatedBy'])
         && (request.resource.data.videoId == null || request.resource.data.videoId is string)
@@ -521,7 +521,8 @@ service cloud.firestore {
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 80;
-      allow delete: if isVoiceParticipant() && request.auth.uid == memberUid;
+      // Owners may clean up their own Watch card even after voice presence is removed.
+      allow delete: if request.auth != null && request.auth.uid == memberUid;
     }
     match /voiceRooms/{roomId}/calls/{callId} {
       allow read: if request.auth != null
