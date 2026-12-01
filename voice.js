@@ -602,7 +602,10 @@ function attachRemoteVideo(uid, label, stream, kind = "camera") {
             tile.hidden = false;
             retryRemoteVideoPlayback(video, tile);
         } else {
-            video.play().catch(error => console.warn("Remote video playback blocked:", error));
+            // Remote ontrack commonly fires before the receiver unmutes.
+            // Wait for the track's onunmute handler instead of calling play()
+            // against a muted stream (which causes AbortError on Safari).
+            tile.hidden = true;
         }
     }
 }
