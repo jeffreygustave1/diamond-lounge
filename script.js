@@ -1042,9 +1042,6 @@ async function ensureUserProfile() {
             ...welcomeMessage,
             timestamp: serverTimestamp()
         });
-    } else {
-        // Keep existing welcome posts, but make the server—not the new member—the author.
-        await updateDoc(welcomeRef, welcomeMessage);
     }
 }
 
