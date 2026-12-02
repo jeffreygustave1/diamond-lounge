@@ -2439,6 +2439,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
     const roleCache = new Map();
     const tileCache = new Map();
     const tileRoots = new Map();
+    const cameraOffTimers = new Map();
     const cardColors = ["#26343f", "#17191d", "#dfc5ad", "#4b74b6", "#3a3544", "#315044"];
     let previousMemberIds = new Set();
     let initializedMembershipSounds = false;
@@ -2633,16 +2634,32 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         // reliably emit a remote track "mute" event after replaceTrack(null),
         // which can leave the last video frame covering the saved avatar.
         const cameraTile = document.getElementById("tile-camera-" + member.uid);
-        if (!member.cameraOn) {
-            // Presence is authoritative: detach and remove stale loopback/remote
-            // frames so CSS cannot keep a stopped webcam visible over the avatar.
-            const media = cameraTile?.querySelector("video");
-            if (media) {
-                media.pause?.();
-                media.srcObject = null;
-            }
-            cameraTile?.remove();
-            parts.tile.classList.remove("has-camera");
+        if (member.cameraOn) {
+            const pendingOff = cameraOffTimers.get(member.uid);
+            if (pendingOff) clearTimeout(pendingOff);
+            cameraOffTimers.delete(member.uid);
+        } else {
+            // Track delivery and Firestore presence arrive on separate async
+            // paths. Briefly debounce camera-off so an older presence snapshot
+            // cannot delete a newly received camera before the camera-on snapshot.
+            const pendingOff = cameraOffTimers.get(member.uid);
+            if (pendingOff) clearTimeout(pendingOff);
+            const timer = setTimeout(() => {
+                cameraOffTimers.delete(member.uid);
+                if (participants.get(member.uid)?.cameraOn) return;
+                const staleTile = document.getElementById("tile-camera-" + member.uid);
+                const media = staleTile?.querySelector("video");
+                if (media) {
+                    media.pause?.();
+                    media.srcObject = null;
+                }
+                staleTile?.remove();
+                const currentRoot = tileRoots.get(member.uid);
+                if (currentRoot && !currentRoot.querySelector("#local-voice-camera-preview")) {
+                    currentRoot.classList.remove("has-camera");
+                }
+            }, 1200);
+            cameraOffTimers.set(member.uid, timer);
         }
 
         parts.indicators.replaceChildren();
