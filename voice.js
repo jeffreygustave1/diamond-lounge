@@ -574,8 +574,10 @@ function ensureScreenShareExpandControl(tile) {
 function attachRemoteVideo(uid, label, stream, kind = "camera") {
     if (!stream) return;
     const callTile = kind === "camera" ? window.diamondVoiceTileRoots?.get(uid) : null;
-    const destination = kind === "screen" ? getVoiceScreenTileHost() : (callTile || videoGrid);
-    if (!destination) return;
+    // Camera feeds belong inside their owner's member card. Never fall back
+    // to the full-stage video grid, which can make a webcam cover the call.
+    const destination = kind === "screen" ? getVoiceScreenTileHost() : callTile;
+    if (!destination) return null;
     const tileId = "tile-" + kind + "-" + uid;
     let tile = document.getElementById(tileId);
     if (!tile) {
@@ -583,7 +585,7 @@ function attachRemoteVideo(uid, label, stream, kind = "camera") {
         tile.id = tileId;
         tile.className = kind === "screen"
             ? "remote-video-tile remote-video-screen created-server-screen-share-tile"
-            : (callTile ? "remote-video-tile remote-video-camera created-server-embedded-video" : "remote-video-tile remote-video-" + kind);
+            : "remote-video-tile remote-video-camera created-server-embedded-video";
         tile.hidden = true;
         const video = document.createElement("video");
         video.autoplay = true;
@@ -623,6 +625,7 @@ function attachRemoteVideo(uid, label, stream, kind = "camera") {
             tile.hidden = true;
         }
     }
+    return tile;
 }
 
 function refreshScreenShareStageVisibility() {
@@ -845,6 +848,7 @@ function makePeer(person, callRef, isOfferer = true) {
                 candidate.getTracks().some(track => track.id === event.track.id)
             ) || new MediaStream([event.track]);
 
+            if (kind === "camera") peer.remoteCameraStream = stream;
             attachRemoteVideo(
                 person.uid,
                 person.name,
@@ -866,9 +870,13 @@ function makePeer(person, callRef, isOfferer = true) {
             if (tile) tile.hidden = event.track.muted;
 
             event.track.onunmute = () => {
-                if (tile) tile.hidden = false;
-                if (remoteVideo) retryRemoteVideoPlayback(remoteVideo, tile);
-                if (kind === "camera") tile?.parentElement?.classList.add("has-camera");
+                const currentTile = kind === "camera"
+                    ? attachRemoteVideo(person.uid, person.name, stream, "camera")
+                    : document.getElementById(`tile-screen-${person.uid}`);
+                const currentVideo = currentTile?.querySelector("video");
+                if (currentTile) currentTile.hidden = false;
+                if (currentVideo) retryRemoteVideoPlayback(currentVideo, currentTile);
+                if (kind === "camera") currentTile?.parentElement?.classList.add("has-camera");
                 if (kind === "screen") {
                     activeRemoteScreenUids.add(person.uid);
                     refreshScreenShareStageVisibility();
@@ -876,9 +884,10 @@ function makePeer(person, callRef, isOfferer = true) {
             };
 
             event.track.onmute = () => {
-                if (tile) tile.hidden = true;
-                if (kind === "camera" && !tile?.parentElement?.querySelector("#local-voice-camera-preview")) {
-                    tile?.parentElement?.classList.remove("has-camera");
+                const currentTile = document.getElementById(`tile-${kind}-${person.uid}`);
+                if (currentTile) currentTile.hidden = true;
+                if (kind === "camera" && !currentTile?.parentElement?.querySelector("#local-voice-camera-preview")) {
+                    currentTile?.parentElement?.classList.remove("has-camera");
                 }
                 if (kind === "screen") {
                     activeRemoteScreenUids.delete(person.uid);
@@ -2693,6 +2702,12 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         }
 
         stage.append(parts.tile);
+        // A remote webcam track can arrive before its member card is rendered.
+        // Re-attach it here once the owning card exists; never use the stage overlay.
+        const remotePeer = peers.get(member.uid);
+        if (remotePeer?.remoteCameraStream) {
+            attachRemoteVideo(member.uid, member.name || "Member", remotePeer.remoteCameraStream, "camera");
+        }
         // Only mount a camera tile while Firestore presence says the camera is on.
         // This prevents the member refresh loop from undoing the camera-off cleanup.
         const earlyCamera = member.cameraOn
