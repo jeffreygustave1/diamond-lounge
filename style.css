@@ -6583,3 +6583,19 @@ button {
     object-fit: contain !important;
   }
 }
+
+
+/* DESKTOP WATCH VIDEO CARD — remove the unused space below the player.
+   Matches the verified console preview; mobile layout remains unchanged. */
+@media (min-width: 901px) {
+  .created-server-voice-stage > .dl-watch-voice-tile {
+    aspect-ratio: auto !important;
+    height: fit-content !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    align-self: start !important;
+    grid-row: auto !important;
+    padding: 8px !important;
+    gap: 6px !important;
+  }
+}
