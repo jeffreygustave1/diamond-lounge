@@ -6561,3 +6561,25 @@ button {
     box-sizing: border-box !important;
   }
 }
+
+/* DESKTOP SCREEN SHARE — remove the unused vertical space around shared screens.
+   Matches the verified console preview; mobile screen-share layout is unchanged. */
+@media (min-width: 901px) {
+  .created-server-voice-stage > .created-server-screen-share-tile:not([hidden]),
+  .created-server-voice-stage > .created-server-voice-remote-media.has-screen-share:not([hidden]) {
+    aspect-ratio: 16 / 9 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    align-self: start !important;
+    overflow: hidden !important;
+  }
+
+  .created-server-voice-stage > .created-server-screen-share-tile:not([hidden]) video,
+  .created-server-voice-stage > .created-server-voice-remote-media.has-screen-share:not([hidden]) video {
+    width: 100% !important;
+    height: 100% !important;
+    aspect-ratio: 16 / 9 !important;
+    object-fit: contain !important;
+  }
+}
