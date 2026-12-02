@@ -377,8 +377,10 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
       const now=Date.now(), fresh=new Set();
       snapshot.forEach(item=>{
         const member=item.data(), serverMs=member.heartbeatServerAt?.toMillis?.();
-        const age=Number.isFinite(serverMs) ? now-serverMs : now-Number(member.heartbeatAt||0);
-        if(member.uid && age>=0 && age<90000) fresh.add(member.uid);
+        // Match voice.js presence handling: tolerate small client/server clock skew.
+        const rawAge=Number.isFinite(serverMs) ? now-serverMs : now-Number(member.heartbeatAt||0);
+        const age=Math.max(0,rawAge);
+        if(member.uid && age<90000) fresh.add(member.uid);
       });
       activeVoiceUids=fresh;
       for(const [uid,entry] of remoteCards) if(!fresh.has(uid) || uid===user?.uid) {
