@@ -113,6 +113,40 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     tile.append(heading, screen);
     return { tile, screen, title };
   }
+
+  // Apply the same verified console-preview sizing directly to each desktop
+  // Watch tile so later stylesheet rules cannot restore the square card.
+  const desktopWatchTileStyles = {
+    "aspect-ratio": "auto",
+    "height": "fit-content",
+    "min-height": "0",
+    "max-height": "none",
+    "align-self": "start",
+    "grid-row": "auto",
+    "padding": "8px",
+    "gap": "6px"
+  };
+
+  function applyResponsiveWatchTileSizing(tile) {
+    if (!tile) return;
+    const desktop = window.matchMedia("(min-width: 901px)").matches;
+    Object.entries(desktopWatchTileStyles).forEach(([property, value]) => {
+      if (desktop) tile.style.setProperty(property, value, "important");
+      else tile.style.removeProperty(property);
+    });
+  }
+
+  function syncResponsiveWatchTileSizing() {
+    document.querySelectorAll(
+      ".created-server-voice-stage > .dl-watch-voice-tile, " +
+      ".created-server-voice-stage-mobile > .dl-watch-voice-tile"
+    ).forEach(applyResponsiveWatchTileSizing);
+  }
+
+  window.addEventListener("resize", () => {
+    requestAnimationFrame(syncResponsiveWatchTileSizing);
+  }, { passive: true });
+
   function mountOwnTile() {
     if (!ownTile) {
       ownTile = makeTile("Your Watch", !ownShared);
@@ -125,6 +159,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
         if (tile !== ownTile.tile && tile.dataset.dlWatchUid === (user?.uid || "self")) tile.remove();
       });
       if (ownTile.tile.parentElement !== stage) stage.prepend(ownTile.tile);
+      applyResponsiveWatchTileSizing(ownTile.tile);
     }
     requestAnimationFrame(() => requestAnimationFrame(resizePlayers));
   }
@@ -231,6 +266,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
           if (tile.dataset.dlWatchUid === uid) tile.remove();
         });
         stage.append(card.tile);
+        applyResponsiveWatchTileSizing(card.tile);
       }
       entry = { ...card, frame:null, videoId:null, data:null };
       remoteCards.set(uid, entry);
