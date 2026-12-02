@@ -556,6 +556,21 @@ function retryRemoteVideoPlayback(video, tile) {
     setTimeout(attempt, 650);
 }
 
+function ensureScreenShareExpandControl(tile) {
+    if (!tile || tile.querySelector(".dl-screen-share-expand")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "dl-screen-share-expand";
+    button.textContent = "Expand";
+    button.setAttribute("aria-label", "Expand shared screen");
+    button.addEventListener("click", () => {
+        const expanded = tile.classList.toggle("dl-screen-share-expanded");
+        button.textContent = expanded ? "Minimize" : "Expand";
+        button.setAttribute("aria-label", expanded ? "Minimize shared screen" : "Expand shared screen");
+    });
+    tile.append(button);
+}
+
 function attachRemoteVideo(uid, label, stream, kind = "camera") {
     if (!stream) return;
     const callTile = kind === "camera" ? window.diamondVoiceTileRoots?.get(uid) : null;
@@ -2617,9 +2632,16 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         // Presence is authoritative for camera state. Some browsers do not
         // reliably emit a remote track "mute" event after replaceTrack(null),
         // which can leave the last video frame covering the saved avatar.
+        const cameraTile = document.getElementById("tile-camera-" + member.uid);
         if (!member.cameraOn) {
-            const cameraTile = document.getElementById("tile-camera-" + member.uid);
-            if (cameraTile) cameraTile.hidden = true;
+            // Presence is authoritative: detach and remove stale loopback/remote
+            // frames so CSS cannot keep a stopped webcam visible over the avatar.
+            const media = cameraTile?.querySelector("video");
+            if (media) {
+                media.pause?.();
+                media.srcObject = null;
+            }
+            cameraTile?.remove();
             parts.tile.classList.remove("has-camera");
         }
 
@@ -2654,12 +2676,18 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         }
 
         stage.append(parts.tile);
-        const earlyCamera = document.getElementById("tile-camera-" + member.uid);
+        // Only mount a camera tile while Firestore presence says the camera is on.
+        // This prevents the member refresh loop from undoing the camera-off cleanup.
+        const earlyCamera = member.cameraOn
+            ? document.getElementById("tile-camera-" + member.uid)
+            : null;
         if (earlyCamera) {
             if (earlyCamera.parentElement !== parts.tile) parts.tile.append(earlyCamera);
             earlyCamera.classList.add("created-server-embedded-video");
             earlyCamera.classList.remove("remote-video-camera");
             parts.tile.classList.add("has-camera");
+        } else if (!member.cameraOn) {
+            parts.tile.classList.remove("has-camera");
         }
         if (member.uid === user?.uid && cameraOn && cameraStream) {
             syncLocalVoiceCameraPreview();
