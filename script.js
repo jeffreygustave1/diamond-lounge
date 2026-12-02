@@ -2673,17 +2673,20 @@ window.diamondClosePrimaryVoiceCall = closePrimaryVoiceCallView;
 
 function syncDiscordScreenShareLayout() {
     // Every publisher owns a separate screen tile (tile-screen-<uid>).
-    // Never funnel multiple publishers into one shared screen surface.
+    // Keep the call and media layer state in sync with visible incoming shares.
     document.querySelectorAll(".created-server-screen-share-tile").forEach(tile => {
         tile.classList.add("remote-video-screen", "dl-screen-share-card");
         tile.classList.toggle("dl-screen-share-active", !tile.hidden);
     });
     document.querySelectorAll(".created-server-voice-call").forEach(call => {
-        const hasScreens = Boolean(call.querySelector(".created-server-screen-share-tile:not([hidden])"));
-        call.classList.toggle("has-multiple-screen-shares", call.querySelectorAll(".created-server-screen-share-tile:not([hidden])").length > 1);
+        const visibleScreens = call.querySelectorAll(".created-server-screen-share-tile:not([hidden])");
+        const hasScreens = visibleScreens.length > 0;
+        call.classList.toggle("has-multiple-screen-shares", visibleScreens.length > 1);
         call.classList.toggle("has-screen-shares", hasScreens);
-        call.classList.remove("is-screen-sharing");
-        call.querySelectorAll(".created-server-voice-remote-media").forEach(layer => layer.classList.remove("has-screen-share"));
+        call.classList.toggle("is-screen-sharing", hasScreens);
+        call.querySelectorAll(".created-server-voice-remote-media").forEach(layer => {
+            layer.classList.toggle("has-screen-share", hasScreens);
+        });
     });
 }
 
