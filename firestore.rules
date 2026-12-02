@@ -461,7 +461,7 @@ service cloud.firestore {
         && request.resource.data.sessionId is string
         && request.resource.data.heartbeatAt is number
         && (!('cosmetics' in request.resource.data)
-          || (mayDisplayCosmetics(request.resource.data.cosmetics)));
+          || isValidProfileCosmetics(request.resource.data.cosmetics));
 
       allow delete: if request.auth != null
         && request.auth.uid == userId;
