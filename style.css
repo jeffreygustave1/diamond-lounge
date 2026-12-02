@@ -6599,3 +6599,76 @@ button {
     gap: 6px !important;
   }
 }
+
+
+/* MOBILE VOICE MEDIA CONTROLS — give Watch cards room and make screen shares expandable. */
+@media (max-width: 900px) {
+  .created-server-voice-call .created-server-voice-stage > .dl-watch-voice-tile,
+  .created-server-voice-call .created-server-voice-stage-mobile > .dl-watch-voice-tile {
+    min-height: 220px !important;
+    height: 220px !important;
+    aspect-ratio: auto !important;
+    touch-action: pan-y !important;
+  }
+  .created-server-voice-call .created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen,
+  .created-server-voice-call .created-server-voice-stage-mobile > .dl-watch-voice-tile > .dl-watch-video-screen {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+  }
+  .created-server-voice-call .dl-watch-voice-tile iframe {
+    touch-action: manipulation !important;
+  }
+  .created-server-screen-share-tile .dl-screen-share-expand {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: absolute !important;
+    z-index: 30 !important;
+    top: 8px !important;
+    right: 8px !important;
+    min-width: 76px !important;
+    min-height: 40px !important;
+    padding: 8px 12px !important;
+    border: 1px solid rgba(255,255,255,.45) !important;
+    border-radius: 999px !important;
+    background: rgba(12,20,34,.88) !important;
+    color: #fff !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    cursor: pointer !important;
+    touch-action: manipulation !important;
+  }
+  .created-server-screen-share-tile.dl-screen-share-expanded {
+    position: fixed !important;
+    inset: 10px !important;
+    z-index: 99999 !important;
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    margin: 0 !important;
+    border-radius: 14px !important;
+    background: #05070b !important;
+    box-shadow: 0 0 0 9999px rgba(0,0,0,.82) !important;
+  }
+  .created-server-screen-share-tile.dl-screen-share-expanded > video {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+  }
+  .created-server-screen-share-tile.dl-screen-share-expanded .dl-screen-share-expand {
+    position: fixed !important;
+    top: 18px !important;
+    right: 18px !important;
+  }
+}
