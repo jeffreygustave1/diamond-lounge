@@ -8751,3 +8751,16 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   }
   #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-controls button.is-danger .dl-mobile-voice-orb {
     undefined
+
+
+/* MOBILE ONLY — animated Diamond GIF in the Music Lounge voice header. */
+@media (max-width: 900px) {
+  #loungeVoiceCallView .dl-mobile-voice-gem img {
+    width: 34px !important;
+    height: 34px !important;
+    object-fit: contain !important;
+    display: block !important;
+    transform: scale(6) !important;
+    transform-origin: center center !important;
+  }
+}
