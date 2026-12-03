@@ -320,8 +320,6 @@ function applyProfileCosmetics() {
     const c = normalizeProfileCosmetics(currentProfileCosmetics);
     const avatarTargets = [
         myProfilePicture,
-        document.getElementById("mainVoiceUserAvatar"),
-        document.getElementById("createdServerVoiceUserAvatar")
     ].filter(Boolean);
     avatarTargets.forEach(element => {
         [...element.classList].filter(name =>
@@ -696,8 +694,6 @@ function stopMemberListener() {
 function stopCreatedServerChannels() {
     restoreCreatedServerVoiceMedia();
     activeCreatedServerVoiceChannel = null;
-    const connectionPanel = document.getElementById("createdServerVoiceConnectionPanel");
-    if (connectionPanel) connectionPanel.hidden = true;
     createdServerSidebarVoiceStops.forEach(stop => stop?.());
     createdServerSidebarVoiceStops.clear();
     stopServerChannelsListener?.();
@@ -2739,83 +2735,28 @@ function placeProfileCardInVisibleSidebar(serverViewActive = false) {
     }
 }
 
-function syncCreatedServerVoiceUser() {
-    const panels = [
-        ["createdServerVoiceUserAvatar", "createdServerVoiceUserName", "createdServerVoiceUserSubline", "createdServerVoiceUserBadges"],
-        ["mainVoiceUserAvatar", "mainVoiceUserName", "mainVoiceUserSubline", "mainVoiceUserBadges"]
-    ];
-    panels.forEach(([avatarId, nameId, sublineId, badgesId]) => {
-        const avatar = document.getElementById(avatarId);
-        const name = document.getElementById(nameId);
-        const subline = document.getElementById(sublineId);
-        const badges = document.getElementById(badgesId);
-        if (name) name.textContent =
-            profileName?.textContent?.trim() ||
-            currentUser?.displayName ||
-            currentUser?.email?.split("@")[0] ||
-            "Member";
-        if (subline) subline.textContent =
-            window.diamondVoiceControls?.getState?.().serverName ||
-            serverViewName?.textContent?.trim() || "VIP-LOUNGE";
-        if (badges) {
-            badges.replaceChildren();
-            currentProfileBadges.slice(0, 2).forEach(label => {
-                const chip = document.createElement("span");
-                chip.textContent = label;
-                badges.append(chip);
-            });
-        }
-        if (avatar) {
-            avatar.replaceChildren();
-            if (uploadedPicture) {
-                const image = document.createElement("img");
-                image.src = uploadedPicture;
-                image.alt = "";
-                avatar.append(image);
-                avatar.classList.add("has-picture");
-            } else {
-                avatar.classList.remove("has-picture");
-                const preset = AVATAR_STYLES[currentAvatar] || AVATAR_STYLES.diamond;
-                avatar.style.background = preset.background;
-                avatar.style.color = preset.color;
-                avatar.textContent = currentAvatar === "diamond" ? "✦" : preset.glyph;
-            }
-        }
-    });
-}
-
 function updateCreatedServerVoiceUI(state = window.diamondVoiceControls?.getState?.() || {}) {
-    const createdPanel = document.getElementById("createdServerVoiceConnectionPanel");
-    const createdState = document.getElementById("createdServerVoiceConnectionState");
-    const createdRoom = document.getElementById("createdServerVoiceConnectionRoom");
-    const mainPanel = document.getElementById("mainVoiceConnectionPanel");
-    const mainState = document.getElementById("mainVoiceConnectionState");
-    const mainRoom = document.getElementById("mainVoiceConnectionRoom");
+    const panel = document.getElementById("mainVoiceConnectionPanel");
+    const panelState = document.getElementById("mainVoiceConnectionState");
+    const panelRoom = document.getElementById("mainVoiceConnectionRoom");
+    const profileCard = document.querySelector(".profile-card");
+    const connectedOrJoining = Boolean(state.connected || state.joining);
 
-    const isCreatedRoom = Boolean(state.roomId && state.roomId.startsWith("cs-"));
-    const connectedOrJoining = Boolean(state.connected);
-    const isViewingJoinedServer = Boolean(activeCreatedServerId && serverView && !serverView.hidden);
-    const showCreatedPanel = isViewingJoinedServer && connectedOrJoining;
-    // When the server workspace is open, its sidebar owns the dock. Otherwise use the global sidebar.
-    const showMainPanel = connectedOrJoining && !showCreatedPanel;
+    if (panel) panel.hidden = !connectedOrJoining;
+    if (profileCard) profileCard.classList.toggle("voice-expanded", connectedOrJoining);
+    if (panelState) panelState.textContent = state.joining && !state.connected ? "Connecting..." : "Voice Connected";
+    if (panelRoom) {
+        const room = state.selectedChannel || primaryVoiceChannelName ||
+            activeCreatedServerVoiceChannel?.name || "VOICE CHANNEL";
+        const server = state.serverName || (activeCreatedServerId
+            ? serverViewName?.textContent?.trim()
+            : "VIP-LOUNGE") || "DIAMOND LOUNGE";
+        panelRoom.textContent = connectedOrJoining ? room + " / " + server : "";
+    }
 
-    if (createdPanel) createdPanel.hidden = !showCreatedPanel;
-    if (createdState) createdState.textContent = state.joining && !state.connected ? "Connecting..." : "Voice Connected";
-    if (createdRoom) createdRoom.textContent = showCreatedPanel
-        ? (state.selectedChannel || activeCreatedServerVoiceChannel?.name || "VOICE CHANNEL") +
-            " / " + (state.serverName || serverViewName?.textContent?.trim() || "DIAMOND LOUNGE")
-        : "";
-
-    if (mainPanel) mainPanel.hidden = !showMainPanel;
-    if (mainState) mainState.textContent = state.joining && !state.connected ? "Connecting..." : "Voice Connected";
-    if (mainRoom) mainRoom.textContent = showMainPanel
-        ? (state.selectedChannel || primaryVoiceChannelName || "VOICE CHANNEL") +
-            " / " + (state.serverName || "VIP-LOUNGE")
-        : "";
-
-    document.getElementById("channelsSidebar")?.classList.toggle("has-voice-connection", showMainPanel);
+    document.getElementById("channelsSidebar")?.classList.toggle("has-voice-connection", connectedOrJoining);
     document.querySelector(".created-server-channel-panel")
-        ?.classList.toggle("has-voice-connection", showCreatedPanel);
+        ?.classList.toggle("has-voice-connection", connectedOrJoining);
 
     document.querySelectorAll('[data-voice-action="mute"]').forEach(button => {
         button.setAttribute("aria-pressed", String(Boolean(state.muted)));
@@ -3013,7 +2954,6 @@ function openPrimaryVoiceCall(channelName, roomId) {
     syncDiscordScreenShareLayout();
 
     primaryVoicePresenceStop = window.diamondWatchCreatedVoiceRoom?.(roomId, stage, audience, {}) || null;
-    syncCreatedServerVoiceUser();
     updateCreatedServerVoiceUI();
 }
 
@@ -3115,13 +3055,6 @@ document.getElementById("createdServerVoiceDisconnect")?.addEventListener("click
 document.getElementById("mainVoiceDisconnect")?.addEventListener("click", () => {
     void window.diamondLeaveVoice?.();
 });
-document.getElementById("mainVoiceUserProfile")?.addEventListener("click", () => {
-    profileButton?.click();
-});
-
-document.getElementById("createdServerVoiceUserProfile")?.addEventListener("click", () => {
-    profileButton?.click();
-});
 
 function openCreatedServerVoiceChannel(channel) {
     if (!channel?.id || !activeCreatedServerId) return;
@@ -3205,8 +3138,6 @@ function openCreatedServerVoiceChannel(channel) {
         document.querySelector(".created-server-audience"),
         { serverId: activeCreatedServerId, channelId: channel.id }
 ) || null;
-
-    syncCreatedServerVoiceUser();
     updateCreatedServerVoiceUI();
 
     // Selecting the voice-channel row immediately joins the room.
@@ -4594,7 +4525,6 @@ async function loadProfile() {
             ...currentProfileCosmetics,
             badges: [...currentProfileCosmetics.badges]
         };
-        syncCreatedServerVoiceUser();
 
         currentAvatar = typeof data.avatar === "string" && AVATAR_STYLES[data.avatar] ? data.avatar : "diamond";
         selectedAvatar = currentAvatar;
@@ -4932,7 +4862,6 @@ profileForm?.addEventListener("submit", async (event) => {
             badges: [...currentProfileCosmetics.badges]
         };
         pendingGifFile = null; rawPicture = "";
-        syncCreatedServerVoiceUser();
         void window.diamondVoiceControls?.refreshProfile?.();
         applyAvatar(currentAvatar);
         applyProfileCosmetics();
