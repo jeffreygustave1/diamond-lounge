@@ -2465,10 +2465,10 @@ function restoreCreatedServerVoiceMedia() {
 }
 
 function placeProfileCardInVisibleSidebar(serverViewActive = false) {
+    // Keep the profile dock as a direct child of the shared two-column sidebar.
+    // This lets its grid row span the server rail and channel column in every view.
     const card = document.querySelector(".profile-card");
-    const globalSidebar = document.getElementById("channelsSidebar");
-    const serverPanel = document.querySelector(".created-server-channel-panel");
-    const destination = serverViewActive ? serverPanel : globalSidebar;
+    const destination = document.getElementById("mobileSidebar");
     if (card && destination && card.parentElement !== destination) {
         destination.append(card);
     }
