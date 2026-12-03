@@ -2750,6 +2750,16 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             );
 
             latestSnapshotMembers = liveMembers;
+
+            // Keep the mobile call header count tied to the live Firestore
+            // participant roster for this exact voice room.
+            const mobileVoiceCount = stage
+                .closest(".dl-mobile-voice-call")
+                ?.querySelector(".dl-mobile-voice-status strong");
+            if (mobileVoiceCount) {
+                mobileVoiceCount.textContent = String(liveMembers.length);
+            }
+
             updateVoiceDebugPanel({
                 snapshotDocs: rawMembers.length,
                 liveSnapshotMembers: liveMembers.length,
