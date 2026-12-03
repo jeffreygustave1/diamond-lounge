@@ -8756,17 +8756,35 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 
 
 
-/* MOBILE VOICE THEME SHOP — classic is the neutral default; Crystal Blue is the paid Profile Backdrops option. */
+/* DIAMOND LOUNGE DEFAULT VOICE THEME — liquid glass, champagne-gold accents; Crystal Blue remains the paid option. */
 @media (max-width: 900px) {
   #loungeVoiceCallView .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) {
-    border-color: rgba(255,255,255,.16) !important;
-    background: rgba(24,27,33,.96) !important;
-    box-shadow: 0 12px 34px rgba(0,0,0,.34) !important;
+    border-color: rgba(199,169,107,.58) !important;
+    background: linear-gradient(145deg,rgba(31,29,25,.91),rgba(15,16,18,.94),rgba(42,36,27,.9)) !important;
+    box-shadow: 0 10px 32px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.13),0 0 14px rgba(199,169,107,.13) !important;
+    backdrop-filter: blur(22px) saturate(145%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+  }
+  #loungeVoiceCallView .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-header {
+    border-bottom-color: rgba(225,201,143,.42) !important;
+  }
+  #loungeVoiceCallView .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-gem {
+    filter: drop-shadow(0 0 8px rgba(225,201,143,.48)) !important;
+  }
+  #loungeVoiceCallView .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-room span {
+    text-shadow: 0 0 9px rgba(225,201,143,.24) !important;
+  }
+  #loungeVoiceCallView .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-status {
+    color: #e1c98f !important;
   }
   #loungeVoiceCallView .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-orb {
-    border-color: rgba(255,255,255,.25) !important;
-    background: radial-gradient(circle at 35% 25%,#555b65,#171b23 75%) !important;
-    box-shadow: inset 0 0 8px rgba(255,255,255,.08) !important;
+    border-color: rgba(225,201,143,.82) !important;
+    background: radial-gradient(circle at 35% 25%,rgba(199,169,107,.42),rgba(31,29,25,.94) 76%) !important;
+    box-shadow: 0 0 9px rgba(199,169,107,.24),inset 0 0 10px rgba(225,201,143,.16) !important;
+  }
+  #loungeVoiceCallView .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-controls button.is-danger .dl-mobile-voice-orb {
+    border-color: rgba(225,201,143,.95) !important;
+    box-shadow: 0 0 12px rgba(199,169,107,.3),inset 0 0 11px rgba(225,201,143,.22) !important;
   }
   #loungeVoiceCallView .dl-mobile-voice-panel.dl-voice-theme-crystal-blue {
     border-color: #65baff !important;
@@ -8778,9 +8796,6 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     background: radial-gradient(circle at 35% 25%,#174b99,#020b25 75%) !important;
     box-shadow: 0 0 9px #168bff,inset 0 0 10px #278fff !important;
   }
-  .dl-voice-theme-shop { margin:12px 0 4px; padding:12px; border:1px solid rgba(101,186,255,.2); border-radius:14px; background:rgba(40,105,165,.06); }
-  .dl-voice-theme-shop-label { display:block; color:var(--text); font-weight:700; margin-bottom:4px; }
-  .dl-voice-theme-shop p { margin:0 0 8px; color:var(--muted); font-size:12px; }
 }
 
 
