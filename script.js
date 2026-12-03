@@ -1504,6 +1504,20 @@ function renderDmMemberSuggestions() {
                 void openConversation(member);
             });
             item.appendChild(button);
+            const options = document.createElement("button");
+            options.type = "button";
+            options.className = "dm-suggestion-options";
+            options.textContent = "⋯";
+            options.title = "Member options";
+            options.setAttribute("aria-label", "Options for " + member.displayName);
+            options.addEventListener("click", event => {
+                event.preventDefault();
+                event.stopPropagation();
+                const rect = options.getBoundingClientRect();
+                openDmMemberMenu(member, rect.right, rect.bottom);
+            });
+            item.appendChild(options);
+            attachDmMemberMenu(item, member);
             dmMemberSuggestions.appendChild(item);
         });
     }
@@ -1627,6 +1641,7 @@ memberSearch?.addEventListener("keydown", event => {
     const options = [...dmMemberSuggestions.querySelectorAll(".dm-member-suggestion")];
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
+        if (!options.length) return;
         dmSuggestionActiveIndex = (dmSuggestionActiveIndex + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
         options.forEach((option, index) => {
             option.setAttribute("aria-selected", String(index === dmSuggestionActiveIndex));
