@@ -3016,7 +3016,7 @@ function addMobileVoiceChrome(call, channelName) {
     call.classList.add("dl-mobile-voice-call");
     const header = document.createElement("div");
     header.className = "dl-mobile-voice-header";
-    header.innerHTML = '<span class="dl-mobile-voice-gem" aria-hidden="true"><img src="/diamond.gif" alt=""></span><button type="button" class="dl-mobile-voice-room" aria-label="Voice channel menu"><span></span><b>⌄</b></button><span class="dl-mobile-voice-status"><i></i>Voice Chat • <strong>0</strong> in call</span><div class="dl-mobile-voice-menu" hidden role="menu"><div class="dl-mobile-voice-menu-grip" aria-label="Move voice menu"><span>Voice channel</span><button type="button" class="dl-mobile-voice-menu-close" aria-label="Close menu">×</button></div><button type="button" data-mobile-voice-menu="channels" role="menuitem">Browse channels</button><button type="button" data-mobile-voice-menu="chat" role="menuitem">Open channel chat</button><button type="button" data-mobile-voice-menu="settings" role="menuitem">Voice settings</button></div>';
+    header.innerHTML = '<span class="dl-mobile-voice-gem" aria-hidden="true"><img src="/diamond.gif" alt=""></span><button type="button" class="dl-mobile-voice-room" aria-label="Voice channel menu"><span></span><b>⌄</b></button><span class="dl-mobile-voice-status"><i></i>Voice Chat • <strong>0</strong> in call</span><div class="dl-mobile-voice-menu" hidden role="menu"><div class="dl-mobile-voice-menu-grip" aria-label="Move voice menu"><span>Voice channel</span><button type="button" class="dl-mobile-voice-menu-close" aria-label="Close menu">×</button></div><button type="button" data-mobile-voice-menu="channels" role="menuitem">Browse channels</button><button type="button" data-mobile-voice-menu="chat" role="menuitem">Open channel chat</button><button type="button" data-mobile-voice-menu="settings" role="menuitem">Voice settings</button><button type="button" data-mobile-voice-menu="watch" role="menuitem">◇ Shared Video / Watch</button></div>';
     const mobileDiamondImg = header.querySelector(".dl-mobile-voice-gem img");
     if (mobileDiamondImg) {
         mobileDiamondImg.style.setProperty("transform", "scale(6)", "important");
@@ -3103,6 +3103,7 @@ function addMobileVoiceChrome(call, channelName) {
             else openDefaultVoiceInvite();
         }
         if (action === "settings") openCreatedServerVoiceSettings();
+        if (action === "watch") window.dispatchEvent(new CustomEvent("diamond-watch-open"));
     });
     // Mobile voice UI auto-hide: reveal on interaction, hide after 3 seconds.
     // Scoped to this mobile call instance; the desktop voice UI is never touched.
