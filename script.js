@@ -2962,6 +2962,40 @@ function closePrimaryVoiceCallView() {
     updateCreatedServerVoiceUI();
 }
 
+function addMobileVoiceChrome(call, channelName) {
+    if (!call || call.querySelector(".dl-mobile-voice-header")) return;
+    call.classList.add("dl-mobile-voice-call");
+    const header = document.createElement("div");
+    header.className = "dl-mobile-voice-header";
+    header.innerHTML = '<button type="button" class="dl-mobile-voice-nav" aria-label="Open navigation" title="Browse channels">⌄</button><button type="button" class="dl-mobile-voice-room" aria-label="Voice channel menu"><span></span><b>›</b></button><button type="button" class="dl-mobile-voice-top-action" data-voice-action="deafen" aria-label="Toggle audio output" title="Audio output">◖))</button><button type="button" class="dl-mobile-voice-top-action" data-voice-action="invite" aria-label="Invite people" title="Invite people">♙+</button><button type="button" class="dl-mobile-voice-top-action" data-voice-action="chat" aria-label="Open voice chat" title="Voice chat">●</button><div class="dl-mobile-voice-menu" hidden role="menu"><button type="button" data-mobile-voice-menu="channels" role="menuitem">Browse channels</button><button type="button" data-mobile-voice-menu="chat" role="menuitem">Open channel chat</button><button type="button" data-mobile-voice-menu="invite" role="menuitem">Invite people</button><button type="button" data-mobile-voice-menu="settings" role="menuitem">Voice settings</button></div>';
+    header.querySelector(".dl-mobile-voice-room span").textContent = channelName || "Voice channel";
+    const controls = document.createElement("div");
+    controls.className = "dl-mobile-voice-controls";
+    controls.innerHTML = '<button type="button" data-voice-action="camera" aria-label="Toggle camera" title="Camera">▣</button><button type="button" data-voice-action="mute" aria-label="Mute or unmute microphone" title="Microphone">♩</button><button type="button" data-voice-action="screen" aria-label="Share screen" title="Share screen">⇧</button><button type="button" data-voice-action="activities" aria-label="Voice activities" title="Activities">✣</button><button type="button" class="is-danger" data-voice-action="leave" aria-label="Disconnect from voice" title="Disconnect">☎</button>';
+    call.prepend(header);
+    call.append(controls);
+    const menu = header.querySelector(".dl-mobile-voice-menu");
+    const toggleMenu = event => { event.stopPropagation(); menu.hidden = !menu.hidden; };
+    header.querySelector(".dl-mobile-voice-nav").addEventListener("click", toggleMenu);
+    header.querySelector(".dl-mobile-voice-room").addEventListener("click", toggleMenu);
+    menu.addEventListener("click", event => {
+        const item = event.target.closest("[data-mobile-voice-menu]");
+        if (!item) return;
+        menu.hidden = true;
+        const action = item.dataset.mobileVoiceMenu;
+        if (action === "channels") setMobileSidebar(true);
+        if (action === "chat") {
+            if (activeCreatedServerVoiceChannel) void openCreatedServerVoiceChat(activeCreatedServerVoiceChannel);
+            else if (primaryVoiceChannelName) openDefaultVoiceChat(primaryVoiceChannelName);
+        }
+        if (action === "invite") {
+            if (activeCreatedServerVoiceChannel) void serverInviteDialog(activeCreatedServerVoiceChannel);
+            else openDefaultVoiceInvite();
+        }
+        if (action === "settings") openCreatedServerVoiceSettings();
+    });
+}
+
 function openPrimaryVoiceCall(channelName, roomId) {
     if (!channelName || !roomId) return;
     createdServerVoicePresenceStop?.();
@@ -3041,6 +3075,7 @@ function openPrimaryVoiceCall(channelName, roomId) {
     // Voice actions are consolidated into the persistent sidebar Voice Connected dock.
     stage.append(mediaLayer);
     call.append(stage, audience, status);
+    addMobileVoiceChrome(call, channelName);
     callView.append(call);
     syncDiscordScreenShareLayout();
 
@@ -3115,6 +3150,14 @@ document.addEventListener("click", event => {
             break;
         case "leave":
             void window.diamondLeaveVoice?.();
+            break;
+        case "chat":
+            if (activeCreatedServerVoiceChannel) void openCreatedServerVoiceChat(activeCreatedServerVoiceChannel);
+            else if (primaryVoiceChannelName) openDefaultVoiceChat(primaryVoiceChannelName);
+            break;
+        case "invite":
+            if (activeCreatedServerVoiceChannel) void serverInviteDialog(activeCreatedServerVoiceChannel);
+            else openDefaultVoiceInvite();
             break;
         case "mute":
             controls?.toggleMute?.();
@@ -3219,6 +3262,7 @@ function openCreatedServerVoiceChannel(channel) {
         // Voice actions live in the sidebar connection dock, not a duplicate call toolbar.
         stage.append(mediaLayer);
     call.append(stage, audience, status);
+        addMobileVoiceChrome(call, channel.name);
         createdServerMessages.append(call);
         syncDiscordScreenShareLayout();
     }
