@@ -6858,3 +6858,98 @@ button {
     max-width: none !important;
   }
 }
+
+
+/* DIAMOND LOUNGE: created-server desktop theme parity */
+@media (min-width: 901px) {
+  #createdServerWorkspace,
+  #createdServerWorkspace .created-server-chat {
+    background: #101114 !important;
+    color: #f4f0e8 !important;
+  }
+
+  #createdServerWorkspace .created-server-channel-panel {
+    background: #17181c !important;
+    border-right: 1px solid rgba(226,205,157,.14) !important;
+    color: #f4f0e8 !important;
+  }
+
+  #createdServerWorkspace .created-server-dropdown {
+    border-bottom: 1px solid rgba(226,205,157,.14) !important;
+  }
+
+  #createdServerWorkspace .created-server-dropdown > summary {
+    color: #f4f0e8 !important;
+  }
+
+  #createdServerWorkspace .server-menu-chevron,
+  #createdServerWorkspace .created-server-channel-icon,
+  #createdServerWorkspace .created-server-channel-heading button {
+    color: #c7a96b !important;
+  }
+
+  #createdServerWorkspace .created-server-menu {
+    background: #17181c !important;
+    border: 1px solid rgba(226,205,157,.18) !important;
+  }
+
+  #createdServerWorkspace .created-server-menu button {
+    color: #f4f0e8 !important;
+  }
+
+  #createdServerWorkspace .created-server-menu button:hover {
+    background: rgba(199,169,107,.12) !important;
+    color: #e1c98f !important;
+  }
+
+  #createdServerWorkspace .created-server-event-row,
+  #createdServerWorkspace .created-server-channel-heading h3 {
+    color: #98979a !important;
+  }
+
+  #createdServerWorkspace .created-server-channel-button {
+    color: #98979a !important;
+    background: transparent !important;
+  }
+
+  #createdServerWorkspace .created-server-channel-button:hover {
+    background: rgba(199,169,107,.08) !important;
+    color: #f4f0e8 !important;
+  }
+
+  #createdServerWorkspace .created-server-channel-button.selected {
+    background: rgba(199,169,107,.12) !important;
+    color: #e1c98f !important;
+    font-weight: 700 !important;
+  }
+
+  #createdServerWorkspace .created-server-add-channel {
+    color: #c7a96b !important;
+    border-color: rgba(226,205,157,.18) !important;
+    background: transparent !important;
+  }
+
+  #createdServerWorkspace .created-server-add-channel:hover {
+    background: rgba(199,169,107,.10) !important;
+    color: #e1c98f !important;
+  }
+
+  #createdServerWorkspace .created-server-chat-header {
+    background: #17181c !important;
+    color: #e1c98f !important;
+    border-bottom: 1px solid rgba(226,205,157,.14) !important;
+  }
+
+  #createdServerWorkspace .created-server-messages {
+    color: #f4f0e8 !important;
+  }
+
+  #createdServerWorkspace .created-server-header-members {
+    color: #98979a !important;
+  }
+
+  #createdServerWorkspace .created-server-header-members:hover {
+    background: rgba(199,169,107,.10) !important;
+    color: #e1c98f !important;
+  }
+}
