@@ -4703,6 +4703,162 @@ document.addEventListener("keydown", (event) => {
 });
 
 window.logout = logoutUser;
+
+// ==================================================
+// DIAMOND LOUNGE — SITEWIDE GLASS COMPOSER
+// Shared by VIP Lounge, created servers, DMs and Support.
+// Native submit buttons remain in the DOM for existing send logic.
+// ==================================================
+(() => {
+    const composerSelectors = [
+        "#messageForm",
+        "#createdServerMessageForm",
+        "#dmMessageForm",
+        "#supportBotForm"
+    ];
+    const emojiChoices = [
+        "😀","😃","😄","😁","😆","😅","😂","🤣","😊","😉","😍","🥰","😎","🤩",
+        "🥳","😭","😡","🤔","👍","👎","👏","🙌","🙏","❤️","💜","🔥","✨","⭐",
+        "💎","🎉","🎁","💯","👀","🤝","🚀","🎮","🎵","🐱","😴","🤗","💀","🫡"
+    ];
+
+    function closeComposerPopovers() {
+        document.querySelectorAll(".dl-composer-popover").forEach(popover => popover.remove());
+    }
+
+    function showComposerPopover(form, title, content) {
+        closeComposerPopovers();
+        const popover = document.createElement("div");
+        popover.className = "dl-composer-popover";
+        const heading = document.createElement("strong");
+        heading.textContent = title;
+        popover.append(heading, content);
+        form.appendChild(popover);
+        return popover;
+    }
+
+    function makeTool(label, title, className) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = className || "";
+        button.textContent = label;
+        button.title = title;
+        button.setAttribute("aria-label", title);
+        return button;
+    }
+
+    function initializeComposer(form) {
+        if (!form || form.dataset.dlGlassComposer === "true") return;
+        const input = form.querySelector('input[type="text"]');
+        const submit = form.querySelector('button[type="submit"]');
+        if (!input || !submit) return;
+
+        form.classList.add("dl-discord-composer");
+        form.dataset.dlGlassComposer = "true";
+
+        const plus = makeTool("+", "Add an attachment", "dl-composer-left-add");
+        const toolbar = document.createElement("div");
+        toolbar.className = "dl-composer-tools";
+
+        const gift = makeTool("♔", "Gift options", "dl-composer-gift");
+        const gif = makeTool("GIF", "GIF picker", "dl-composer-gif");
+        const sticker = makeTool("▣", "Sticker picker", "dl-composer-sticker");
+        const emoji = makeTool("☻", "Emoji picker", "dl-composer-emoji");
+        toolbar.append(gift, gif, sticker, emoji);
+
+        form.insertBefore(plus, input);
+        form.insertBefore(toolbar, submit);
+
+        plus.addEventListener("click", () => {
+            const content = document.createElement("div");
+            const upload = document.createElement("button");
+            upload.type = "button";
+            upload.className = "dl-composer-menu-action";
+            upload.textContent = "📎  Upload a file";
+            upload.addEventListener("click", () => {
+                const picker = document.createElement("input");
+                picker.type = "file";
+                picker.accept = "image/*,video/*,.pdf,.txt,.zip";
+                picker.addEventListener("change", () => {
+                    if (picker.files && picker.files[0]) {
+                        console.info("Composer attachment selected:", picker.files[0].name);
+                        form.dispatchEvent(new CustomEvent("dl:attachment-selected", {
+                            bubbles: true,
+                            detail: { file: picker.files[0] }
+                        }));
+                    }
+                });
+                picker.click();
+                closeComposerPopovers();
+            });
+            content.appendChild(upload);
+            showComposerPopover(form, "Add to your message", content);
+        });
+
+        gift.addEventListener("click", () => {
+            const content = document.createElement("div");
+            content.textContent = "Gift options are not connected yet.";
+            showComposerPopover(form, "Gift options", content);
+        });
+
+        gif.addEventListener("click", () => {
+            const content = document.createElement("div");
+            const search = document.createElement("input");
+            search.type = "search";
+            search.placeholder = "Search GIFs...";
+            const note = document.createElement("p");
+            note.textContent = "GIF search integration is not connected yet.";
+            content.append(search, note);
+            showComposerPopover(form, "GIF picker", content);
+            search.focus();
+        });
+
+        sticker.addEventListener("click", () => {
+            const content = document.createElement("div");
+            content.textContent = "Sticker packs are not connected yet.";
+            showComposerPopover(form, "Stickers", content);
+        });
+
+        emoji.addEventListener("click", () => {
+            const grid = document.createElement("div");
+            grid.className = "dl-composer-emoji-grid";
+            emojiChoices.forEach(character => {
+                const choice = document.createElement("button");
+                choice.type = "button";
+                choice.textContent = character;
+                choice.title = character;
+                choice.addEventListener("click", () => {
+                    const start = input.selectionStart ?? input.value.length;
+                    const end = input.selectionEnd ?? start;
+                    input.setRangeText(character, start, end, "end");
+                    input.focus();
+                    closeComposerPopovers();
+                });
+                grid.appendChild(choice);
+            });
+            showComposerPopover(form, "Emoji", grid);
+        });
+    }
+
+    composerSelectors.forEach(selector => {
+        const form = document.querySelector(selector);
+        if (form) initializeComposer(form);
+    });
+
+    if (!window.__dlComposerOutsideHandler) {
+        window.__dlComposerOutsideHandler = event => {
+            if (!event.target.closest(".dl-composer-popover") &&
+                !event.target.closest(".dl-composer-tools") &&
+                !event.target.closest(".dl-composer-left-add")) {
+                closeComposerPopovers();
+            }
+        };
+        document.addEventListener("pointerdown", window.__dlComposerOutsideHandler, true);
+    }
+
+    console.info("Diamond Lounge sitewide glass composers initialized.");
+})();
+
 window.sendMessage = sendMessage;
 
 window.clearChat = () => {
