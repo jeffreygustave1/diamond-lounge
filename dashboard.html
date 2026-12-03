@@ -11,7 +11,7 @@
     <link rel="icon" type="image/gif" href="diamond-animated.svg?v=1">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="style.css?v=133">
+    <link rel="stylesheet" href="style.css?v=134">
     <link rel="stylesheet" href="luxury.css?v=11">
     <link rel="stylesheet" href="branding-polish.css?v=9">
     <link rel="stylesheet" href="dm.css?v=12">
@@ -344,37 +344,6 @@
 
                 </section>
 
-                <section class="created-server-voice-connection main-voice-connection" id="mainVoiceConnectionPanel" aria-label="Voice connection" hidden>
-                    <div class="created-server-voice-connection-top">
-                        <span class="created-server-voice-signal" aria-hidden="true">◔</span>
-                        <span class="created-server-voice-connection-state" id="mainVoiceConnectionState">Voice Connected</span>
-                        <button type="button" class="created-server-voice-disconnect" id="mainVoiceDisconnect" title="Disconnect from voice" aria-label="Disconnect from voice">⌁</button>
-                    </div>
-                    <div class="created-server-voice-connection-room" id="mainVoiceConnectionRoom">VOICE CHANNEL</div>
-                    <div class="created-server-voice-quick-actions">
-                        <button type="button" data-voice-action="camera" title="Toggle camera" aria-label="Toggle camera">▣</button>
-                        <button type="button" data-voice-action="screen" title="Share screen" aria-label="Share screen">▤</button>
-                        <button type="button" data-voice-action="hand" title="Raise hand" aria-label="Raise hand">✋</button>
-                        <button type="button" data-voice-action="activities" title="Voice activities" aria-label="Voice activities">✣</button>
-                        <button type="button" class="dl-watch-dock-button" data-watch-launch title="Open Watch activities" aria-label="Open Watch activities">▶</button>
-                    </div>
-                    <div class="created-server-voice-user-row">
-                        <button type="button" class="created-server-voice-user" id="mainVoiceUserProfile" title="Edit your profile">
-                            <span class="created-server-voice-user-avatar" id="mainVoiceUserAvatar">✦</span>
-                            <span class="created-server-voice-user-copy">
-                                <span class="dl-voice-name-line">
-                                <span id="mainVoiceUserName">Member</span>
-                                <span class="dl-cosmetic-badge-rail" id="mainVoiceUserCosmeticBadges" aria-label="Selected profile badges"></span>
-                            </span>
-                                <small id="mainVoiceUserSubline">VIP-LOUNGE</small>
-                                <span class="created-server-voice-user-badges" id="mainVoiceUserBadges"></span>
-                            </span>
-                        </button>
-                        <div class="created-server-voice-user-actions">
-                            <button type="button" data-voice-action="settings" title="Voice settings" aria-label="Voice settings">⚙</button>
-                        </div>
-                    </div>
-                </section>
 
                 <!-- PROFILE CARD -->
                 <div class="profile-card">
@@ -410,6 +379,23 @@
                         </span>
 
                     </button>
+
+                                        <section class="created-server-voice-connection main-voice-connection" id="mainVoiceConnectionPanel" aria-label="Voice connection" hidden>
+                                        <div class="created-server-voice-connection-top">
+                                            <span class="created-server-voice-signal" aria-hidden="true">◔</span>
+                                            <span class="created-server-voice-connection-state" id="mainVoiceConnectionState">Voice Connected</span>
+                                            <button type="button" class="created-server-voice-disconnect" id="mainVoiceDisconnect" title="Disconnect from voice" aria-label="Disconnect from voice">⌁</button>
+                                        </div>
+                                        <div class="created-server-voice-connection-room" id="mainVoiceConnectionRoom">VOICE CHANNEL</div>
+                                        <div class="created-server-voice-quick-actions">
+                                            <button type="button" data-voice-action="camera" title="Toggle camera" aria-label="Toggle camera">▣</button>
+                                            <button type="button" data-voice-action="screen" title="Share screen" aria-label="Share screen">▤</button>
+                                            <button type="button" data-voice-action="hand" title="Raise hand" aria-label="Raise hand">✋</button>
+                                            <button type="button" data-voice-action="activities" title="Voice activities" aria-label="Voice activities">✣</button>
+                                            <button type="button" class="dl-watch-dock-button" data-watch-launch title="Open Watch activities" aria-label="Open Watch activities">▶</button>
+                                        </div>
+                                        <button type="button" data-voice-action="settings" title="Voice settings" aria-label="Voice settings">⚙</button>
+                                    </section>
 
                 </div>
 
@@ -531,37 +517,6 @@
         </div>
         <button type="button" id="addServerChannelButton" class="created-server-add-channel" title="Create channel" aria-label="Create channel">＋ Create Channel</button>
 
-        <section class="created-server-voice-connection" id="createdServerVoiceConnectionPanel" aria-label="Voice connection" hidden>
-            <div class="created-server-voice-connection-top">
-                <span class="created-server-voice-signal" aria-hidden="true">◔</span>
-                <span class="created-server-voice-connection-state" id="createdServerVoiceConnectionState">Voice Connected</span>
-                <button type="button" class="created-server-voice-disconnect" id="createdServerVoiceDisconnect" title="Disconnect from voice" aria-label="Disconnect from voice">⌁</button>
-            </div>
-            <div class="created-server-voice-connection-room" id="createdServerVoiceConnectionRoom">VOICE CHANNEL</div>
-            <div class="created-server-voice-quick-actions">
-                <button type="button" data-voice-action="camera" title="Toggle camera" aria-label="Toggle camera">▣</button>
-                <button type="button" data-voice-action="screen" title="Share screen" aria-label="Share screen">▤</button>
-                <button type="button" data-voice-action="hand" title="Raise hand" aria-label="Raise hand">✋</button>
-                <button type="button" data-voice-action="activities" title="Voice activities" aria-label="Voice activities">✣</button>
-                <button type="button" class="dl-watch-dock-button" data-watch-launch title="Open Watch activities" aria-label="Open Watch activities">▶</button>
-            </div>
-            <div class="created-server-voice-user-row">
-                <button type="button" class="created-server-voice-user" id="createdServerVoiceUserProfile" title="Edit your profile">
-                    <span class="created-server-voice-user-avatar" id="createdServerVoiceUserAvatar">✦</span>
-                    <span class="created-server-voice-user-copy">
-                        <span class="dl-voice-name-line">
-                            <span id="createdServerVoiceUserName">Member</span>
-                            <span class="dl-cosmetic-badge-rail" id="createdServerVoiceUserCosmeticBadges" aria-label="Selected profile badges"></span>
-                        </span>
-                        <small id="createdServerVoiceUserSubline">DIAMOND LOUNGE</small>
-                        <span class="created-server-voice-user-badges" id="createdServerVoiceUserBadges"></span>
-                    </span>
-                </button>
-                <div class="created-server-voice-user-actions">
-                    <button type="button" data-voice-action="settings" title="Voice settings" aria-label="Voice settings">⚙</button>
-                </div>
-            </div>
-        </section>
     </aside>
     <section class="created-server-chat">
         <header class="created-server-chat-header">
@@ -1001,7 +956,7 @@
     </section>
 
     <!-- APPLICATION SCRIPTS: load each application module once -->
-    <script type="module" src="script.js?v=138"></script>
+    <script type="module" src="script.js?v=139"></script>
 <script type="module" src="watch-feature.js?v=36"></script>
     <script type="module" src="supportbot.js?v=24"></script>
 <script type="module" src="dm-call.js?v=10"></script>
