@@ -356,13 +356,45 @@ function applyProfileCosmetics() {
 }
 function applyProfileCosmeticsToPreview() {
     const preview = document.querySelector(".profile-modal-preview");
-    if (!preview) return;
-    [...preview.classList].filter(name =>
-        name.startsWith("dl-aura-") || name.startsWith("dl-frame-")
-    ).forEach(name => preview.classList.remove(name));
-    cosmeticClassNames(selectedProfileCosmetics)
-        .filter(name => name.startsWith("dl-aura-") || name.startsWith("dl-frame-"))
-        .forEach(name => preview.classList.add(name));
+    if (preview) {
+        [...preview.classList].filter(name =>
+            name.startsWith("dl-aura-") || name.startsWith("dl-frame-")
+        ).forEach(name => preview.classList.remove(name));
+        cosmeticClassNames(selectedProfileCosmetics)
+            .filter(name => name.startsWith("dl-aura-") || name.startsWith("dl-frame-"))
+            .forEach(name => preview.classList.add(name));
+    }
+
+    const c = normalizeProfileCosmetics(selectedProfileCosmetics);
+    const shopCard = document.getElementById("dlShopPreviewCard");
+    const shopAvatar = document.getElementById("dlShopPreviewAvatar");
+    const shopName = document.getElementById("dlShopPreviewName");
+    const shopImage = document.getElementById("dlShopPreviewImage");
+    const shopStatus = document.getElementById("dlShopPreviewStatus");
+    [shopCard, shopAvatar, shopName].filter(Boolean).forEach(element => {
+        [...element.classList].filter(name =>
+            name.startsWith("dl-aura-") || name.startsWith("dl-frame-") ||
+            name.startsWith("dl-nameplate-") || name.startsWith("dl-backdrop-")
+        ).forEach(name => element.classList.remove(name));
+    });
+    if (shopCard && c.backdrop !== "midnight") shopCard.classList.add("dl-backdrop-" + c.backdrop);
+    if (shopAvatar) {
+        if (c.aura !== "none") shopAvatar.classList.add("dl-aura-" + c.aura);
+        if (c.frame !== "none") shopAvatar.classList.add("dl-frame-" + c.frame);
+    }
+    if (shopName && c.nameplate !== "classic") shopName.classList.add("dl-nameplate-" + c.nameplate);
+    if (shopImage) shopImage.src = document.getElementById("profilePreviewImage")?.src || "diamond.gif";
+    if (shopName) shopName.textContent = profileName?.textContent?.trim() || currentUser?.displayName || "💎 Fancy🤍";
+    renderCosmeticBadgeRail(document.getElementById("dlShopPreviewBadges"), c.badges);
+    if (shopStatus) {
+        const locked = Object.keys(PREMIUM_CATEGORY_FIELDS).some(group =>
+            !hasPremiumCategoryAccess(group) &&
+            (group === "badges"
+                ? JSON.stringify(c.badges) !== JSON.stringify(currentProfileCosmetics.badges)
+                : c[group] !== currentProfileCosmetics[group])
+        );
+        shopStatus.textContent = locked ? "Preview only · category locked" : "Previewing your selected styles";
+    }
 }
 function renderCosmeticBadgeRail(container, badgeIds) {
     if (!container) return;
@@ -395,8 +427,8 @@ function renderCosmeticPicker(containerId, group) {
             : selectedProfileCosmetics[group] === option.id;
         button.classList.toggle("selected", chosen);
         button.setAttribute("aria-pressed", chosen ? "true" : "false");
-        button.title = canUseCollection ? option.label : option.label + " — locked; purchase this category";
-        if (!canUseCollection) button.setAttribute("aria-label", option.label + ", locked premium item");
+        button.title = canUseCollection ? option.label : "Preview " + option.label + " — unlock this category to save";
+        if (!canUseCollection) button.setAttribute("aria-label", "Preview " + option.label + "; locked until category purchase");
 
         const swatch = document.createElement("span");
         swatch.className = "dl-cosmetic-swatch";
@@ -408,14 +440,10 @@ function renderCosmeticPicker(containerId, group) {
         }
         const label = document.createElement("span");
         label.className = "dl-cosmetic-option-label";
-        label.textContent = option.label;
+        label.textContent = option.label + (canUseCollection ? "" : " · Preview");
         button.append(swatch, label);
 
         button.addEventListener("click", () => {
-            if (!hasPremiumCategoryAccess(group)) {
-                void startPremiumCategoryCheckout(group);
-                return;
-            }
             if (isBadgeGroup) {
                 const next = selectedProfileCosmetics.badges.filter(id => id !== option.id);
                 if (next.length === selectedProfileCosmetics.badges.length) {
@@ -433,7 +461,14 @@ function renderCosmeticPicker(containerId, group) {
             renderCosmeticPickers();
             applyProfileCosmeticsToPreview();
             const note = document.getElementById("dlStorePaymentNote");
-            if (note) note.textContent = "Preview updated. Click Save profile below to keep your selected styles.";
+            const shopStatus = document.getElementById("dlShopPreviewStatus");
+            const unlocked = hasPremiumCategoryAccess(group);
+            if (note) note.textContent = unlocked
+                ? "Preview updated. Click Save profile below to keep your selected styles."
+                : "Preview only: " + group + " is locked. Unlock this category to save the style.";
+            if (shopStatus) shopStatus.textContent = unlocked
+                ? "Previewing " + option.label
+                : "Previewing " + option.label + " · purchase required to save";
         });
         container.append(button);
     });
@@ -476,7 +511,7 @@ function syncCustomizationShopOwnerState() {
         silverButton.setAttribute("aria-label", owner ? "Silver GIF pack included free for the owner" : silverGifEntitled ? "Silver GIF pack unlocked" : "View Silver GIF pack details");
     }
     const note = document.getElementById("dlStorePaymentNote");
-    if (note) note.textContent = owner ? "Owner access verified. Every customization category is free." : entitled ? "Your complete collection is unlocked." : "Each category can be purchased separately for $1.99. The complete collection is also available for $4.99. Silver GIFs remain separate.";
+    if (note) note.textContent = owner ? "Owner access verified. Every customization category is free." : entitled ? "Your complete collection is unlocked." : "Preview every style before buying. Each category can be purchased separately for $1.99, or the complete collection is $4.99. Silver GIFs remain separate.";
 }
 let silverGifEntitled = false;
 let pendingGifFile = null;
@@ -4635,9 +4670,14 @@ profileForm?.addEventListener("submit", async (event) => {
             badges: nextBadges,
             updatedAt: serverTimestamp()
         };
-        if (hasCustomizationCollectionAccess() || Object.values(premiumCategoryEntitlements).some(Boolean)) {
-            profileUpdate.cosmetics = normalizeProfileCosmetics(selectedProfileCosmetics);
-        }
+        const normalizedSelection = normalizeProfileCosmetics(selectedProfileCosmetics);
+        const cosmeticsToSave = { ...normalizedSelection, badges: [...normalizedSelection.badges] };
+        Object.keys(PREMIUM_CATEGORY_FIELDS).forEach(group => {
+            if (!hasPremiumCategoryAccess(group)) cosmeticsToSave[group] = currentProfileCosmetics[group];
+        });
+        const hasAnyCosmeticAccess = hasCustomizationCollectionAccess() ||
+            Object.keys(PREMIUM_CATEGORY_FIELDS).some(group => hasPremiumCategoryAccess(group));
+        if (hasAnyCosmeticAccess) profileUpdate.cosmetics = normalizeProfileCosmetics(cosmeticsToSave);
         await setDoc(doc(db, "users", currentUser.uid), profileUpdate, { merge: true });
 
         if (profileName) {
@@ -4654,7 +4694,9 @@ profileForm?.addEventListener("submit", async (event) => {
         currentAvatar = selectedAvatar;
         uploadedPicture = nextPicture;
         selectedUploadedPicture = nextPicture;
-        currentProfileCosmetics = normalizeProfileCosmetics(selectedProfileCosmetics);
+        currentProfileCosmetics = hasAnyCosmeticAccess
+            ? normalizeProfileCosmetics(cosmeticsToSave)
+            : normalizeProfileCosmetics(currentProfileCosmetics);
         selectedProfileCosmetics = {
             ...currentProfileCosmetics,
             badges: [...currentProfileCosmetics.badges]
@@ -4666,7 +4708,7 @@ profileForm?.addEventListener("submit", async (event) => {
         applyProfileCosmetics();
 
         if (profileStatus) {
-            profileStatus.textContent = "Profile saved successfully.";
+            profileStatus.textContent = "Profile saved successfully. Locked styles stayed preview-only.";
             profileStatus.className = "success";
         }
 
