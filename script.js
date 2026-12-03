@@ -2235,6 +2235,28 @@ if (selectedChannel) {
     );
 }
 
+// Desktop channel-row actions use one capture-phase dispatcher so nested channel
+// buttons cannot be swallowed by the row's channel-selection click handler.
+document.addEventListener("click", event => {
+    if (window.matchMedia("(max-width: 900px)").matches) return;
+    const target = event.target instanceof Element ? event.target : null;
+    const actionButton = target?.closest(
+        "#createdServerTextChannels .created-server-text-row-actions button, " +
+        "#createdServerTextChannels .created-server-voice-row-actions button"
+    );
+    if (!actionButton) return;
+    const row = actionButton.closest(".created-server-channel-item");
+    const channel = createdServerChannels.find(item => item.id === row?.dataset.channelId);
+    if (!channel || !activeCreatedServerId) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    const label = actionButton.getAttribute("aria-label") || "";
+    if (label === "Invite to channel") void serverInviteDialog(channel);
+    else if (label === "Open voice channel chat") void openCreatedServerVoiceChat(channel);
+    else if (label === "Voice channel settings") void serverVoiceChannelSettings(channel);
+}, true);
+
 function renderCreatedServerChannels() {
     if (!createdServerTextChannels) return;
     createdServerSidebarVoiceStops.forEach(stop => stop?.());
