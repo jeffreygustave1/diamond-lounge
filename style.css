@@ -8822,3 +8822,28 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   border-color: rgba(101,186,255,.65) !important;
   box-shadow: 0 0 18px rgba(22,139,255,.18), inset 0 0 18px rgba(48,142,255,.08) !important;
 }
+
+
+/* VOICE CHANNEL HEADER MENU — clear liquid glass, no opaque gray fill. */
+.dl-mobile-voice-menu {
+  background: rgba(255,255,255,.055) !important;
+  border: 1px solid rgba(225,201,143,.38) !important;
+  box-shadow: 0 18px 48px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.18), 0 0 18px rgba(225,201,143,.08) !important;
+  backdrop-filter: blur(30px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(165%) !important;
+}
+.dl-mobile-voice-menu-grip {
+  border-bottom-color: rgba(225,201,143,.3) !important;
+  background: transparent !important;
+}
+.dl-mobile-voice-menu button {
+  background: transparent !important;
+}
+.dl-mobile-voice-menu button:active,
+.dl-mobile-voice-menu button:focus-visible {
+  background: rgba(225,201,143,.12) !important;
+}
+.dl-mobile-voice-menu .dl-mobile-voice-menu-close {
+  background: rgba(255,255,255,.07) !important;
+  border: 1px solid rgba(225,201,143,.22) !important;
+}
