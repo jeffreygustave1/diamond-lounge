@@ -3004,7 +3004,7 @@ function addMobileVoiceChrome(call, channelName) {
     call.classList.add("dl-mobile-voice-call");
     const header = document.createElement("div");
     header.className = "dl-mobile-voice-header";
-    header.innerHTML = '<span class="dl-mobile-voice-gem" aria-hidden="true">💎</span><button type="button" class="dl-mobile-voice-room" aria-label="Voice channel menu"><span></span><b>⌄</b></button><span class="dl-mobile-voice-status"><i></i>Voice Chat • <strong>3</strong> in call</span><button type="button" class="dl-mobile-voice-close" aria-label="Close voice panel">×</button><div class="dl-mobile-voice-menu" hidden role="menu"><div class="dl-mobile-voice-menu-grip" aria-label="Move voice menu"><span>Voice channel</span><button type="button" class="dl-mobile-voice-menu-close" aria-label="Close menu">×</button></div><button type="button" data-mobile-voice-menu="channels" role="menuitem">Browse channels</button><button type="button" data-mobile-voice-menu="chat" role="menuitem">Open channel chat</button><button type="button" data-mobile-voice-menu="settings" role="menuitem">Voice settings</button></div>';
+    header.innerHTML = '<span class="dl-mobile-voice-gem" aria-hidden="true">💎</span><button type="button" class="dl-mobile-voice-room" aria-label="Voice channel menu"><span></span><b>⌄</b></button><span class="dl-mobile-voice-status"><i></i>Voice Chat • <strong>3</strong> in call</span><div class="dl-mobile-voice-menu" hidden role="menu"><div class="dl-mobile-voice-menu-grip" aria-label="Move voice menu"><span>Voice channel</span><button type="button" class="dl-mobile-voice-menu-close" aria-label="Close menu">×</button></div><button type="button" data-mobile-voice-menu="channels" role="menuitem">Browse channels</button><button type="button" data-mobile-voice-menu="chat" role="menuitem">Open channel chat</button><button type="button" data-mobile-voice-menu="settings" role="menuitem">Voice settings</button></div>';
     header.querySelector(".dl-mobile-voice-room span").textContent = channelName || "Voice channel";
     const controls = document.createElement("div");
     controls.className = "dl-mobile-voice-controls";
@@ -3026,19 +3026,18 @@ function addMobileVoiceChrome(call, channelName) {
         const trigger = event.currentTarget;
         const rect = trigger.getBoundingClientRect();
         const width = Math.min(276, window.innerWidth - 32);
-        const left = Math.max(16, Math.min(window.innerWidth - width - 16, rect.right - width));
-        const top = Math.max(12, Math.min(window.innerHeight - 260, rect.bottom + 10));
         menu.style.setProperty("position", "fixed", "important");
+        menu.style.setProperty("width", width + "px", "important");
+        const left = Math.max(16, Math.min(window.innerWidth - width - 16, rect.right - width));
         menu.style.setProperty("left", left + "px", "important");
+        const menuHeight = menu.getBoundingClientRect().height;
+        const top = Math.max(8, rect.top - menuHeight - 6);
         menu.style.setProperty("top", top + "px", "important");
         menu.style.setProperty("right", "auto", "important");
         menu.style.setProperty("bottom", "auto", "important");
         menu.style.setProperty("z-index", "2147483000", "important");
     };
     header.querySelector(".dl-mobile-voice-room").addEventListener("click", toggleMenu);
-    header.querySelector(".dl-mobile-voice-close")?.addEventListener("click", () => {
-        call.classList.toggle("dl-auto-hide-ui");
-    });
     menu.querySelector(".dl-mobile-voice-menu-close")?.addEventListener("click", event => {
         event.stopPropagation();
         menu.hidden = true;
