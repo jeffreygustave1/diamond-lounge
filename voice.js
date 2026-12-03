@@ -2105,7 +2105,8 @@ function setOutputVolume(value) {
 
 async function toggleSpeakerOutput() {
     const audioElements = [...(audioContainer?.querySelectorAll("audio") || [])];
-    const supportsSinkSelection = audioElements.length > 0 && audioElements.every(audio => typeof audio.setSinkId === "function");
+    const audioProbe = document.createElement("audio");
+    const supportsSinkSelection = typeof audioProbe.setSinkId === "function";
     if (!supportsSinkSelection || typeof navigator.mediaDevices?.selectAudioOutput !== "function") {
         return null;
     }
