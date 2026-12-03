@@ -163,6 +163,7 @@ let createdServerSidebarVoiceStops = new Map();
 let pendingInviteServer = null;
 let pendingInviteChannelId = null;
 let activeCreatedServerVoiceChannel = null;
+let lastCreatedServerTextChannel = null;
 let primaryVoiceChannelName = null;
 let primaryVoiceRoomId = null;
 let primaryVoicePresenceStop = null;
@@ -2615,6 +2616,7 @@ function openCreatedServerChannel(channel) {
 
     activeCreatedServerChannelId = channel.id;
     activeCreatedServerChannelType = "text";
+    lastCreatedServerTextChannel = { serverId: activeCreatedServerId, channel };
 
     if (createdServerActiveChannel) {
         createdServerActiveChannel.textContent = channel.name;
@@ -3220,7 +3222,7 @@ document.addEventListener("click", event => {
             }
             break;
         case "leave":
-            void window.diamondLeaveVoice?.();
+            void leaveCreatedServerVoiceAndReturn();
             break;
         case "chat":
             if (activeCreatedServerVoiceChannel) void openCreatedServerVoiceChat(activeCreatedServerVoiceChannel);
@@ -3255,11 +3257,29 @@ document.addEventListener("click", event => {
 });
 
 document.getElementById("createdServerVoiceDisconnect")?.addEventListener("click", () => {
-    void window.diamondLeaveVoice?.();
+    void leaveCreatedServerVoiceAndReturn();
 });
 document.getElementById("mainVoiceDisconnect")?.addEventListener("click", () => {
     void window.diamondLeaveVoice?.();
 });
+
+async function leaveCreatedServerVoiceAndReturn() {
+    const mobile = window.matchMedia("(max-width: 900px)").matches;
+    const returningFromCreatedServerVoice = mobile &&
+        Boolean(activeCreatedServerVoiceChannel && activeCreatedServerId);
+    const saved = lastCreatedServerTextChannel;
+
+    await window.diamondLeaveVoice?.();
+
+    if (!returningFromCreatedServerVoice || !saved ||
+        saved.serverId !== activeCreatedServerId ||
+        !saved.channel?.id || !createdServerMessages?.classList.contains("is-voice-call-view")) {
+        return;
+    }
+
+    // Restore the exact text channel the member had open before entering voice.
+    openCreatedServerChannel(saved.channel);
+}
 
 function openCreatedServerVoiceChannel(channel) {
     if (!channel?.id || !activeCreatedServerId) return;
