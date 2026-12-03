@@ -210,7 +210,7 @@ function isDiamondLoungeOwner() {
 }
 let customizationCollectionEntitled = false;
 let premiumCategoryEntitlements = {};
-const PREMIUM_CATEGORY_FIELDS = { aura:"profileAuras", frame:"avatarFrames", nameplate:"nameplateStyles", badges:"profileBadges", backdrop:"profileBackdrops" };
+const PREMIUM_CATEGORY_FIELDS = { aura:"profileAuras", frame:"avatarFrames", nameplate:"nameplateStyles", badges:"profileBadges", backdrop:"profileBackdrops", voiceTheme:"profileBackdrops" };
 function hasCustomizationCollectionAccess() {
     return isDiamondLoungeOwner() || customizationCollectionEntitled;
 }
@@ -218,7 +218,7 @@ function hasPremiumCategoryAccess(category) {
     return isDiamondLoungeOwner() || customizationCollectionEntitled || premiumCategoryEntitlements[PREMIUM_CATEGORY_FIELDS[category]] === true;
 }
 function premiumCategorySku(category) {
-    return ({ aura:"profile-auras", frame:"avatar-frames", nameplate:"nameplate-styles", badges:"profile-badges", backdrop:"profile-backdrops" })[category];
+    return ({ aura:"profile-auras", frame:"avatar-frames", nameplate:"nameplate-styles", badges:"profile-badges", backdrop:"profile-backdrops", voiceTheme:"profile-backdrops" })[category];
 }
 
 // Each cosmetic category has its own entitlement; the complete collection unlocks all categories.
@@ -272,6 +272,10 @@ const PROFILE_COSMETIC_CATALOG = {
         { id: "moon", label: "Moon", symbol: "☾", swatch: "linear-gradient(135deg,#d7dcff,#6b75ad)" },
         { id: "crystal", label: "Crystal", symbol: "◇", swatch: "linear-gradient(135deg,#d8ffff,#6ab8bb)" }
     ],
+    voiceTheme: [
+        { id: "classic", label: "Classic Glass", swatch: "linear-gradient(135deg,#555b65,#171b23)" },
+        { id: "crystal-blue", label: "Crystal Blue", swatch: "linear-gradient(135deg,#65baff,#04235b,#01081c)" }
+    ],
     backdrop: [
         { id: "midnight", label: "Midnight", swatch: "linear-gradient(135deg,#202630,#101318)" },
         { id: "aurora", label: "Aurora", swatch: "linear-gradient(135deg,#193f43,#25254b)" },
@@ -290,7 +294,8 @@ const DEFAULT_PROFILE_COSMETICS = {
     frame: "none",
     nameplate: "classic",
     badges: [],
-    backdrop: "midnight"
+    backdrop: "midnight",
+    voiceTheme: "classic"
 };
 let currentProfileCosmetics = { ...DEFAULT_PROFILE_COSMETICS, badges: [] };
 let selectedProfileCosmetics = { ...DEFAULT_PROFILE_COSMETICS, badges: [] };
@@ -305,6 +310,7 @@ function normalizeProfileCosmetics(value) {
         frame: valid("frame", source.frame, DEFAULT_PROFILE_COSMETICS.frame),
         nameplate: valid("nameplate", source.nameplate, DEFAULT_PROFILE_COSMETICS.nameplate),
         backdrop: valid("backdrop", source.backdrop, DEFAULT_PROFILE_COSMETICS.backdrop),
+        voiceTheme: valid("voiceTheme", source.voiceTheme, isDiamondLoungeOwner() ? "crystal-blue" : DEFAULT_PROFILE_COSMETICS.voiceTheme),
         badges: Array.isArray(source.badges)
             ? [...new Set(source.badges.filter(id => PROFILE_COSMETIC_CATALOG.badges.some(option => option.id === id)))].slice(0, 3)
             : []
@@ -357,6 +363,10 @@ function applyProfileCosmetics() {
     const ownProfileCard = document.querySelector(".profile-card");
     if (ownProfileCard && isDiamondLoungeOwner()) ownProfileCard.classList.add("dl-backdrop-spectrum");
 
+    document.querySelectorAll(".dl-mobile-voice-panel").forEach(panel => {
+        [...panel.classList].filter(name => name.startsWith("dl-voice-theme-")).forEach(name => panel.classList.remove(name));
+        if (c.voiceTheme !== "classic") panel.classList.add("dl-voice-theme-" + c.voiceTheme);
+    });
     renderCosmeticBadgeRail(document.getElementById("profileCosmeticBadges"), c.badges);
     renderCosmeticBadgeRail(document.getElementById("currentUserCosmeticBadges"), c.badges);
     renderCosmeticBadgeRail(document.getElementById("mainVoiceUserCosmeticBadges"), c.badges);
@@ -487,6 +497,7 @@ function renderCosmeticPickers() {
     renderCosmeticPicker("dlNameplateOptions", "nameplate");
     renderCosmeticPicker("dlProfileBadgeOptions", "badges");
     renderCosmeticPicker("dlBackdropOptions", "backdrop");
+    renderCosmeticPicker("dlVoiceThemeOptions", "voiceTheme");
 }
 function syncCustomizationShopOwnerState() {
     const owner = isDiamondLoungeOwner();
@@ -3015,6 +3026,8 @@ function addMobileVoiceChrome(call, channelName) {
     controls.innerHTML = '<button type="button" data-voice-action="mute" aria-label="Mute or unmute microphone" title="Microphone"><span class="dl-mobile-voice-orb"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></span><span>Mute</span></button><button type="button" data-voice-action="deafen" aria-label="Toggle audio output" title="Deafen"><span class="dl-mobile-voice-orb"><svg viewBox="0 0 24 24"><path d="M3 13v-2a9 9 0 0 1 18 0v2M3 13h3v7H5a2 2 0 0 1-2-2zm18 0h-3v7h1a2 2 0 0 0 2-2z"/></svg></span><span>Deafen</span></button><button type="button" class="is-danger" data-voice-action="leave" aria-label="Disconnect from voice" title="Leave"><span class="dl-mobile-voice-orb"><svg viewBox="0 0 24 24"><path d="M4 15c4-4 12-4 16 0l-2 4-4-2v-3h-4v3l-4 2z"/></svg></span><span>Leave</span></button>';
     const panel = document.createElement("section");
     panel.className = "dl-mobile-voice-panel";
+    const voiceTheme = normalizeProfileCosmetics(currentProfileCosmetics).voiceTheme;
+    if (voiceTheme !== "classic") panel.classList.add("dl-voice-theme-" + voiceTheme);
     panel.append(header, controls);
     call.append(panel);
     const menu = header.querySelector(".dl-mobile-voice-menu");
