@@ -2882,20 +2882,26 @@ function updateCreatedServerVoiceUI(state = window.diamondVoiceControls?.getStat
     document.querySelectorAll('[data-voice-action="mute"]').forEach(button => {
         button.setAttribute("aria-pressed", String(Boolean(state.muted)));
         button.title = state.muted ? "Unmute microphone" : "Mute microphone";
-        if (button.closest(".dl-mobile-voice-controls")) {
+        if (button.closest(".dl-mobile-voice-controls") && window.matchMedia("(max-width: 900px)").matches) {
+            if (!button.querySelector(".dl-mobile-voice-orb")) {
+                button.innerHTML = '<span class="dl-mobile-voice-orb"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></span><span></span>';
+            }
             const label = button.querySelector(":scope > span:last-child");
             if (label) label.textContent = state.muted ? "Unmute" : "Mute";
-        } else {
+        } else if (!button.closest(".dl-mobile-voice-controls")) {
             button.textContent = state.muted ? "⊘⌄" : "♩⌄";
         }
     });
     document.querySelectorAll('[data-voice-action="deafen"]').forEach(button => {
         button.setAttribute("aria-pressed", String(Boolean(state.deafened)));
         button.title = state.deafened ? "Turn audio on" : "Deafen";
-        if (button.closest(".dl-mobile-voice-controls")) {
+        if (button.closest(".dl-mobile-voice-controls") && window.matchMedia("(max-width: 900px)").matches) {
+            if (!button.querySelector(".dl-mobile-voice-orb")) {
+                button.innerHTML = '<span class="dl-mobile-voice-orb"><svg viewBox="0 0 24 24"><path d="M3 13v-2a9 9 0 0 1 18 0v2M3 13h3v7H5a2 2 0 0 1-2-2zm18 0h-3v7h1a2 2 0 0 0 2-2z"/></svg></span><span></span>';
+            }
             const label = button.querySelector(":scope > span:last-child");
             if (label) label.textContent = state.deafened ? "Undeafen" : "Deafen";
-        } else {
+        } else if (!button.closest(".dl-mobile-voice-controls")) {
             button.textContent = state.deafened ? "◉⌄" : "◖⌄";
         }
     });
