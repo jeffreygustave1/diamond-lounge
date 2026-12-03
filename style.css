@@ -8215,13 +8215,17 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 }
 
 
-/* MOBILE VOICE PARTICIPANTS — every member tile matches the full-width square tile above. */
+/* MOBILE VOICE PARTICIPANTS — each member card matches the Watch Lounge card dimensions.
+   Mobile only: full-width 16:9 cards. Desktop voice layout is not affected. */
 @media (max-width: 900px) {
   .dl-mobile-voice-call .created-server-voice-stage,
   .dl-mobile-voice-call .created-server-voice-stage-mobile,
+  .created-server-voice-call .created-server-voice-stage,
+  .created-server-voice-call .created-server-voice-stage-mobile,
   #loungeVoiceStage.created-server-voice-stage,
   #createdServerVoiceStage.created-server-voice-stage,
   #createdServerVoiceStage.created-server-voice-stage-mobile {
+    display: grid !important;
     grid-template-columns: minmax(0, 1fr) !important;
     grid-auto-rows: auto !important;
     align-items: stretch !important;
@@ -8230,6 +8234,8 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 
   .dl-mobile-voice-call .created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile),
   .dl-mobile-voice-call .created-server-voice-stage-mobile > .created-server-voice-tile:not(.dl-watch-voice-tile),
+  .created-server-voice-call .created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile),
+  .created-server-voice-call .created-server-voice-stage-mobile > .created-server-voice-tile:not(.dl-watch-voice-tile),
   #loungeVoiceStage.created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile),
   #createdServerVoiceStage.created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile),
   #createdServerVoiceStage.created-server-voice-stage-mobile > .created-server-voice-tile:not(.dl-watch-voice-tile) {
@@ -8240,53 +8246,9 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
-    aspect-ratio: 1 / 1 !important;
+    aspect-ratio: 16 / 9 !important;
     justify-self: stretch !important;
     align-self: stretch !important;
     box-sizing: border-box !important;
-  }
-}
-
-
-/* DESKTOP ONLY — restore the compact profile dock footprint; keep mobile voice layout independent. */
-@media (min-width: 901px) {
-  .mobile-sidebar > .profile-card.voice-expanded {
-    box-sizing: border-box !important;
-    width: 321px !important;
-    min-width: 321px !important;
-    max-width: 321px !important;
-    flex: 0 0 321px !important;
-    padding: 10px !important;
-    gap: 8px 9px !important;
-    align-items: center !important;
-    overflow: visible !important;
-  }
-  .mobile-sidebar > .profile-card.voice-expanded > #mainVoiceConnectionPanel {
-    box-sizing: border-box !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    flex: 0 0 100% !important;
-    padding: 2px 0 8px !important;
-    margin: 0 !important;
-  }
-  .mobile-sidebar > .profile-card.voice-expanded > .profile-avatar {
-    flex: 0 0 32px !important;
-    width: 32px !important;
-    height: 32px !important;
-  }
-  .mobile-sidebar > .profile-card.voice-expanded > .profile-identity {
-    flex: 1 1 0 !important;
-    min-width: 0 !important;
-    max-width: calc(100% - 44px) !important;
-  }
-  #mainVoiceConnectionPanel .created-server-voice-quick-actions {
-    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-    gap: 9px !important;
-  }
-  #mainVoiceConnectionPanel .created-server-voice-quick-actions button {
-    min-width: 0 !important;
-    height: 42px !important;
-    min-height: 42px !important;
   }
 }
