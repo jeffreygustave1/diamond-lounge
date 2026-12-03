@@ -412,6 +412,15 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   }
   function toggle() { overlay.hidden ? show() : hide(); }
   close.addEventListener("click",hide);
+  // Close Watch when a member taps anywhere outside the Watch panel.
+  // Listen on document capture so this still works if other dashboard
+  // handlers stop propagation on the overlay or surrounding layout.
+  const closeWatchOnOutsideTap = event => {
+    if (overlay.hidden) return;
+    const shell = overlay.querySelector(".dl-watch-shell");
+    if (shell && !shell.contains(event.target)) hide();
+  };
+  document.addEventListener("pointerdown", closeWatchOnOutsideTap, true);
   overlay.addEventListener("click",event=>{ if(event.target===overlay) hide(); });
   document.addEventListener("keydown",event=>{ if(event.key==="Escape"&&!overlay.hidden) hide(); });
   launchButtons.forEach(button=>button.addEventListener("click",toggle));
