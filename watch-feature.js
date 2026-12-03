@@ -73,6 +73,11 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   const soundSide = $("dlWatchSoundToggle");
 
   function setStatus(message) { status.textContent = message; }
+  // Custom playback buttons belong to the mobile voice layout only.
+  const isMobileWatchLayout = () => window.matchMedia("(max-width: 900px)").matches;
+  function syncOwnControlsForViewport() {
+    if (ownControls && ownVideoId) ownControls.hidden = !isMobileWatchLayout();
+  }
   function parseVideo(raw) {
     try {
       const url = new URL(raw);
@@ -147,6 +152,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
 
   window.addEventListener("resize", () => {
     requestAnimationFrame(syncResponsiveWatchTileSizing);
+    syncOwnControlsForViewport();
   }, { passive: true });
 
   function mountOwnTile() {
@@ -164,6 +170,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
         <button type="button" data-watch-action="sync" aria-label="Sync video for everyone">↻ Sync</button>`;
       ownTile.tile.append(ownControls);
       ownControls.addEventListener("click", handleOwnControl);
+      syncOwnControlsForViewport();
     }
     const stage = currentStage();
     if (stage && voice.connected) {
@@ -228,7 +235,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     const embed = new URL("https://www.youtube.com/embed/" + encodeURIComponent(id));
     embed.searchParams.set("autoplay", autoplay ? "1" : "0");
     embed.searchParams.set("mute", "1");
-    embed.searchParams.set("controls", "0");
+    embed.searchParams.set("controls", isMobileWatchLayout() ? "0" : "1");
     embed.searchParams.set("rel", "0");
     embed.searchParams.set("playsinline", "1");
     embed.searchParams.set("enablejsapi", "1");
@@ -554,7 +561,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     ownPlaybackPosition=0; ownPlaybackStartedAt=Date.now(); ownPlaybackAction="play";
     if(!ownTile) mountOwnTile();
     ownTile.title.textContent="Your Watch";
-    if (ownControls) ownControls.hidden = false;
+    syncOwnControlsForViewport();
     ownTile.tile.querySelector("small").textContent=shared?"Shared with voice channel":"Only visible to you";
     mountOwnTile();
     remoteAudioEnabled=true; refreshSoundButtons();
