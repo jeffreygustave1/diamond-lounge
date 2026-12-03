@@ -8681,7 +8681,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 /* MOBILE VOICE PANEL FINAL ALIGNMENT — separate channel title/status rows and equal-size controls. */
 @media (max-width: 900px) {
   #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-header {
-    grid-template-columns: 42px minmax(0,1fr) 26px 28px !important;
+    grid-template-columns: 42px minmax(0,1fr) 26px !important;
     grid-template-rows: 32px 17px !important;
     min-height: 59px !important;
     align-items: center !important;
