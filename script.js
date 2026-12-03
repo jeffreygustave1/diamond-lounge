@@ -5027,6 +5027,66 @@ document.querySelector('[data-cosmetic="silver-gif"]')?.addEventListener("click"
 });
 
 
+
+// Right-click the CHANNELS heading for owner-only channel creation actions.
+document.querySelectorAll(".created-server-channel-heading-unified").forEach(heading => {
+    heading.addEventListener("contextmenu", event => {
+        if (
+            !currentUser?.uid ||
+            !activeCreatedServerOwnerUid ||
+            activeCreatedServerOwnerUid !== currentUser.uid
+        ) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        document.querySelectorAll(".dl-created-server-channel-heading-menu").forEach(menu => menu.remove());
+
+        const menu = document.createElement("div");
+        menu.className = "dl-category-preview-menu dl-created-server-channel-heading-menu";
+        menu.setAttribute("role", "menu");
+
+        const close = () => {
+            menu.remove();
+            document.removeEventListener("pointerdown", dismiss, true);
+            document.removeEventListener("keydown", escape, true);
+        };
+        const dismiss = e => {
+            if (!menu.contains(e.target)) close();
+        };
+        const escape = e => {
+            if (e.key === "Escape") close();
+        };
+
+        const addItem = (label, action) => {
+            const item = document.createElement("button");
+            item.type = "button";
+            item.setAttribute("role", "menuitem");
+            item.textContent = label;
+            item.addEventListener("click", e => {
+                e.stopPropagation();
+                close();
+                action();
+            });
+            menu.appendChild(item);
+        };
+
+        addItem("Create Text Channel", () => void createCreatedServerChannel("text"));
+        addItem("Create Voice Channel", () => void createCreatedServerChannel("voice"));
+
+        document.body.appendChild(menu);
+        const left = Math.max(8, Math.min(event.clientX, window.innerWidth - menu.offsetWidth - 8));
+        const top = Math.max(8, Math.min(event.clientY, window.innerHeight - menu.offsetHeight - 8));
+        menu.style.left = left + "px";
+        menu.style.top = top + "px";
+
+        setTimeout(() => {
+            document.addEventListener("pointerdown", dismiss, true);
+            document.addEventListener("keydown", escape, true);
+        }, 0);
+    });
+});
+
 /* Native context-menu suppression and channel menu fallback.
    Category context menus are handled directly by the owner-only category renderer. */
 document.addEventListener("contextmenu", function(event) {
