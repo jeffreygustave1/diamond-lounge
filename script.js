@@ -1892,6 +1892,24 @@ function renderCreatedServerChannels() {
             : openCreatedServerVoiceChannel(channel);
         li.append(button);
 
+        if (channel.type === "text") {
+            const actions = document.createElement("div");
+            actions.className = "created-server-text-row-actions";
+
+            const invite = document.createElement("button");
+            invite.type = "button";
+            invite.title = "Invite to channel";
+            invite.setAttribute("aria-label", "Invite to channel");
+            invite.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20v-1c0-3 3-5 8-5s8 2 8 5v1H4zM19 8v6m-3-3h6"/></svg>';
+            invite.onclick = event => {
+                event.stopPropagation();
+                void serverInviteDialog(channel);
+            };
+
+            actions.append(invite);
+            li.append(actions);
+        }
+
         if (channel.type === "voice") {
             const sidebarMembers = document.createElement("div");
             sidebarMembers.className = "created-server-voice-sidebar-members";
@@ -3038,6 +3056,17 @@ function openDefaultVoiceInvite() {
     });
     content.append(description, link, copy, status);
 }
+
+document.addEventListener("click", event => {
+    const button = event.target instanceof Element
+        ? event.target.closest("[data-default-text-action]")
+        : null;
+    if (!button || !button.closest(".text-channels")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (activeCreatedServerId) return;
+    if (button.dataset.defaultTextAction === "invite") openDefaultVoiceInvite();
+}, true);
 
 document.addEventListener("click", event => {
     const button = event.target instanceof Element
