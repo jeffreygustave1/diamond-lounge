@@ -62,6 +62,8 @@ const communitySidebar = document.getElementById("communitySidebar");
 
 const memberSearch = document.getElementById("memberSearch");
 const dmMemberList = document.getElementById("dmMemberList");
+const dmMemberSuggestions = document.getElementById("dmMemberSuggestions");
+let dmSuggestionActiveIndex = -1;
 const dmContactName = document.getElementById("dmContactName");
 const dmMessages = document.getElementById("dmMessages");
 const dmMessageForm = document.getElementById("dmMessageForm");
@@ -1456,29 +1458,77 @@ function attachDmMemberMenu(item, member) {
     );
 }
 
+function renderDmMemberSuggestions() {
+    if (!dmMemberSuggestions || !memberSearch) return;
+    const searchText = memberSearch.value.trim().toLocaleLowerCase();
+    dmMemberSuggestions.replaceChildren();
+    dmSuggestionActiveIndex = -1;
+    if (!searchText) {
+        dmMemberSuggestions.hidden = true;
+        memberSearch.setAttribute("aria-expanded", "false");
+        return;
+    }
+
+    const matches = members
+        .filter(member => String(member.displayName || "").toLocaleLowerCase().includes(searchText))
+        .slice(0, 8);
+
+    if (!matches.length) {
+        const empty = document.createElement("li");
+        empty.className = "dm-suggestion-empty";
+        empty.textContent = "No members found";
+        dmMemberSuggestions.appendChild(empty);
+    } else {
+        matches.forEach((member, index) => {
+            const item = document.createElement("li");
+            item.setAttribute("role", "option");
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "dm-member-suggestion";
+            button.setAttribute("aria-selected", "false");
+            const avatar = document.createElement("span");
+            avatar.className = "dm-suggestion-avatar";
+            avatar.textContent = String(member.displayName || "M").trim().slice(0, 1).toUpperCase();
+            const copy = document.createElement("span");
+            copy.className = "dm-suggestion-copy";
+            const name = document.createElement("strong");
+            name.textContent = member.displayName || "Member";
+            const hint = document.createElement("small");
+            hint.textContent = "Open private message";
+            copy.append(name, hint);
+            button.append(avatar, copy);
+            button.addEventListener("click", () => {
+                memberSearch.value = "";
+                renderDmMemberSuggestions();
+                renderMembers();
+                void openConversation(member);
+            });
+            item.appendChild(button);
+            dmMemberSuggestions.appendChild(item);
+        });
+    }
+    dmMemberSuggestions.hidden = false;
+    memberSearch.setAttribute("aria-expanded", "true");
+}
+
 function renderMembers() {
     if (!dmMemberList) return;
     dmMemberList.replaceChildren();
-    const searchText = (memberSearch?.value || "").trim().toLowerCase();
     const byUid = new Map(members.map(member => [member.uid, member]));
-    const visible = searchText
-        ? members.filter(member => String(member.displayName || "").toLowerCase().includes(searchText))
-        : [...new Set([...dmFriendUids, ...dmConversationUids])]
-            .filter(uid => !dmHiddenUids.has(uid))
-            .map(uid => byUid.get(uid)).filter(Boolean);
+    const visible = [...new Set([...dmFriendUids, ...dmConversationUids])]
+        .filter(uid => !dmHiddenUids.has(uid))
+        .map(uid => byUid.get(uid)).filter(Boolean);
 
     if (!visible.length) {
         const empty = document.createElement("li");
         empty.className = "dm-empty";
-        empty.textContent = searchText
-            ? "No members match your search."
-            : "No contacts yet. Search for a member above to add them or send a DM.";
+        empty.textContent = "No contacts yet. Search for a member above to add them or send a DM.";
         dmMemberList.appendChild(empty);
         return;
     }
 
     visible.forEach(member => {
-        const searchResult = Boolean(searchText);
+        const searchResult = false;
         const item = document.createElement("li");
         item.className = "dm-member-item";
         const button = document.createElement("button");
@@ -1568,7 +1618,34 @@ function renderMembers() {
         });
     });
 }
-memberSearch?.addEventListener("input", renderMembers);
+memberSearch?.addEventListener("input", () => {
+    renderDmMemberSuggestions();
+    renderMembers();
+});
+memberSearch?.addEventListener("keydown", event => {
+    if (!dmMemberSuggestions || dmMemberSuggestions.hidden) return;
+    const options = [...dmMemberSuggestions.querySelectorAll(".dm-member-suggestion")];
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        dmSuggestionActiveIndex = (dmSuggestionActiveIndex + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
+        options.forEach((option, index) => {
+            option.setAttribute("aria-selected", String(index === dmSuggestionActiveIndex));
+            option.classList.toggle("active", index === dmSuggestionActiveIndex);
+        });
+    } else if (event.key === "Enter" && options.length) {
+        event.preventDefault();
+        options[Math.max(0, dmSuggestionActiveIndex)]?.click();
+    } else if (event.key === "Escape") {
+        dmMemberSuggestions.hidden = true;
+        memberSearch.setAttribute("aria-expanded", "false");
+    }
+});
+document.addEventListener("pointerdown", event => {
+    if (event.target instanceof Node && !event.target.closest(".dm-search-wrap") && dmMemberSuggestions) {
+        dmMemberSuggestions.hidden = true;
+        memberSearch?.setAttribute("aria-expanded", "false");
+    }
+});
 
 function getConversationId(firstUid, secondUid) {
     return [firstUid, secondUid].sort().join("_");
