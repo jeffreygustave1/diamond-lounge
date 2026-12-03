@@ -3005,6 +3005,22 @@ function addMobileVoiceChrome(call, channelName) {
     const header = document.createElement("div");
     header.className = "dl-mobile-voice-header";
     header.innerHTML = '<span class="dl-mobile-voice-gem" aria-hidden="true"><img src="/diamond.gif" alt=""></span><button type="button" class="dl-mobile-voice-room" aria-label="Voice channel menu"><span></span><b>⌄</b></button><span class="dl-mobile-voice-status"><i></i>Voice Chat • <strong>3</strong> in call</span><div class="dl-mobile-voice-menu" hidden role="menu"><div class="dl-mobile-voice-menu-grip" aria-label="Move voice menu"><span>Voice channel</span><button type="button" class="dl-mobile-voice-menu-close" aria-label="Close menu">×</button></div><button type="button" data-mobile-voice-menu="channels" role="menuitem">Browse channels</button><button type="button" data-mobile-voice-menu="chat" role="menuitem">Open channel chat</button><button type="button" data-mobile-voice-menu="settings" role="menuitem">Voice settings</button></div>';
+    const mobileDiamond = header.querySelector(".dl-mobile-voice-gem");
+    const mobileDiamondImg = mobileDiamond?.querySelector("img");
+    if (mobileDiamond && mobileDiamondImg) {
+        mobileDiamond.style.setProperty("overflow", "visible", "important");
+        mobileDiamond.style.setProperty("position", "relative", "important");
+        mobileDiamond.style.setProperty("z-index", "10", "important");
+        mobileDiamondImg.style.setProperty("width", "34px", "important");
+        mobileDiamondImg.style.setProperty("height", "34px", "important");
+        mobileDiamondImg.style.setProperty("max-width", "none", "important");
+        mobileDiamondImg.style.setProperty("object-fit", "contain", "important");
+        mobileDiamondImg.style.setProperty("display", "block", "important");
+        mobileDiamondImg.style.setProperty("transform", "scale(6)", "important");
+        mobileDiamondImg.style.setProperty("transform-origin", "center center", "important");
+        mobileDiamondImg.style.setProperty("position", "relative", "important");
+        mobileDiamondImg.style.setProperty("z-index", "11", "important");
+    }
     header.querySelector(".dl-mobile-voice-room span").textContent = channelName || "Voice channel";
     const controls = document.createElement("div");
     controls.className = "dl-mobile-voice-controls";
