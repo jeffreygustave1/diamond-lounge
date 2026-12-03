@@ -1023,8 +1023,23 @@ async function ensureUserProfile() {
     });
 }
 
-function appendRichMessageText(container, value) {
+function appendRichMessageText(container, value, welcomeMemberUid = null) {
     const text = String(value || "");
+
+    // Welcome messages store the recipient's UID on the message document.
+    // Use it to make the @mention clickable, including emoji in display names.
+    if (welcomeMemberUid && /^(?:Welcome|Welcome back) @/u.test(text)) {
+        const mention = text.match(/@.+?(?= to Diamond Lounge|!)/u);
+        if (mention) {
+            const start = text.indexOf(mention[0]);
+            if (start > 0) container.append(document.createTextNode(text.slice(0, start)));
+            container.append(makeClickableMemberName(welcomeMemberUid, mention[0]));
+            const end = start + mention[0].length;
+            if (end < text.length) container.append(document.createTextNode(text.slice(end)));
+            return;
+        }
+    }
+
     const tokenPattern = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|(?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>"']*)?|@[\p{L}\p{N}_.-]{1,30})/giu;
     let cursor = 0;
     for (const match of text.matchAll(tokenPattern)) {
@@ -1147,7 +1162,7 @@ function loadMessages(channelName) {
                 const authorName = isSystemWelcome ? "Diamond Lounge" : (data.username || "Member");
                 const author = makeClickableMemberName(data.uid, authorName, isSystemWelcome);
                 message.append(author, document.createTextNode(": "));
-                appendRichMessageText(message, data.text || "");
+                appendRichMessageText(message, data.text || "", isSystemWelcome ? data.uid : null);
 
                 messagesElement.appendChild(message);
             });
