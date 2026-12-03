@@ -2256,6 +2256,7 @@ function renderCreatedServerChannels() {
             invite.setAttribute("aria-label", "Invite to channel");
             invite.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20v-1c0-3 3-5 8-5s8 2 8 5v1H4zM19 8v6m-3-3h6"/></svg>';
             invite.onclick = event => {
+                event.preventDefault();
                 event.stopPropagation();
                 void serverInviteDialog(channel);
             };
@@ -2279,6 +2280,7 @@ function renderCreatedServerChannels() {
             chat.setAttribute("aria-label", "Open voice channel chat");
             chat.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4V4z"/></svg>';
             chat.onclick = event => {
+                event.preventDefault();
                 event.stopPropagation();
                 void openCreatedServerVoiceChat(channel);
             };
@@ -2299,6 +2301,7 @@ function renderCreatedServerChannels() {
             settings.setAttribute("aria-label", "Voice channel settings");
             settings.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM19 13.5l2-1.2-1-2.1-2.3.4a6.5 6.5 0 0 0-1.3-1.3l.4-2.3-2.1-1-1.2 2a6.5 6.5 0 0 0-1.8 0l-1.2-2-2.1 1 .4 2.3a6.5 6.5 0 0 0-1.3 1.3l-2.3-.4-1 2.1 2 1.2a6.5 6.5 0 0 0 0 1.8l-2 1.2 1 2.1 2.3-.4a6.5 6.5 0 0 0 1.3 1.3l-.4 2.3 2.1 1 1.2-2a6.5 6.5 0 0 0 1.8 0l1.2 2 2.1-1-.4-2.3a6.5 6.5 0 0 0 1.3-1.3l2.3.4 1-2.1-2-1.2a6.5 6.5 0 0 0 0-1.8z"/></svg>';
             settings.onclick = event => {
+                event.preventDefault();
                 event.stopPropagation();
                 void serverVoiceChannelSettings(channel);
             };
@@ -2346,6 +2349,7 @@ function renderCreatedServerChannels() {
             add.title = `Add a text or voice channel to ${category.name}`;
             add.setAttribute("aria-label", `Add a channel to ${category.name}`);
             add.onclick = event => {
+                event.preventDefault();
                 event.stopPropagation();
                 void createCreatedServerChannel(null, category.id);
             };
@@ -2357,6 +2361,7 @@ function renderCreatedServerChannels() {
             remove.title = "Delete category";
             remove.setAttribute("aria-label", `Delete category ${category.name}`);
             remove.onclick = event => {
+                event.preventDefault();
                 event.stopPropagation();
                 void deleteCreatedServerChannel(category);
             };
