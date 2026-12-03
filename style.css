@@ -8029,3 +8029,83 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
         min-height: 40px !important;
     }
 }
+
+
+/* MOBILE ONLY — Discord-style immersive voice-call screen and overlay navigation. */
+@media (max-width: 900px) {
+  .dl-mobile-voice-call {
+    position: fixed !important; inset: 0 !important; z-index: 1200 !important;
+    display: flex !important; flex-direction: column !important; justify-content: center !important;
+    width: 100vw !important; height: 100dvh !important; min-height: 100dvh !important; max-height: 100dvh !important;
+    padding: calc(env(safe-area-inset-top) + 82px) 16px calc(env(safe-area-inset-bottom) + 126px) !important;
+    box-sizing: border-box !important; overflow: hidden !important; background: #111 !important;
+    border: 0 !important; border-radius: 0 !important;
+  }
+  #loungeView.is-voice-call > #loungeVoiceCallView,
+  #createdServerMessages.is-voice-call-view {
+    position: fixed !important; inset: 0 !important; z-index: 1199 !important;
+    overflow: visible !important; background: #111 !important;
+  }
+  .dl-mobile-voice-call .created-server-voice-stage,
+  .dl-mobile-voice-call .created-server-voice-stage-mobile {
+    display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    grid-auto-rows: minmax(0,1fr) !important; align-content: center !important; justify-content: center !important;
+    align-items: center !important; gap: 12px !important; width: 100% !important; max-height: 100% !important;
+    min-height: 0 !important; padding: 0 !important; margin: 0 !important; overflow-y: auto !important;
+    background: transparent !important;
+  }
+  .dl-mobile-voice-call .created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile),
+  .dl-mobile-voice-call .created-server-voice-stage-mobile > .created-server-voice-tile:not(.dl-watch-voice-tile) {
+    width: 100% !important; height: auto !important; min-width: 0 !important; min-height: 0 !important;
+    aspect-ratio: 1 / 1 !important; border-radius: 20px !important;
+  }
+  .dl-mobile-voice-header {
+    position: fixed !important; top: calc(env(safe-area-inset-top) + 12px) !important;
+    left: 16px !important; right: 16px !important; z-index: 1210 !important;
+    display: grid !important; grid-template-columns: 52px minmax(0,1fr) 52px 52px 52px !important;
+    align-items: center !important; gap: 8px !important; min-height: 58px !important; pointer-events: none !important;
+  }
+  .dl-mobile-voice-header > button {
+    display: flex !important; align-items: center !important; justify-content: center !important;
+    min-width: 0 !important; height: 58px !important; padding: 0 8px !important;
+    border: 0 !important; border-radius: 15px !important; background: rgba(0,0,0,.72) !important;
+    color: #f4f5f7 !important; font-size: 22px !important; font-weight: 600 !important;
+    pointer-events: auto !important; backdrop-filter: blur(16px) !important; -webkit-backdrop-filter: blur(16px) !important;
+  }
+  .dl-mobile-voice-header .dl-mobile-voice-room {
+    justify-content: space-between !important; gap: 8px !important; padding: 0 12px !important;
+    font-size: 15px !important; text-align: left !important;
+  }
+  .dl-mobile-voice-room span { min-width: 0 !important; overflow: hidden !important; white-space: nowrap !important; text-overflow: ellipsis !important; }
+  .dl-mobile-voice-menu {
+    position: absolute !important; top: 68px !important; left: 0 !important; z-index: 1220 !important;
+    display: grid !important; gap: 4px !important; width: min(270px,calc(100vw - 32px)) !important;
+    padding: 8px !important; border: 1px solid rgba(255,255,255,.1) !important; border-radius: 16px !important;
+    background: rgba(24,25,30,.96) !important; box-shadow: 0 16px 48px rgba(0,0,0,.5) !important;
+    pointer-events: auto !important; backdrop-filter: blur(22px) !important;
+  }
+  .dl-mobile-voice-menu[hidden] { display: none !important; }
+  .dl-mobile-voice-menu button {
+    display: flex !important; align-items: center !important; width: 100% !important; min-height: 46px !important;
+    padding: 0 14px !important; border: 0 !important; border-radius: 10px !important;
+    background: transparent !important; color: #f4f5f7 !important; text-align: left !important; font-size: 14px !important;
+  }
+  .dl-mobile-voice-menu button:active { background: rgba(255,255,255,.1) !important; }
+  .dl-mobile-voice-controls {
+    position: fixed !important; left: 16px !important; right: 16px !important;
+    bottom: calc(env(safe-area-inset-bottom) + 18px) !important; z-index: 1210 !important;
+    display: grid !important; grid-template-columns: repeat(5,minmax(0,1fr)) !important;
+    align-items: center !important; gap: 10px !important; min-height: 104px !important; padding: 12px !important;
+    border: 1px solid rgba(255,255,255,.12) !important; border-radius: 24px !important;
+    background: rgba(28,28,31,.92) !important; box-shadow: 0 12px 36px rgba(0,0,0,.42) !important;
+    backdrop-filter: blur(20px) !important; -webkit-backdrop-filter: blur(20px) !important;
+  }
+  .dl-mobile-voice-controls button {
+    display: grid !important; place-items: center !important; width: 100% !important; height: 68px !important;
+    min-width: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 17px !important;
+    background: transparent !important; color: #f1f1f3 !important; font-size: 28px !important; font-weight: 600 !important;
+  }
+  .dl-mobile-voice-controls button.is-danger { background: #d83d43 !important; color: #fff !important; }
+  .dl-mobile-voice-call .created-server-voice-call-status,
+  .dl-mobile-voice-call .created-server-audience { display: none !important; }
+}
