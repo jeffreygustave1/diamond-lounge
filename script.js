@@ -2984,7 +2984,7 @@ function addMobileVoiceChrome(call, channelName) {
     call.classList.add("dl-mobile-voice-call");
     const header = document.createElement("div");
     header.className = "dl-mobile-voice-header";
-    header.innerHTML = '<button type="button" class="dl-mobile-voice-nav" aria-label="Open navigation" title="Browse channels">⌄</button><button type="button" class="dl-mobile-voice-room" aria-label="Voice channel menu"><span></span><b>›</b></button><button type="button" class="dl-mobile-voice-top-action" data-voice-action="deafen" aria-label="Toggle audio output" title="Audio output">◖))</button><button type="button" class="dl-mobile-voice-top-action" data-voice-action="invite" aria-label="Invite people" title="Invite people">♙+</button><button type="button" class="dl-mobile-voice-top-action" data-voice-action="chat" aria-label="Open voice chat" title="Voice chat">●</button><div class="dl-mobile-voice-menu" hidden role="menu"><button type="button" data-mobile-voice-menu="channels" role="menuitem">Browse channels</button><button type="button" data-mobile-voice-menu="chat" role="menuitem">Open channel chat</button><button type="button" data-mobile-voice-menu="invite" role="menuitem">Invite people</button><button type="button" data-mobile-voice-menu="settings" role="menuitem">Voice settings</button></div>';
+    header.innerHTML = '<button type="button" class="dl-mobile-voice-nav" aria-label="Open navigation" title="Browse channels">⌄</button><button type="button" class="dl-mobile-voice-room" aria-label="Voice channel menu"><span></span><b>›</b></button><button type="button" class="dl-mobile-voice-top-action" data-voice-action="deafen" aria-label="Toggle audio output" title="Audio output">◖))</button><button type="button" class="dl-mobile-voice-top-action" data-voice-action="chat" aria-label="Open voice chat" title="Voice chat">●</button><div class="dl-mobile-voice-menu" hidden role="menu"><div class="dl-mobile-voice-menu-grip" aria-label="Move voice menu"><span>Voice channel</span><button type="button" class="dl-mobile-voice-menu-close" aria-label="Close menu">×</button></div><button type="button" data-mobile-voice-menu="channels" role="menuitem">Browse channels</button><button type="button" data-mobile-voice-menu="chat" role="menuitem">Open channel chat</button><button type="button" data-mobile-voice-menu="settings" role="menuitem">Voice settings</button></div>';
     header.querySelector(".dl-mobile-voice-room span").textContent = channelName || "Voice channel";
     const controls = document.createElement("div");
     controls.className = "dl-mobile-voice-controls";
@@ -2995,6 +2995,38 @@ function addMobileVoiceChrome(call, channelName) {
     const toggleMenu = event => { event.stopPropagation(); menu.hidden = !menu.hidden; };
     header.querySelector(".dl-mobile-voice-nav").addEventListener("click", toggleMenu);
     header.querySelector(".dl-mobile-voice-room").addEventListener("click", toggleMenu);
+    menu.querySelector(".dl-mobile-voice-menu-close")?.addEventListener("click", event => {
+        event.stopPropagation();
+        menu.hidden = true;
+    });
+    const grip = menu.querySelector(".dl-mobile-voice-menu-grip");
+    if (grip && !grip.dataset.dragReady) {
+        grip.dataset.dragReady = "1";
+        let drag = null;
+        grip.addEventListener("pointerdown", event => {
+            if (event.target.closest("button")) return;
+            const rect = menu.getBoundingClientRect();
+            drag = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+            menu.style.position = "fixed";
+            menu.style.left = rect.left + "px";
+            menu.style.top = rect.top + "px";
+            menu.style.right = "auto";
+            menu.style.bottom = "auto";
+            grip.setPointerCapture?.(event.pointerId);
+            event.preventDefault();
+        });
+        grip.addEventListener("pointermove", event => {
+            if (!drag) return;
+            const maxLeft = Math.max(8, window.innerWidth - menu.offsetWidth - 8);
+            const maxTop = Math.max(8, window.innerHeight - menu.offsetHeight - 8);
+            menu.style.left = Math.max(8, Math.min(maxLeft, event.clientX - drag.x)) + "px";
+            menu.style.top = Math.max(8, Math.min(maxTop, event.clientY - drag.y)) + "px";
+        });
+        const stopDrag = () => { drag = null; };
+        grip.addEventListener("pointerup", stopDrag);
+        grip.addEventListener("pointercancel", stopDrag);
+        grip.addEventListener("lostpointercapture", stopDrag);
+    }
     menu.addEventListener("click", event => {
         const item = event.target.closest("[data-mobile-voice-menu]");
         if (!item) return;
