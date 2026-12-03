@@ -96,16 +96,18 @@ service cloud.firestore {
       allow create: if isMemberAccount()
         && request.auth.uid == userId
         && request.resource.data.keys().hasAll([
-          'uid', 'displayName', 'createdAt'
+          'uid', 'displayName', 'createdAt', 'lastSeenAt', 'lastWelcomeAt'
         ])
         && request.resource.data.keys().hasOnly([
-          'uid', 'displayName', 'createdAt'
+          'uid', 'displayName', 'createdAt', 'lastSeenAt', 'lastWelcomeAt'
         ])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() > 0
         && request.resource.data.displayName.size() <= 30
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.lastSeenAt == request.time
+        && request.resource.data.lastWelcomeAt == request.time;
 
       allow update: if request.auth != null
         && request.auth.uid == userId
@@ -114,8 +116,13 @@ service cloud.firestore {
         && request.resource.data.displayName.size() >= 2
         && request.resource.data.displayName.size() <= 30
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'displayName', 'avatar', 'picture', 'badges', 'cosmetics', 'updatedAt'
+          'displayName', 'avatar', 'picture', 'badges', 'cosmetics', 'updatedAt',
+          'lastSeenAt', 'lastWelcomeAt'
         ])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastSeenAt'])
+          || request.resource.data.lastSeenAt == request.time)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastWelcomeAt'])
+          || request.resource.data.lastWelcomeAt == request.time)
         && (!('avatar' in request.resource.data) || request.resource.data.avatar is string)
         && (!('picture' in request.resource.data) || (request.resource.data.picture is string && request.resource.data.picture.size() <= 600000))
         && maySaveGifPicture()
@@ -388,6 +395,58 @@ service cloud.firestore {
       }
     }
 
+    match /friendships/{friendshipId} {
+      allow get, list: if request.auth != null
+        && request.auth.uid in resource.data.participants;
+      allow create: if isMemberAccount()
+        && request.resource.data.keys().hasOnly(['participants', 'initiatedBy', 'createdAt'])
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.auth.uid in request.resource.data.participants
+        && request.resource.data.participants[0] != request.resource.data.participants[1]
+        && request.resource.data.initiatedBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if request.auth != null
+        && request.auth.uid in resource.data.participants;
+    }
+
+    match /blocks/{userId}/members/{memberUid} {
+      allow get, list: if request.auth != null && request.auth.uid == userId;
+      allow create: if isMemberAccount()
+        && request.auth.uid == userId && memberUid != userId
+        && request.resource.data.keys().hasOnly(['uid', 'memberUid', 'createdAt'])
+        && request.resource.data.uid == userId
+        && request.resource.data.memberUid == memberUid
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /dmHidden/{userId}/members/{memberUid} {
+      allow get, list: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if isMemberAccount()
+        && request.auth.uid == userId && memberUid != userId
+        && request.resource.data.keys().hasOnly(['uid', 'memberUid', 'hiddenAt'])
+        && request.resource.data.uid == userId
+        && request.resource.data.memberUid == memberUid
+        && request.resource.data.hiddenAt == request.time;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /memberReports/{reportId} {
+      allow create: if isMemberAccount()
+        && request.resource.data.keys().hasOnly(['reporterUid', 'reportedUid', 'reason', 'createdAt'])
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.reportedUid is string
+        && request.resource.data.reportedUid != request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+
     match /conversations/{conversationId} {
       allow get: if request.auth != null
         && (
@@ -397,7 +456,13 @@ service cloud.firestore {
           || request.auth.uid in resource.data.participantUids
         );
 
-      allow list: if false;
+      allow list: if request.auth != null
+        && request.auth.uid in resource.data.participantUids;
+
+      function dmIsNotBlocked(otherUid) {
+        return !exists(/databases/$(database)/documents/blocks/$(request.auth.uid)/members/$(otherUid))
+          && !exists(/databases/$(database)/documents/blocks/$(otherUid)/members/$(request.auth.uid));
+      }
 
       allow create: if isMemberAccount()
         && request.resource.data.keys().hasAll([
@@ -411,6 +476,11 @@ service cloud.firestore {
         && request.auth.uid in request.resource.data.participantUids
         && request.resource.data.participantUids[0]
           != request.resource.data.participantUids[1]
+        && dmIsNotBlocked(
+          request.resource.data.participantUids[0] == request.auth.uid
+            ? request.resource.data.participantUids[1]
+            : request.resource.data.participantUids[0]
+        )
         && request.resource.data.createdAt == request.time;
 
       allow update, delete: if false;
@@ -439,7 +509,12 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 2000
-          && request.resource.data.timestamp == request.time;
+          && request.resource.data.timestamp == request.time
+          && dmIsNotBlocked(
+            get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantUids[0] == request.auth.uid
+              ? get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantUids[1]
+              : get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantUids[0]
+          );
 
         allow update, delete: if false;
       }
