@@ -8754,23 +8754,3 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   }
 }
 
-/* MOBILE ONLY — animated Diamond GIF in the Music Lounge voice header. */
-@media (max-width: 900px) {
-  #loungeVoiceCallView .dl-mobile-voice-header .dl-mobile-voice-gem {
-    width: 42px !important;
-    overflow: visible !important;
-    position: relative !important;
-    z-index: 2 !important;
-  }
-  #loungeVoiceCallView .dl-mobile-voice-header .dl-mobile-voice-gem img {
-    width: 34px !important;
-    height: 34px !important;
-    max-width: none !important;
-    object-fit: contain !important;
-    display: block !important;
-    transform: scale(6) !important;
-    transform-origin: center center !important;
-    position: relative !important;
-    z-index: 3 !important;
-  }
-}
