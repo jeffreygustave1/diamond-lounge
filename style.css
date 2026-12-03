@@ -8267,3 +8267,25 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     display: none !important;
   }
 }
+
+
+/* MOBILE VOICE CALL WIDTH FIX — keep the call stage full-width on phones.
+   Scoped to the mobile call portal; desktop layout is unchanged. */
+@media (max-width: 900px) {
+  #loungeView.is-voice-call > #loungeVoiceCallView >
+  .created-server-voice-call.dl-mobile-voice-call {
+    grid-template-columns: minmax(0, 1fr) !important;
+    justify-items: stretch !important;
+  }
+
+  #loungeView.is-voice-call > #loungeVoiceCallView >
+  .created-server-voice-call.dl-mobile-voice-call >
+  .created-server-voice-stage {
+    grid-column: 1 / -1 !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    justify-items: stretch !important;
+  }
+}
