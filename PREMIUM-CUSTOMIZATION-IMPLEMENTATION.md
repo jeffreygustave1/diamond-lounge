@@ -8,7 +8,10 @@ A single purchase unlocks:
 - Luxury avatar frames
 - Nameplate styles
 - Collectible profile badges (up to three equipped)
-- Profile backdrops
+- Profile backdrops, including the optional Spectrum RGB profile-card ring/glow
+
+### Preview before purchase
+Members can preview every selectable cosmetic style in the live profile-card preview before purchasing. Locked options are preview-only and cannot be saved until their category entitlement is granted. Spectrum RGB is part of the independently purchasable Profile Backdrops category; it is not enabled by default.
 
 ### Silver GIF Pack — separate purchase
 Animated profile GIF uploads remain a separate Silver entitlement, with a 400 KB upload limit.
