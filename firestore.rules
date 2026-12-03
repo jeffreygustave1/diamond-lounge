@@ -79,15 +79,39 @@ service cloud.firestore {
           || hasSilverGifEntitlement();
       }
       function maySaveCosmetics() {
+        // A member may retain previously saved cosmetics from categories they do not own.
+        // Entitlement is required only when that specific category is changed.
+        let oldCosmetics = resource.data.get('cosmetics', {});
+        let newCosmetics = request.resource.data.get('cosmetics', {});
         return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cosmetics'])
           || mayUseCustomizationCollection()
           || (
-            request.resource.data.cosmetics is map
-            && (request.resource.data.cosmetics.aura == 'none' || mayUseCosmeticCategory('aura'))
-            && (request.resource.data.cosmetics.frame == 'none' || mayUseCosmeticCategory('frame'))
-            && (request.resource.data.cosmetics.nameplate == 'classic' || mayUseCosmeticCategory('nameplate'))
-            && (request.resource.data.cosmetics.backdrop == 'midnight' || mayUseCosmeticCategory('backdrop'))
-            && (request.resource.data.cosmetics.badges.size() == 0 || mayUseCosmeticCategory('badges'))
+            newCosmetics is map
+            && (
+              newCosmetics.aura == oldCosmetics.get('aura', 'none')
+              || newCosmetics.aura == 'none'
+              || mayUseCosmeticCategory('aura')
+            )
+            && (
+              newCosmetics.frame == oldCosmetics.get('frame', 'none')
+              || newCosmetics.frame == 'none'
+              || mayUseCosmeticCategory('frame')
+            )
+            && (
+              newCosmetics.nameplate == oldCosmetics.get('nameplate', 'classic')
+              || newCosmetics.nameplate == 'classic'
+              || mayUseCosmeticCategory('nameplate')
+            )
+            && (
+              newCosmetics.backdrop == oldCosmetics.get('backdrop', 'midnight')
+              || newCosmetics.backdrop == 'midnight'
+              || mayUseCosmeticCategory('backdrop')
+            )
+            && (
+              newCosmetics.badges == oldCosmetics.get('badges', [])
+              || newCosmetics.badges.size() == 0
+              || mayUseCosmeticCategory('badges')
+            )
           );
       }
 
