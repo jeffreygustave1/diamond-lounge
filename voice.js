@@ -137,6 +137,7 @@ let screenOn = false;
 let deafened = false;
 let raisedHand = false;
 let outputVolume = 1;
+let speakerOutputDeviceId = "";
 let joining = false;
 let activeVoiceProfile = {};
 let activeVoiceServerName = "";
@@ -264,6 +265,7 @@ function publishVoiceUiState() {
         screenOn,
         deafened,
         raisedHand,
+        speakerOutputActive: Boolean(speakerOutputDeviceId),
         selectedChannel,
         roomId,
         status: statusElement?.textContent || "",
@@ -943,6 +945,9 @@ function makePeer(person, callRef, isOfferer = true) {
             peer.audio.dataset.peer = person.uid;
             peer.audio.muted = deafened;
             peer.audio.volume = outputVolume;
+            if (speakerOutputDeviceId && typeof peer.audio.setSinkId === "function") {
+                void peer.audio.setSinkId(speakerOutputDeviceId).catch(error => console.warn("Speaker output could not be applied to a new voice stream:", error));
+            }
 
             audioContainer?.appendChild(peer.audio);
         }
@@ -2098,6 +2103,32 @@ function setOutputVolume(value) {
     publishVoiceUiState();
 }
 
+async function toggleSpeakerOutput() {
+    const audioElements = [...(audioContainer?.querySelectorAll("audio") || [])];
+    const supportsSinkSelection = audioElements.length > 0 && audioElements.every(audio => typeof audio.setSinkId === "function");
+    if (!supportsSinkSelection || typeof navigator.mediaDevices?.selectAudioOutput !== "function") {
+        return null;
+    }
+    try {
+        if (speakerOutputDeviceId) {
+            await Promise.all(audioElements.map(audio => audio.setSinkId("default")));
+            speakerOutputDeviceId = "";
+            publishVoiceUiState();
+            return false;
+        }
+        // The browser presents its native output picker; the member chooses the speaker.
+        const device = await navigator.mediaDevices.selectAudioOutput();
+        if (!device?.deviceId) return false;
+        await Promise.all(audioElements.map(audio => audio.setSinkId(device.deviceId)));
+        speakerOutputDeviceId = device.deviceId;
+        publishVoiceUiState();
+        return true;
+    } catch (error) {
+        console.warn("Speaker output selection failed:", error);
+        return null;
+    }
+}
+
 /* ==========================================
    VOICE CHANNEL SELECTION — DELEGATED CLICK HANDLER
 ========================================== */
@@ -2258,6 +2289,8 @@ window.diamondVoiceControls = {
     toggleScreen,
     toggleDeafen,
     toggleRaiseHand,
+    toggleSpeakerOutput,
+    showSpeakerOutputHelp: () => setStatus("Speaker switching is not supported by this browser. Use your device’s audio output controls."),
     refreshProfile: async () => {
         if (!user) return;
         try {
