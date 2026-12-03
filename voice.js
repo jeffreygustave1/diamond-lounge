@@ -2107,20 +2107,28 @@ async function toggleSpeakerOutput() {
     const audioElements = [...(audioContainer?.querySelectorAll("audio") || [])];
     const audioProbe = document.createElement("audio");
     const supportsSinkSelection = typeof audioProbe.setSinkId === "function";
-    if (!supportsSinkSelection || typeof navigator.mediaDevices?.selectAudioOutput !== "function") {
-        return null;
-    }
+    const supportsOutputPicker = typeof navigator.mediaDevices?.selectAudioOutput === "function";
+    // WebKit on iPhone/iPad does not expose output-device selection to websites.
+    // Do not fake a successful toggle when the browser cannot route WebRTC audio.
+    if (!supportsSinkSelection || !supportsOutputPicker) return null;
     try {
         if (speakerOutputDeviceId) {
-            await Promise.all(audioElements.map(audio => audio.setSinkId("default")));
+            const results = await Promise.allSettled(audioElements.map(audio => audio.setSinkId("default")));
+            if (results.some(result => result.status === "rejected")) {
+                throw new Error("Could not restore the default audio output on every voice stream.");
+            }
             speakerOutputDeviceId = "";
             publishVoiceUiState();
             return false;
         }
-        // The browser presents its native output picker; the member chooses the speaker.
+        // Must be called from the member's tap so the browser can display its native
+        // output-device picker. Apply the selected device to every remote voice stream.
         const device = await navigator.mediaDevices.selectAudioOutput();
         if (!device?.deviceId) return false;
-        await Promise.all(audioElements.map(audio => audio.setSinkId(device.deviceId)));
+        const results = await Promise.allSettled(audioElements.map(audio => audio.setSinkId(device.deviceId)));
+        if (results.some(result => result.status === "rejected")) {
+            throw new Error("The selected output could not be applied to every voice stream.");
+        }
         speakerOutputDeviceId = device.deviceId;
         publishVoiceUiState();
         return true;
@@ -2291,7 +2299,7 @@ window.diamondVoiceControls = {
     toggleDeafen,
     toggleRaiseHand,
     toggleSpeakerOutput,
-    showSpeakerOutputHelp: () => setStatus("Speaker switching is not supported by this browser. Use your device’s audio output controls."),
+    showSpeakerOutputHelp: () => { const message = "This browser does not allow Diamond Lounge to switch speaker output directly. On iPhone or iPad, use Control Center or the audio output button in the system media controls to choose Speaker or another device."; setStatus(message); window.alert(message); },
     refreshProfile: async () => {
         if (!user) return;
         try {
