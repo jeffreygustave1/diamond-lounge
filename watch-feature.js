@@ -76,7 +76,11 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   // Custom playback buttons belong to the mobile voice layout only.
   const isMobileWatchLayout = () => window.matchMedia("(max-width: 900px)").matches;
   function syncOwnControlsForViewport() {
-    if (ownControls && ownVideoId) ownControls.hidden = !isMobileWatchLayout();
+    if (ownControls) {
+      const mobile = isMobileWatchLayout();
+      ownControls.hidden = !mobile || !ownVideoId;
+      ownControls.style.setProperty("display", mobile && ownVideoId ? "flex" : "none", "important");
+    }
   }
   function parseVideo(raw) {
     try {
@@ -316,7 +320,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     const embed = new URL("https://www.youtube.com/embed/" + encodeURIComponent(data.videoId));
     embed.searchParams.set("autoplay", data.action === "play" ? "1" : "0");
     embed.searchParams.set("mute", "1");
-    embed.searchParams.set("controls", "0");
+    embed.searchParams.set("controls", isMobileWatchLayout() ? "0" : "1");
     embed.searchParams.set("rel", "0");
     embed.searchParams.set("playsinline", "1");
     embed.searchParams.set("enablejsapi", "1");
