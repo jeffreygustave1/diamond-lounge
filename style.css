@@ -7477,3 +7477,11 @@ button {
 .created-server-feature-modal h3 {
   color: #e1c98f !important;
 }
+
+/* DESKTOP CREATED-SERVER LAYOUT — prevent the regular channel sidebar from becoming a fourth column.
+   Mobile intentionally keeps #channelsSidebar because the created-server panel is moved into it. */
+@media (min-width: 901px) {
+  body:has(#serverView:not([hidden])) #channelsSidebar {
+    display: none !important;
+  }
+}
