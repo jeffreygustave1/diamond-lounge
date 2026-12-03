@@ -2746,8 +2746,9 @@ function updateCreatedServerVoiceUI(state = window.diamondVoiceControls?.getStat
     if (profileCard) profileCard.classList.toggle("voice-expanded", connectedOrJoining);
     if (panelState) panelState.textContent = state.joining && !state.connected ? "Connecting..." : "Voice Connected";
     if (panelRoom) {
-        const room = state.selectedChannel || primaryVoiceChannelName ||
-            activeCreatedServerVoiceChannel?.name || "VOICE CHANNEL";
+        const room = state.selectedChannel ||
+            (activeCreatedServerId ? activeCreatedServerVoiceChannel?.name : primaryVoiceChannelName) ||
+            "VOICE CHANNEL";
         const server = state.serverName || (activeCreatedServerId
             ? serverViewName?.textContent?.trim()
             : "VIP-LOUNGE") || "DIAMOND LOUNGE";
