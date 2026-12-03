@@ -8847,3 +8847,41 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   background: rgba(255,255,255,.045) !important;
   border: 1px solid rgba(199,169,107,.14) !important;
 }
+
+
+/* WATCH — per-member playback controls, subtle champagne liquid glass. */
+.dl-watch-member-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  width: 100%;
+  padding: 9px 4px 3px;
+  box-sizing: border-box;
+  border-top: 1px solid rgba(225,201,143,.18);
+}
+.dl-watch-member-controls button {
+  min-height: 32px;
+  padding: 6px 11px;
+  border: 1px solid rgba(225,201,143,.24);
+  border-radius: 10px;
+  background: rgba(24,22,19,.48);
+  color: #f7f1e4;
+  font: 600 11px/1.1 Arial,sans-serif;
+  letter-spacing: .02em;
+  cursor: pointer;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.dl-watch-member-controls button:hover,
+.dl-watch-member-controls button:focus-visible {
+  background: rgba(199,169,107,.13);
+  border-color: rgba(225,201,143,.48);
+}
+.dl-watch-member-controls button:active { transform: scale(.97); }
+@media (max-width: 600px) {
+  .dl-watch-member-controls { gap: 5px; padding: 8px 2px 2px; }
+  .dl-watch-member-controls button { min-height: 30px; padding: 6px 9px; font-size: 10px; }
+}
