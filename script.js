@@ -3290,6 +3290,18 @@ async function leaveCreatedServerVoiceAndReturn() {
 
     await window.diamondLeaveVoice?.();
 
+    // Remove the mobile-only voice chrome after disconnecting.
+    // Keep this cleanup strictly mobile so desktop voice UI is untouched.
+    if (mobile) {
+        document.querySelectorAll(
+            ".dl-mobile-voice-header, .dl-mobile-voice-controls, .dl-mobile-voice-menu-overlay"
+        ).forEach(element => element.remove());
+
+        document.querySelectorAll(".dl-mobile-voice-call").forEach(call => {
+            call.classList.remove("dl-auto-hide-ui", "dl-mobile-voice-call");
+        });
+    }
+
     if (!returningFromCreatedServerVoice || !saved ||
         saved.serverId !== activeCreatedServerId ||
         !saved.channel?.id || !createdServerMessages?.classList.contains("is-voice-call-view")) {
