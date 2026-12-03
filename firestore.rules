@@ -39,6 +39,7 @@ service cloud.firestore {
         && (c.frame == 'none' || mayUseCosmeticCategory('frame'))
         && (c.nameplate == 'classic' || mayUseCosmeticCategory('nameplate'))
         && (c.backdrop == 'midnight' || mayUseCosmeticCategory('backdrop'))
+        && (c.voiceTheme == 'classic' || mayUseCosmeticCategory('backdrop'))
         && (c.badges.size() == 0 || mayUseCosmeticCategory('badges'));
     }
     function isDefaultProfileCosmetics(c) {
@@ -47,18 +48,20 @@ service cloud.firestore {
         && c.frame == 'none'
         && c.nameplate == 'classic'
         && c.backdrop == 'midnight'
+        && c.voiceTheme == 'classic'
         && c.badges is list
         && c.badges.size() == 0;
     }
 
     function isValidProfileCosmetics(c) {
       return c is map
-        && c.keys().hasAll(['aura', 'frame', 'nameplate', 'badges', 'backdrop'])
-        && c.keys().hasOnly(['aura', 'frame', 'nameplate', 'badges', 'backdrop'])
+        && c.keys().hasAll(['aura', 'frame', 'nameplate', 'badges', 'backdrop', 'voiceTheme'])
+        && c.keys().hasOnly(['aura', 'frame', 'nameplate', 'badges', 'backdrop', 'voiceTheme'])
         && c.aura in ['none', 'moonlight', 'starlight', 'aurora', 'nebula', 'ember', 'frost', 'rose']
         && c.frame in ['none', 'silver', 'gold', 'diamond', 'aurora', 'obsidian', 'rose', 'celestial', 'sapphire']
         && c.nameplate in ['classic', 'champagne', 'silverline', 'aurora', 'sapphire', 'rosegold', 'obsidian', 'emerald', 'violet']
         && c.backdrop in ['midnight', 'aurora', 'sapphire', 'rose', 'emerald', 'sunset', 'violet', 'champagne', 'spectrum']
+        && c.voiceTheme in ['classic', 'crystal-blue']
         && c.badges is list
         && c.badges.size() <= 3
         && c.badges.hasOnly(['comet', 'starlight', 'music', 'gamer', 'creator', 'artist', 'explorer', 'builder', 'bookworm', 'bloom', 'frost', 'flame', 'crown', 'moon', 'crystal']);
@@ -105,6 +108,11 @@ service cloud.firestore {
             && (
               newCosmetics.backdrop == oldCosmetics.get('backdrop', 'midnight')
               || newCosmetics.backdrop == 'midnight'
+              || mayUseCosmeticCategory('backdrop')
+            )
+            && (
+              newCosmetics.voiceTheme == oldCosmetics.get('voiceTheme', 'classic')
+              || newCosmetics.voiceTheme == 'classic'
               || mayUseCosmeticCategory('backdrop')
             )
             && (
