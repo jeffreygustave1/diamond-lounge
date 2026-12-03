@@ -2907,6 +2907,165 @@ document.getElementById("addServerTextChannelButton")?.addEventListener("click",
 document.getElementById("addServerVoiceChannelButton")?.addEventListener("click", () => void createCreatedServerChannel("voice"));
 
 document.querySelectorAll("[data-server-menu-action]").forEach(button => button.addEventListener("click", () => { const a=button.dataset.serverMenuAction; if(a==="channel")void createCreatedServerChannel(); if(a==="invite")void serverInviteDialog(); if(a==="settings")void serverSettingsDialog(); if(a==="members")void serverMembersDialog(); if(a==="roles")void serverRolesDialog(); if(a==="category")void createCreatedServerChannel("category"); if(a==="event")void serverEventsDialog(); }));
+
+let defaultVoiceChatStop = null;
+
+function openDefaultVoiceChat(channelName) {
+    if (!currentUser || isGuestAccount()) {
+        alert("Create an account or sign in to use voice channel chat.");
+        return;
+    }
+
+    defaultVoiceChatStop?.();
+    defaultVoiceChatStop = null;
+
+    const content = serverFeatureDialog(channelName + " — Chat");
+    content.className = "created-server-feature-content created-server-voice-chat-content";
+    const log = document.createElement("div");
+    log.className = "created-server-voice-chat-log";
+    log.setAttribute("role", "log");
+    log.setAttribute("aria-live", "polite");
+    log.textContent = "Loading messages…";
+    content.append(log);
+
+    const form = document.createElement("form");
+    form.className = "created-server-voice-chat-form";
+    const field = document.createElement("input");
+    field.type = "text";
+    field.placeholder = "Message #" + channelName;
+    field.maxLength = 2000;
+    field.autocomplete = "off";
+    field.required = true;
+    const send = sfNode("button", "Send");
+    send.type = "submit";
+    send.className = "created-server-feature-action";
+    form.append(field, send);
+    content.append(form);
+
+    const roomId = channelName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const messagesRef = collection(db, "voiceRooms", roomId, "messages");
+    const stop = onSnapshot(
+        query(messagesRef, orderBy("createdAt", "asc"), limitToLast(80)),
+        snapshot => {
+            log.replaceChildren();
+            if (snapshot.empty) {
+                const empty = document.createElement("p");
+                empty.className = "channel-empty";
+                empty.textContent = "This is the beginning of the " + channelName + " chat.";
+                log.append(empty);
+                return;
+            }
+            snapshot.forEach(item => {
+                const data = item.data();
+                const row = document.createElement("div");
+                row.className = "created-server-voice-chat-message";
+                const author = sfNode("strong", data.name || "Member");
+                const body = sfNode("span", data.text || "");
+                row.append(author, body);
+                log.append(row);
+            });
+            log.scrollTop = log.scrollHeight;
+        },
+        error => {
+            console.error("Default voice chat listener failed:", error);
+            log.textContent = error.code === "permission-denied"
+                ? "Chat access was denied. Please sign in with a member account."
+                : "Chat could not be loaded. Please try again.";
+        }
+    );
+    defaultVoiceChatStop = stop;
+
+    const modal = document.getElementById("serverFeatureDialog");
+    const close = modal?.querySelector(".created-server-feature-close");
+    close?.addEventListener("click", () => {
+        stop();
+        if (defaultVoiceChatStop === stop) defaultVoiceChatStop = null;
+    }, { once: true });
+    modal?.addEventListener("click", event => {
+        if (event.target === modal) {
+            stop();
+            if (defaultVoiceChatStop === stop) defaultVoiceChatStop = null;
+        }
+    }, { once: true });
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const text = field.value.trim();
+        if (!text || !currentUser || isGuestAccount()) return;
+        send.disabled = true;
+        try {
+            await addDoc(messagesRef, {
+                uid: currentUser.uid,
+                name: (currentUser.displayName || currentUser.email?.split("@")[0] || "Member").slice(0, 80),
+                text: text.slice(0, 2000),
+                createdAt: serverTimestamp()
+            });
+            field.value = "";
+            field.focus();
+        } catch (error) {
+            console.error("Default voice chat send failed:", error);
+            alert(error.code === "permission-denied"
+                ? "You need a signed-in member account to send voice chat messages."
+                : "Message could not be sent. Please try again.");
+        } finally {
+            send.disabled = false;
+        }
+    });
+    field.focus();
+}
+
+function openDefaultVoiceInvite() {
+    if (!currentUser || isGuestAccount()) {
+        alert("Sign in with a member account to invite people to VIP-LOUNGE.");
+        return;
+    }
+    defaultVoiceChatStop?.();
+    defaultVoiceChatStop = null;
+
+    const content = serverFeatureDialog("Invite People to VIP-LOUNGE");
+    content.className = "created-server-feature-content dl-default-voice-invite";
+    const description = sfNode("p", "VIP-LOUNGE is the public Diamond Lounge community. Share this link so someone can sign in and open the community.");
+    const link = document.createElement("input");
+    link.type = "text";
+    link.readOnly = true;
+    link.setAttribute("aria-label", "VIP-LOUNGE invite link");
+    const url = new URL(window.location.href);
+    url.search = "";
+    url.hash = "";
+    link.value = url.toString();
+    const copy = sfNode("button", "Copy Link");
+    copy.type = "button";
+    copy.className = "created-server-feature-action";
+    const status = sfNode("p", "");
+    status.setAttribute("role", "status");
+    copy.addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(link.value);
+            status.textContent = "Invite link copied.";
+            copy.textContent = "Copied!";
+        } catch (error) {
+            link.focus();
+            link.select();
+            status.textContent = "Copy is unavailable here. The link is selected so you can copy it.";
+        }
+    });
+    content.append(description, link, copy, status);
+}
+
+document.addEventListener("click", event => {
+    const button = event.target instanceof Element
+        ? event.target.closest("[data-default-voice-action]")
+        : null;
+    if (!button || !button.closest(".voice-channel-list")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (activeCreatedServerId) return;
+    const action = button.dataset.defaultVoiceAction;
+    const channelName = button.dataset.voiceName || "General Voice";
+    if (action === "chat") openDefaultVoiceChat(channelName);
+    if (action === "invite") openDefaultVoiceInvite();
+}, true);
+
 function serverFeatureDialog(title){let o=document.getElementById("serverFeatureDialog");if(!o){o=document.createElement("div");o.id="serverFeatureDialog";o.className="created-server-feature-backdrop";o.innerHTML='<section class="created-server-feature-modal"><button type="button" class="created-server-feature-close">×</button><h2></h2><div class="created-server-feature-content"></div></section>';document.body.append(o);o.querySelector("button").onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove();};}o.querySelector("h2").textContent=title;const c=o.querySelector(".created-server-feature-content");c.replaceChildren();return c;}function sfNode(tag,t){const n=document.createElement(tag);n.textContent=t;return n;}
 async function serverInviteDialog(channel=null){
     if(!currentUser||!activeCreatedServerId)return;
