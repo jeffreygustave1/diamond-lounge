@@ -1404,6 +1404,7 @@ function attachDmMemberMenu(item, member) {
         clearTimeout(dmLongPressTimer);
         dmLongPressTimer = setTimeout(() => {
             suppressDmClick = true;
+            window.setTimeout(() => { suppressDmClick = false; }, 900);
             openDmMemberMenu(member, event.clientX, event.clientY);
         }, 550);
     });
