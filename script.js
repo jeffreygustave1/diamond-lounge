@@ -2875,11 +2875,6 @@ function updateCreatedServerVoiceUI(state = window.diamondVoiceControls?.getStat
         button.setAttribute("aria-pressed", String(Boolean(state.screenOn)));
         button.title = state.screenOn ? "Stop sharing screen" : "Share screen";
     });
-    document.querySelectorAll('[data-voice-action="hand"]').forEach(button => {
-        button.setAttribute("aria-pressed", String(Boolean(state.raisedHand)));
-        button.title = state.raisedHand ? "Lower hand" : "Raise hand";
-    });
-
     document.querySelectorAll(".created-server-voice-join").forEach(button => {
         button.hidden = Boolean(state.connected || state.joining);
         button.disabled = Boolean(state.joining);
@@ -2929,12 +2924,6 @@ function openCreatedServerVoiceSettings() {
 function openCreatedServerVoiceActivities() {
     const content = serverFeatureDialog("Voice Activities");
     content.append(sfNode("p", "Quick actions while you're hanging out in voice."));
-    const hand = sfNode("button", window.diamondVoiceControls?.getState?.().raisedHand ? "Lower hand" : "Raise hand");
-    hand.className = "created-server-feature-action";
-    hand.onclick = () => {
-        window.diamondVoiceControls?.toggleRaiseHand?.();
-        hand.textContent = window.diamondVoiceControls?.getState?.().raisedHand ? "Lower hand" : "Raise hand";
-    };
     const chat = sfNode("button", "Open voice channel chat");
     chat.className = "created-server-feature-action";
     chat.onclick = () => {
@@ -2943,7 +2932,7 @@ function openCreatedServerVoiceActivities() {
             void openCreatedServerVoiceChat(activeCreatedServerVoiceChannel);
         }
     };
-    content.append(hand, chat);
+    content.append(chat);
 }
 
 function closePrimaryVoiceCallView() {
