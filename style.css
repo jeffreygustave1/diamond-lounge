@@ -7929,269 +7929,103 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 @media(max-width:600px){.dl-name-change-card{align-items:stretch;flex-direction:column;padding:14px}.dl-name-change-card .dl-store-buy{width:100%}}
 
 
-/* DIAMOND LOUNGE — voice connection dock spacing and responsive controls. */
+/* DIAMOND LOUNGE — restore the original integrated voice/profile dock shown in the approved reference. */
 .profile-card.voice-expanded {
-    align-items: stretch !important;
-    row-gap: 12px !important;
-}
-.profile-card > #mainVoiceConnectionPanel {
     display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    justify-content: flex-start !important;
-    gap: 10px !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px 9px !important;
+    min-height: 0 !important;
+    padding: 10px !important;
+    border: 1px solid transparent !important;
+    background:
+      linear-gradient(145deg, rgba(92,24,38,.96), rgba(115,49,15,.96)) padding-box,
+      linear-gradient(110deg, #ff4967, #f7a51c, #ffb52b) border-box !important;
+    box-shadow: 0 0 16px rgba(255,112,43,.18), inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+.profile-card.voice-expanded > #mainVoiceConnectionPanel {
+    order: 0 !important;
     flex: 1 0 100% !important;
     width: 100% !important;
     min-width: 0 !important;
-    padding: 12px 2px 2px !important;
-}
-#mainVoiceConnectionPanel .created-server-voice-connection-top {
-    display: flex !important;
-    align-items: center !important;
-    gap: 10px !important;
-    width: 100% !important;
-    min-width: 0 !important;
-}
-#mainVoiceConnectionPanel .created-server-voice-connection-state {
-    flex: 1 1 auto !important;
-    min-width: 0 !important;
-    line-height: 1.35 !important;
-}
-#mainVoiceConnectionPanel .created-server-voice-connection-room {
-    display: block !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    padding: 0 2px 2px 36px !important;
-    overflow: visible !important;
-    white-space: normal !important;
-    overflow-wrap: anywhere !important;
-    text-overflow: clip !important;
-    line-height: 1.4 !important;
-    font-size: 11px !important;
-    letter-spacing: .035em !important;
-}
-#mainVoiceConnectionPanel .created-server-voice-quick-actions {
-    display: grid !important;
-    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-    align-items: center !important;
-    gap: 9px !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    padding: 3px 0 12px !important;
     margin: 0 !important;
+    padding: 2px 0 8px !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    gap: 8px !important;
 }
-#mainVoiceConnectionPanel .created-server-voice-quick-actions button {
-    display: grid !important;
-    place-items: center !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 42px !important;
-    height: 42px !important;
-    padding: 0 !important;
-    border: 1px solid rgba(199,169,107,.18) !important;
-    border-radius: 10px !important;
-    background: rgba(24,26,31,.72) !important;
-    color: #e8edf4 !important;
-    font-size: 18px !important;
-    line-height: 1 !important;
-}
-#mainVoiceConnectionPanel .created-server-voice-quick-actions button:hover {
-    border-color: rgba(199,169,107,.48) !important;
-    background: rgba(199,169,107,.14) !important;
-}
-#mainVoiceConnectionPanel .dl-screen-share-icon {
-    display: block;
-    width: 20px;
-    height: 20px;
-}
-#mainVoiceConnectionPanel .created-server-voice-user-row {
-    gap: 10px !important;
-    padding-top: 10px !important;
-}
-@media (max-width: 900px) {
-    .profile-card.voice-expanded {
-        row-gap: 10px !important;
-    }
-    .profile-card > #mainVoiceConnectionPanel {
-        gap: 9px !important;
-        padding: 11px 1px 2px !important;
-    }
-    #mainVoiceConnectionPanel .created-server-voice-quick-actions {
-        gap: 7px !important;
-    }
-    #mainVoiceConnectionPanel .created-server-voice-quick-actions button {
-        min-height: 40px !important;
-        height: 40px !important;
-    }
-    #mainVoiceConnectionPanel .created-server-voice-connection-room {
-        font-size: 11px !important;
-    }
-}
-
-
-/* DIAMOND LOUNGE — Discord-style voice dock: separate connection card above the member row. */
-.mobile-sidebar {
-    grid-template-rows: minmax(0, 1fr) auto auto !important;
-}
-.mobile-sidebar > #mainVoiceConnectionPanel {
-    grid-column: 1 / -1 !important;
-    grid-row: 2 !important;
-    align-self: end !important;
-    position: relative !important;
-    inset: auto !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    justify-content: flex-start !important;
-    gap: 9px !important;
-    width: auto !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    margin: 8px 10px 0 !important;
-    padding: 12px !important;
-    border: 1px solid rgba(199,169,107,.22) !important;
-    border-radius: 13px !important;
-    background: linear-gradient(145deg,rgba(24,27,34,.98),rgba(14,16,21,.98)) !important;
-    box-shadow: 0 8px 22px rgba(0,0,0,.22) !important;
-    box-sizing: border-box !important;
-}
-.mobile-sidebar > #mainVoiceConnectionPanel[hidden] { display: none !important; }
-.mobile-sidebar > .profile-card {
-    grid-column: 1 / -1 !important;
-    grid-row: 3 !important;
-    align-self: end !important;
-}
+.profile-card.voice-expanded > .profile-avatar { order: 1 !important; }
+.profile-card.voice-expanded > .profile-identity { order: 2 !important; }
 #mainVoiceConnectionPanel .created-server-voice-connection-top {
     display: grid !important;
-    grid-template-columns: 25px minmax(0,1fr) 34px !important;
+    grid-template-columns: 26px minmax(0,1fr) 24px !important;
     align-items: center !important;
-    gap: 9px !important;
-    width: 100% !important;
-    min-width: 0 !important;
-}
-#mainVoiceConnectionPanel .created-server-voice-signal {
-    width: 25px !important;
-    height: 25px !important;
-    border-radius: 8px !important;
+    gap: 8px !important;
 }
 #mainVoiceConnectionPanel .created-server-voice-connection-state {
     min-width: 0 !important;
     font-size: 13px !important;
-    line-height: 1.35 !important;
-}
-#mainVoiceConnectionPanel .created-server-voice-disconnect {
-    display: grid !important;
-    place-items: center !important;
-    width: 34px !important;
-    height: 34px !important;
-    border-radius: 9px !important;
-    background: rgba(255,255,255,.055) !important;
-    font-size: 18px !important;
+    line-height: 1.3 !important;
 }
 #mainVoiceConnectionPanel .created-server-voice-connection-room {
     display: block !important;
-    width: 100% !important;
+    margin: 0 0 2px 34px !important;
+    padding: 0 !important;
     min-width: 0 !important;
-    padding: 0 0 2px 34px !important;
-    overflow: visible !important;
     white-space: normal !important;
-    overflow-wrap: anywhere !important;
+    overflow: visible !important;
     text-overflow: clip !important;
+    overflow-wrap: anywhere !important;
     font-size: 11px !important;
-    line-height: 1.45 !important;
-    letter-spacing: .025em !important;
+    line-height: 1.4 !important;
 }
 #mainVoiceConnectionPanel .created-server-voice-quick-actions {
     display: grid !important;
     grid-template-columns: repeat(5,minmax(0,1fr)) !important;
-    align-items: center !important;
     gap: 9px !important;
     width: 100% !important;
-    min-width: 0 !important;
-    margin: 1px 0 0 !important;
-    padding: 9px 0 0 !important;
-    border-top: 1px solid rgba(255,255,255,.075) !important;
-    border-bottom: 0 !important;
+    margin: 5px 0 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
 }
 #mainVoiceConnectionPanel .created-server-voice-quick-actions button {
     display: grid !important;
     place-items: center !important;
     width: 100% !important;
     min-width: 0 !important;
-    height: 40px !important;
-    min-height: 40px !important;
-    padding: 0 !important;
-    border: 1px solid rgba(199,169,107,.15) !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    border: 1px solid rgba(255,255,255,.08) !important;
     border-radius: 10px !important;
-    background: rgba(255,255,255,.055) !important;
-    color: #e9edf3 !important;
+    background: rgba(22,23,27,.78) !important;
+    color: #f2f4f7 !important;
     font-size: 18px !important;
-    line-height: 1 !important;
-}
-#mainVoiceConnectionPanel .created-server-voice-quick-actions button:hover {
-    border-color: rgba(199,169,107,.4) !important;
-    background: rgba(199,169,107,.12) !important;
-}
-#mainVoiceConnectionPanel .dl-screen-share-icon { width:19px !important;height:19px !important; }
-#mainVoiceConnectionPanel .created-server-voice-user-row {
-    gap: 10px !important;
-    padding-top: 8px !important;
 }
 @media (min-width: 901px) {
-    .mobile-sidebar > #mainVoiceConnectionPanel {
-        margin: 8px 10px 0 !important;
-    }
-    body:has(#serverView:not([hidden])) .mobile-sidebar > #mainVoiceConnectionPanel {
+    body:has(#serverView:not([hidden])) .mobile-sidebar > .profile-card.voice-expanded {
         position: absolute !important;
         left: 0 !important;
-        bottom: 82px !important;
-        grid-area: auto !important;
-        grid-column: auto !important;
-        grid-row: auto !important;
+        bottom: 8px !important;
         width: 321px !important;
         max-width: 321px !important;
         margin: 0 !important;
-        z-index: 999 !important;
-    }
-    body:has(#serverView:not([hidden])) .mobile-sidebar > .profile-card {
-        grid-area: auto !important;
-        grid-column: auto !important;
-        grid-row: auto !important;
+        z-index: 1000 !important;
     }
 }
 @media (max-width: 900px) {
-    .mobile-sidebar {
-        grid-template-rows: minmax(0,1fr) auto auto !important;
-    }
-    .mobile-sidebar > #mainVoiceConnectionPanel {
+    .mobile-sidebar > .profile-card.voice-expanded {
         grid-column: 1 / -1 !important;
         grid-row: 2 !important;
-        margin: 8px 10px 0 !important;
-        padding: 11px !important;
-    }
-    .mobile-sidebar > .profile-card {
-        grid-column: 1 / -1 !important;
-        grid-row: 3 !important;
-        margin-top: 8px !important;
-    }
-    body:has(#serverView:not([hidden])) .mobile-sidebar > #mainVoiceConnectionPanel {
-        position: relative !important;
-        inset: auto !important;
-        grid-area: 2 / 1 / 3 / -1 !important;
         width: auto !important;
         min-width: 0 !important;
         max-width: none !important;
-        margin: 8px 10px 0 !important;
-    }
-    body:has(#serverView:not([hidden])) .mobile-sidebar > .profile-card {
-        grid-area: 3 / 1 / 4 / -1 !important;
-        grid-column: 1 / -1 !important;
-        grid-row: 3 !important;
         margin: 8px 12px max(12px, env(safe-area-inset-bottom)) !important;
+        padding: 9px !important;
     }
     #mainVoiceConnectionPanel .created-server-voice-quick-actions { gap: 7px !important; }
     #mainVoiceConnectionPanel .created-server-voice-quick-actions button {
-        height: 38px !important;
-        min-height: 38px !important;
+        height: 40px !important;
+        min-height: 40px !important;
     }
 }
