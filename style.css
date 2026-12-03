@@ -7825,3 +7825,36 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   text-decoration-color: currentColor;
   outline: none;
 }
+
+
+/* SINGLE SHARED ACCOUNT CARD + VOICE EXPANSION */
+.profile-card.voice-expanded {
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    min-height: 0 !important;
+    row-gap: 10px !important;
+}
+.profile-card #mainVoiceConnectionPanel {
+    display: flex;
+    flex: 1 0 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+.profile-card #mainVoiceConnectionPanel[hidden] {
+    display: none !important;
+}
+.profile-card.voice-expanded #mainVoiceConnectionPanel .created-server-voice-quick-actions {
+    justify-content: space-between;
+}
+#communitySidebar,
+.members {
+    display: none !important;
+}
+#channelsSidebar.has-voice-connection .profile-card,
+.created-server-channel-panel.has-voice-connection > .profile-card {
+    display: flex !important;
+}
+.created-server-channel-panel > .profile-card {
+    display: none !important;
+}
