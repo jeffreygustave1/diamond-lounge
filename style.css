@@ -8782,3 +8782,28 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   .dl-voice-theme-shop-label { display:block; color:var(--text); font-weight:700; margin-bottom:4px; }
   .dl-voice-theme-shop p { margin:0 0 8px; color:var(--muted); font-size:12px; }
 }
+
+
+/* Customization Shop — voice-control theme selector (desktop and mobile). */
+.dl-voice-theme-shop {
+  margin: 12px 0 4px;
+  padding: 12px;
+  border: 1px solid rgba(101,186,255,.2);
+  border-radius: 14px;
+  background: rgba(40,105,165,.06);
+}
+.dl-voice-theme-shop-label {
+  display: block;
+  color: var(--text);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.dl-voice-theme-shop p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.dl-shop-preview-card.dl-voice-theme-crystal-blue {
+  border-color: rgba(101,186,255,.65) !important;
+  box-shadow: 0 0 18px rgba(22,139,255,.18), inset 0 0 18px rgba(48,142,255,.08) !important;
+}
