@@ -4598,6 +4598,13 @@ async function loadProfile() {
     try {
         const snapshot = await getDoc(doc(db, "users", currentUser.uid));
         const data = snapshot.exists() ? snapshot.data() : {};
+        const nameStatus = document.getElementById("dlNameChangeStatus");
+        if (nameStatus) {
+            const nextFree = data.nextFreeNameChangeAt?.toDate?.() || (data.nextFreeNameChangeAt ? new Date(data.nextFreeNameChangeAt) : null);
+            nameStatus.textContent = !nextFree || nextFree <= new Date()
+                ? "Your free username change is available."
+                : "Your next free username change is " + nextFree.toLocaleDateString() + ". You can change sooner with the $0.86 pass.";
+        }
 
         if (typeof data.displayName === "string" && data.displayName) {
             if (profileName) {
@@ -4923,7 +4930,6 @@ profileForm?.addEventListener("submit", async (event) => {
 
         const profileUpdate = {
             uid: currentUser.uid,
-            displayName: nextName,
             avatar: selectedAvatar,
             picture: nextPicture,
             badges: nextBadges,
@@ -4937,6 +4943,22 @@ profileForm?.addEventListener("submit", async (event) => {
         const hasAnyCosmeticAccess = hasCustomizationCollectionAccess() ||
             Object.keys(PREMIUM_CATEGORY_FIELDS).some(group => hasPremiumCategoryAccess(group));
         if (hasAnyCosmeticAccess) profileUpdate.cosmetics = normalizeProfileCosmetics(cosmeticsToSave);
+        if (nextName !== String(currentUser.displayName || "Member").trim()) {
+            const token = await currentUser.getIdToken(true);
+            const response = await fetch(PREMIUM_WORKER_URL + "/profile/change-name", {
+                method: "POST",
+                headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+                body: JSON.stringify({ displayName: nextName })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.error || "Username change could not be completed.");
+            currentUser.displayName = nextName;
+            const nameStatus = document.getElementById("dlNameChangeStatus");
+            if (nameStatus) nameStatus.textContent = result.nextFreeNameChangeAt
+                ? "Name updated. Your next free change is " + new Date(result.nextFreeNameChangeAt).toLocaleDateString() + "."
+                : "Name updated. Your next free change is available in six months.";
+            await currentUser.reload();
+        }
         await setDoc(doc(db, "users", currentUser.uid), profileUpdate, { merge: true });
 
         if (profileName) {
@@ -5249,6 +5271,31 @@ async function startPremiumCheckout(sku, button, note) {
 function startPremiumCategoryCheckout(category, button) {
     return startPremiumCheckout(premiumCategorySku(category), button, document.getElementById("dlStorePaymentNote"));
 }
+document.getElementById("dlBuyNameChangePass")?.addEventListener("click", async event => {
+    const button = event.currentTarget;
+    const note = document.getElementById("dlNameChangeStatus");
+    if (!auth.currentUser || auth.currentUser.isAnonymous) {
+        if (note) note.textContent = "Sign in with a member account to purchase an early-change pass.";
+        return;
+    }
+    button.disabled = true;
+    button.textContent = "Opening secure checkout…";
+    try {
+        const token = await auth.currentUser.getIdToken(true);
+        const response = await fetch(PREMIUM_WORKER_URL + "/checkout/name-change-pass", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.url) throw new Error(data.error || "Name-change checkout is not configured yet.");
+        window.location.assign(data.url);
+    } catch (error) {
+        if (note) note.textContent = error.message || "Unable to open checkout.";
+        button.disabled = false;
+        button.textContent = "Early-change pass · $0.86";
+    }
+});
+
 document.addEventListener("click", event => {
     const button = event.target.closest("[data-premium-checkout], [data-premium-buy]");
     if (!button) return;
