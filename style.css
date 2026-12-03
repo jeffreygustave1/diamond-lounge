@@ -4608,70 +4608,72 @@ button {
   }
 }
 
-/* Second-column scrolling: keep the account card docked while the active
-   channel/member list scrolls independently above it. */
-.channels {
+/* SECOND-COLUMN SCROLLING — DESKTOP + MOBILE
+   Keep the existing columns and widths. Only the channel/member list scrolls. */
+.channels,
+#channelsSidebar {
   display: flex !important;
   flex-direction: column !important;
+  height: 100% !important;
   min-height: 0 !important;
+  box-sizing: border-box !important;
   overflow: hidden !important;
 }
-.channels > #loungeSidebar,
-.channels > #dmSidebar {
+
+/* Default server and DM: scroll the content section, not the account dock. */
+#channelsSidebar > #loungeSidebar,
+#channelsSidebar > #dmSidebar {
   flex: 1 1 0 !important;
   min-height: 0 !important;
   overflow-x: hidden !important;
   overflow-y: auto !important;
-  overscroll-behavior-y: contain;
-  scrollbar-gutter: stable;
-}
-.channels > .profile-card {
-  position: relative !important;
-  z-index: 12 !important;
-  flex: 0 0 auto !important;
-  margin-top: 8px;
+  overscroll-behavior-y: contain !important;
+  scrollbar-gutter: auto !important;
 }
 
-/* Created-server channel panel has its own scroll area; its profile dock
-   sticks to the bottom edge instead of travelling with the channel list. */
-.created-server-channel-panel {
-  min-height: 0 !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
-  overscroll-behavior-y: contain;
+#channelsSidebar > #mainVoiceConnectionPanel {
+  flex: 0 0 auto !important;
 }
-.created-server-channel-panel > .profile-card {
-  position: sticky !important;
-  bottom: 0 !important;
-  z-index: 20 !important;
+
+#channelsSidebar > .profile-card {
+  position: relative !important;
+  z-index: 12 !important;
   flex: 0 0 auto !important;
   margin-top: auto !important;
 }
 
-/* Global sidebar bottom alignment: make every second-column shell fill its
-   available height so the docked profile card reaches the true bottom edge. */
-.channels,
-#channelsSidebar {
-  height: 100% !important;
-  min-height: 0 !important;
-  box-sizing: border-box !important;
-}
+/* Created server: preserve its existing panel width and position.
+   The channel tree alone receives the scroll area. */
 .created-server-workspace {
   min-height: 0 !important;
-  flex: 1 1 0 !important;
-  align-items: stretch !important;
 }
+
 .created-server-channel-panel {
-  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
   min-height: 0 !important;
-  box-sizing: border-box !important;
-  align-self: stretch !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
 }
+
+.created-server-channel-panel > .created-server-channel-tree {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  scrollbar-gutter: auto !important;
+}
+
 .created-server-channel-panel > .profile-card {
+  position: relative !important;
+  z-index: 20 !important;
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
   margin-bottom: 8px !important;
 }
 
-/* The mobile drawer and its second column must inherit the full drawer height. */
+/* Mobile drawer inherits the same fixed-shell / inner-list scrolling behavior. */
 @media (max-width: 900px) {
   .mobile-sidebar,
   .dashboard.mobile-nav-open #channelsSidebar {
@@ -4679,14 +4681,13 @@ button {
     min-height: 0 !important;
     box-sizing: border-box !important;
   }
+
   .dashboard.mobile-nav-open #channelsSidebar {
     align-self: stretch !important;
   }
+
   .dashboard.mobile-nav-open #channelsSidebar > .created-server-channel-panel {
-    height: 100% !important;
     min-height: 0 !important;
-    flex: 1 1 0 !important;
-    box-sizing: border-box !important;
   }
 }
 
@@ -7363,4 +7364,39 @@ button {
 }
 .created-server-channel-heading-unified {
     user-select: none;
+}
+
+
+/* Keep the created-server text-channel invite action inside its channel row,
+   including when the row is selected (not only while hovered/focused). */
+#createdServerTextChannels .created-server-channel-item[data-channel-type="text"] .created-server-channel-button {
+  padding-right: 42px !important;
+}
+
+#createdServerTextChannels .created-server-channel-item[data-channel-type="text"] .created-server-text-row-actions {
+  right: 6px !important;
+  z-index: 4 !important;
+}
+
+#createdServerTextChannels .created-server-channel-item[data-channel-type="text"] .created-server-text-row-actions button[aria-label="Invite to channel"] {
+  flex: 0 0 25px !important;
+  width: 25px !important;
+  min-width: 25px !important;
+}
+
+/* Keep the VIP-LOUNGE invite icon within the same full-width channel row. */
+.text-channels li {
+  position: relative !important;
+  min-width: 0 !important;
+}
+
+.text-channels li > .text-channel {
+  width: 100% !important;
+  min-width: 0 !important;
+  padding-right: 48px !important;
+}
+
+.text-channels li > .dl-default-text-invite-action {
+  right: 6px !important;
+  z-index: 4 !important;
 }
