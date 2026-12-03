@@ -1063,6 +1063,40 @@ function appendRichMessageText(container, value) {
 }
 
 // ==================================================
+// Make member names in conversations open Discord-style member actions.
+function makeClickableMemberName(uid, displayName, systemName = false) {
+    const label = String(displayName || "Member");
+    if (!uid || systemName || uid === currentUser?.uid) {
+        const plain = document.createElement("strong");
+        plain.textContent = label;
+        return plain;
+    }
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "dl-clickable-member-name";
+    button.textContent = label;
+    button.setAttribute("aria-label", "Member options for " + label);
+    button.addEventListener("click", async event => {
+        event.preventDefault();
+        event.stopPropagation();
+        let member = members.find(entry => entry.uid === uid);
+        if (!member) {
+            try {
+                const snapshot = await getDoc(doc(db, "users", uid));
+                const profile = snapshot.exists() ? snapshot.data() : {};
+                member = { uid, displayName: String(profile.displayName || label) };
+                if (snapshot.exists() && !members.some(entry => entry.uid === uid)) members.push(member);
+            } catch (error) {
+                console.error("Could not load clicked member:", error);
+                member = { uid, displayName: label };
+            }
+        }
+        const rect = button.getBoundingClientRect();
+        openDmMemberMenu(member, rect.left, rect.bottom);
+    });
+    return button;
+}
+
 // PUBLIC MESSAGES
 // ==================================================
 
@@ -1108,13 +1142,11 @@ function loadMessages(channelName) {
                 const message = document.createElement("article");
                 message.className = "message";
 
-                const author = document.createElement("strong");
-                // Welcome posts are system announcements, even if an older cached or legacy
-                // document still contains the joining member as its stored username.
-                const authorName = entry.id.startsWith("welcome-") ? "Diamond Lounge" : (data.username || "Member");
-                author.textContent = `${authorName}: `;
-
-                message.append(author);
+                // Welcome posts remain system announcements; member names are clickable.
+                const isSystemWelcome = entry.id.startsWith("welcome-");
+                const authorName = isSystemWelcome ? "Diamond Lounge" : (data.username || "Member");
+                const author = makeClickableMemberName(data.uid, authorName, isSystemWelcome);
+                message.append(author, document.createTextNode(": "));
                 appendRichMessageText(message, data.text || "");
 
                 messagesElement.appendChild(message);
@@ -1644,10 +1676,8 @@ function loadDirectMessages() {
                     message.classList.add("own-message");
                 }
 
-                const author = document.createElement("strong");
-                author.textContent = `${data.username || "Member"}: `;
-
-                message.append(author);
+                const author = makeClickableMemberName(data.uid, data.username || "Member");
+                message.append(author, document.createTextNode(": "));
                 appendRichMessageText(message, data.text || "");
 
                 dmMessages.appendChild(message);
@@ -2556,11 +2586,10 @@ function loadCreatedServerMessages(serverId, channelId) {
                     message.classList.add("own-message");
                 }
 
-                const author = document.createElement("strong");
-                author.textContent = `${data.username || "Member"}: `;
-
+                const author = makeClickableMemberName(data.uid, data.username || "Member");
                 message.append(
                     author,
+                    document.createTextNode(": "),
                     document.createTextNode(data.text || "")
                 );
 
@@ -3522,7 +3551,7 @@ async function serverInviteDialog(channel=null){
     }
 }
 async function serverVoiceChannelSettings(channel){if(!currentUser||!activeCreatedServerId)return;const c=serverFeatureDialog("Voice Channel Settings");const label=sfNode("label","Channel name");const input=document.createElement("input");input.value=channel.name||"";input.maxLength=40;c.append(label,input);const save=sfNode("button","Save");save.className="created-server-feature-action";c.append(save);save.onclick=async()=>{try{await updateDoc(doc(db,"servers",activeCreatedServerId,"channels",channel.id),{name:input.value.trim(),nameLower:normalizeServerName(input.value)});channel.name=input.value.trim();renderCreatedServerChannels();if(activeCreatedServerChannelId===channel.id&&createdServerActiveChannel)createdServerActiveChannel.textContent=channel.name;save.textContent="Saved";}catch(e){alert("Channel update failed. Check Firebase rules.");}};if(currentServerCanManageChannels||activeCreatedServerOwnerUid===currentUser.uid){const del=sfNode("button","Delete channel");del.className="created-server-feature-action";del.style.background="#ed4245";c.append(del);del.onclick=()=>{if(confirm("Delete this voice channel?"))void deleteCreatedServerChannel(channel);};}}
-async function openCreatedServerVoiceChat(channel){if(!currentUser||!activeCreatedServerId)return;const c=serverFeatureDialog(channel.name+" — Chat");c.className="created-server-feature-content created-server-voice-chat-content";const log=document.createElement("div");log.className="created-server-voice-chat-log";c.append(log);const form=document.createElement("form");form.className="created-server-voice-chat-form";const input=document.createElement("input");input.placeholder="Message #"+channel.name;input.maxLength=2000;input.required=true;const send=sfNode("button","Send");send.className="created-server-feature-action";form.append(input,send);c.append(form);const ref=collection(db,"servers",activeCreatedServerId,"channels",channel.id,"messages");const unsub=onSnapshot(query(ref,orderBy("timestamp","asc")),snap=>{log.replaceChildren();snap.forEach(d=>{const data=d.data(),row=document.createElement("div");row.className="created-server-voice-chat-message";const name=sfNode("strong",data.displayName||data.username||"Member");const body=sfNode("span",data.text||"");row.append(name,body);log.append(row);});log.scrollTop=log.scrollHeight;},e=>{console.error(e);log.textContent="Chat could not be loaded. Firebase rules may need updating.";});form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text)return;send.disabled=true;try{await addDoc(ref,{uid:currentUser.uid,displayName:currentUser.displayName||currentUser.email?.split("@")[0]||"Member",text,timestamp:serverTimestamp()});input.value="";}catch(e){console.error(e);alert("Message failed to send. Firebase rules may need updating.");}finally{send.disabled=false;}};const modal=document.getElementById("serverFeatureDialog");modal?.querySelector(".created-server-feature-close")?.addEventListener("click",unsub,{once:true});modal?.addEventListener("DOMNodeRemoved",unsub,{once:true});}
+async function openCreatedServerVoiceChat(channel){if(!currentUser||!activeCreatedServerId)return;const c=serverFeatureDialog(channel.name+" — Chat");c.className="created-server-feature-content created-server-voice-chat-content";const log=document.createElement("div");log.className="created-server-voice-chat-log";c.append(log);const form=document.createElement("form");form.className="created-server-voice-chat-form";const input=document.createElement("input");input.placeholder="Message #"+channel.name;input.maxLength=2000;input.required=true;const send=sfNode("button","Send");send.className="created-server-feature-action";form.append(input,send);c.append(form);const ref=collection(db,"servers",activeCreatedServerId,"channels",channel.id,"messages");const unsub=onSnapshot(query(ref,orderBy("timestamp","asc")),snap=>{log.replaceChildren();snap.forEach(d=>{const data=d.data(),row=document.createElement("div");row.className="created-server-voice-chat-message";const name=makeClickableMemberName(data.uid,data.displayName||data.username||"Member");const body=sfNode("span",data.text||"");row.append(name,body);log.append(row);});log.scrollTop=log.scrollHeight;},e=>{console.error(e);log.textContent="Chat could not be loaded. Firebase rules may need updating.";});form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text)return;send.disabled=true;try{await addDoc(ref,{uid:currentUser.uid,displayName:currentUser.displayName||currentUser.email?.split("@")[0]||"Member",text,timestamp:serverTimestamp()});input.value="";}catch(e){console.error(e);alert("Message failed to send. Firebase rules may need updating.");}finally{send.disabled=false;}};const modal=document.getElementById("serverFeatureDialog");modal?.querySelector(".created-server-feature-close")?.addEventListener("click",unsub,{once:true});modal?.addEventListener("DOMNodeRemoved",unsub,{once:true});}
 function cropServerImage(file) {
     return new Promise((resolve, reject) => {
         const image = new Image();
