@@ -451,7 +451,34 @@ body.dm-mode #dmConversationView #dmStatus { flex: 0 0 auto !important; }
 /* Final DM column correction: directory stays in column two; conversation is
    a direct child of the main (third) column, with header at its top. */
 body.dm-mode .dashboard { display:flex !important; flex-direction:row !important; }
-body.dm-mode .mobile-sidebar { display:flex !important; flex:0 0 auto !important; width:auto !important; }
+body.dm-mode .mobile-sidebar {
+    display: grid !important;
+    grid-template-columns: 76px 275px !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+    align-items: stretch !important;
+    flex: 0 0 351px !important;
+    width: 351px !important;
+    min-width: 351px !important;
+    height: 100% !important;
+    overflow: hidden !important;
+}
+body.dm-mode .mobile-sidebar > .servers {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+}
+body.dm-mode .mobile-sidebar > #channelsSidebar {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    min-height: 0 !important;
+}
+body.dm-mode .mobile-sidebar > .profile-card {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 10px 12px 12px !important;
+}
 body.dm-mode #channelsSidebar { height:100% !important; box-sizing:border-box !important; }
 body.dm-mode #dmSidebar:not([hidden]) { order:0 !important; }
 body.dm-mode #channelsSidebar > .profile-card { order:99 !important; margin-top:auto !important; }
