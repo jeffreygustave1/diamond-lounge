@@ -8402,3 +8402,9 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     transform: translateY(8px) !important;
   }
 }
+
+/* MEDIA CARDS — hide the minimize icon after a card is expanded (desktop + mobile). */
+.dl-media-minimize {
+  display: none !important;
+  visibility: hidden !important;
+}
