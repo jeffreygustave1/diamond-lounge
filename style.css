@@ -7354,3 +7354,13 @@ button {
         min-width: 21px !important;
     }
 }
+
+
+/* CHANNELS heading: creation actions are available from its owner-only context menu. */
+.created-server-channel-heading-unified .created-server-channel-add-actions,
+.created-server-channel-panel #addServerChannelButton {
+    display: none !important;
+}
+.created-server-channel-heading-unified {
+    user-select: none;
+}
