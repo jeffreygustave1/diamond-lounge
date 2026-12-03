@@ -8378,10 +8378,10 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 }
 
 
-/* MOBILE ONLY — hide the Deafen and Voice Chat header actions. Desktop is untouched. */
+/* MOBILE ONLY — remove the voice navigation dropdown and the two header actions. Desktop is untouched. */
 @media (max-width: 900px) {
-  body > .dl-mobile-voice-header[data-dl-mobile-header-portal="true"]
-  .dl-mobile-voice-top-action {
+  #loungeVoiceCallView .dl-mobile-voice-header .dl-mobile-voice-nav,
+  #loungeVoiceCallView .dl-mobile-voice-header .dl-mobile-voice-top-action {
     display: none !important;
   }
 }
