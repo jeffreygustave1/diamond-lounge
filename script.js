@@ -1935,19 +1935,6 @@ function renderCreatedServerChannels() {
             li.append(actions);
         }
 
-        if (canManageChannels) {
-            const remove = document.createElement("button");
-            remove.type = "button";
-            remove.className = "created-server-channel-delete";
-            remove.textContent = "×";
-            remove.title = "Delete channel";
-            remove.setAttribute("aria-label", `Delete ${channel.name}`);
-            remove.onclick = event => {
-                event.stopPropagation();
-                void deleteCreatedServerChannel(channel);
-            };
-            li.append(remove);
-        }
         return li;
     }
 
