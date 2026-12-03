@@ -207,3 +207,12 @@ body.dm-mode #supportBotView .sub-header{display:block!important;visibility:visi
     margin-left: 3px !important;
   }
 }
+
+
+/* DESKTOP ONLY: Diamond Watchdog position aligned with the desktop layout breakpoint. Mobile rules remain unchanged. */
+@media (min-width: 901px) {
+  body.dm-mode #supportBotView button[aria-label="Open Diamond Watchdog diagnostics"] {
+    top: 100px !important;
+    bottom: auto !important;
+  }
+}
