@@ -25,10 +25,6 @@ service cloud.firestore {
     function mayUseCustomizationCollection() {
       return isDiamondLoungeOwner() || hasCustomizationCollectionEntitlement();
     }
-    function mayUseServerThemes() {
-      return isDiamondLoungeOwner() || hasCustomizationCollectionEntitlement()
-        || hasPremiumCategoryEntitlement('serverThemes');
-    }
     function mayUseCosmeticCategory(category) {
       return isDiamondLoungeOwner() || hasCustomizationCollectionEntitlement()
         || (category == 'aura' && hasPremiumCategoryEntitlement('profileAuras'))
@@ -194,8 +190,8 @@ service cloud.firestore {
 
       allow update: if request.auth != null && (
         (resource.data.ownerUid == request.auth.uid
-          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['appearanceTheme'])
-            || mayUseServerThemes()))
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['appearanceTheme']))
         || (
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids'])
           && request.resource.data.memberUids is list
