@@ -95,9 +95,7 @@ service cloud.firestore {
 
       allow create: if isMemberAccount()
         && request.auth.uid == userId
-        && request.resource.data.keys().hasAll([
-          'uid', 'displayName', 'createdAt', 'lastSeenAt', 'lastWelcomeAt'
-        ])
+        && request.resource.data.keys().hasAll(['uid', 'displayName', 'createdAt'])
         && request.resource.data.keys().hasOnly([
           'uid', 'displayName', 'createdAt', 'lastSeenAt', 'lastWelcomeAt'
         ])
@@ -106,8 +104,8 @@ service cloud.firestore {
         && request.resource.data.displayName.size() > 0
         && request.resource.data.displayName.size() <= 30
         && request.resource.data.createdAt == request.time
-        && request.resource.data.lastSeenAt == request.time
-        && request.resource.data.lastWelcomeAt == request.time;
+        && (!('lastSeenAt' in request.resource.data) || request.resource.data.lastSeenAt == request.time)
+        && (!('lastWelcomeAt' in request.resource.data) || request.resource.data.lastWelcomeAt == request.time);
 
       allow update: if request.auth != null
         && request.auth.uid == userId
