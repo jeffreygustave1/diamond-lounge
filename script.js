@@ -2994,7 +2994,27 @@ function addMobileVoiceChrome(call, channelName) {
     call.prepend(header);
     call.append(controls);
     const menu = header.querySelector(".dl-mobile-voice-menu");
-    const toggleMenu = event => { event.stopPropagation(); menu.hidden = !menu.hidden; };
+    // Portal the mobile menu to body so transformed/overflow-hidden voice containers
+    // cannot trap it. This code runs only on mobile (guarded above).
+    menu.classList.add("dl-mobile-voice-menu-overlay");
+    document.body.appendChild(menu);
+    const toggleMenu = event => {
+        event.stopPropagation();
+        const opening = menu.hidden;
+        menu.hidden = !opening;
+        if (!opening) return;
+        const trigger = event.currentTarget;
+        const rect = trigger.getBoundingClientRect();
+        const width = Math.min(276, window.innerWidth - 32);
+        const left = Math.max(16, Math.min(window.innerWidth - width - 16, rect.right - width));
+        const top = Math.max(12, Math.min(window.innerHeight - 260, rect.bottom + 10));
+        menu.style.setProperty("position", "fixed", "important");
+        menu.style.setProperty("left", left + "px", "important");
+        menu.style.setProperty("top", top + "px", "important");
+        menu.style.setProperty("right", "auto", "important");
+        menu.style.setProperty("bottom", "auto", "important");
+        menu.style.setProperty("z-index", "2147483000", "important");
+    };
     header.querySelector(".dl-mobile-voice-nav").addEventListener("click", toggleMenu);
     header.querySelector(".dl-mobile-voice-room").addEventListener("click", toggleMenu);
     menu.querySelector(".dl-mobile-voice-menu-close")?.addEventListener("click", event => {
