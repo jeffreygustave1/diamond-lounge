@@ -227,7 +227,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     const embed = new URL("https://www.youtube.com/embed/" + encodeURIComponent(id));
     embed.searchParams.set("autoplay", autoplay ? "1" : "0");
     embed.searchParams.set("mute", "1");
-    embed.searchParams.set("controls", "1");
+    embed.searchParams.set("controls", "0");
     embed.searchParams.set("rel", "0");
     embed.searchParams.set("playsinline", "1");
     embed.searchParams.set("enablejsapi", "1");
@@ -308,7 +308,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     const embed = new URL("https://www.youtube.com/embed/" + encodeURIComponent(data.videoId));
     embed.searchParams.set("autoplay", data.action === "play" ? "1" : "0");
     embed.searchParams.set("mute", "1");
-    embed.searchParams.set("controls", "1");
+    embed.searchParams.set("controls", "0");
     embed.searchParams.set("rel", "0");
     embed.searchParams.set("playsinline", "1");
     embed.searchParams.set("enablejsapi", "1");
@@ -541,7 +541,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     if(!voice.connected||!voice.roomId||!user) { setStatus("Join a voice channel first."); return; }
     ownVideoId=id; ownUrl="https://www.youtube.com/watch?v="+id; ownShared=shared;
     ownPlaybackPosition=0; ownPlaybackStartedAt=Date.now(); ownPlaybackAction="play";
-    if(!ownTile) { ownTile=makeTile("Your Watch",!shared); ownTile.tile.dataset.dlWatchUid=user.uid; ownTile.screen.append(player); }
+    if(!ownTile) mountOwnTile();
     ownTile.title.textContent="Your Watch";
     ownTile.tile.querySelector("small").textContent=shared?"Shared with voice channel":"Only visible to you";
     mountOwnTile();
