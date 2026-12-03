@@ -11,5 +11,4 @@ PRICE_AVATAR_FRAMES = "price_1UhMfMBVuweTys7wq2HGFZqt"
 PRICE_NAMEPLATE_STYLES = "price_1UhMfNBVuweTys7weF3UljEo"
 PRICE_PROFILE_BADGES = "price_1UhMfOBVuweTys7wWVayyaCG"
 PRICE_PROFILE_BACKDROPS = "price_1UhMfQBVuweTys7wL9JEQbl1"
-PRICE_SERVER_THEMES = "price_1UhMfRBVuweTys7w158PwThy"
 # Keep the existing Silver GIF pack price configured separately as PRICE_SILVER_GIF_PACK.
