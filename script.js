@@ -4952,7 +4952,6 @@ profileForm?.addEventListener("submit", async (event) => {
             });
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result.error || "Username change could not be completed.");
-            currentUser.displayName = nextName;
             const nameStatus = document.getElementById("dlNameChangeStatus");
             if (nameStatus) nameStatus.textContent = result.nextFreeNameChangeAt
                 ? "Name updated. Your next free change is " + new Date(result.nextFreeNameChangeAt).toLocaleDateString() + "."
