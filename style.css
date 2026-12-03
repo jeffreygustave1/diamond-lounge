@@ -7182,7 +7182,7 @@ button {
 
 
 /* Default VIP-LOUNGE voice actions — mobile touch support. */
-@media (max-width: 600px) {
+@media (max-width: 900px) {
   .voice-channel-list .voice-row-head { position: relative; }
   .voice-channel-list .voice-row-head > .voice-channel { padding-right: 76px !important; }
   .voice-channel-list .dl-default-voice-actions {
@@ -7254,7 +7254,7 @@ button {
 .dl-default-text-invite-action svg{
   width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round
 }
-@media(max-width:600px){
+@media(max-width:900px){
   .created-server-text-row-actions{opacity:1;visibility:visible;right:3px}
   #createdServerTextChannels .created-server-channel-item[data-channel-type="text"] .created-server-channel-button{padding-right:42px!important}
   .dl-default-text-invite-action{opacity:1;visibility:visible;right:5px;width:29px;height:29px;background:rgba(199,169,107,.10);color:#d7bd88}
@@ -7898,4 +7898,25 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     margin: 10px 12px max(12px, env(safe-area-inset-bottom)) !important;
     box-sizing: border-box !important;
   }
+}
+
+
+/* DIAMOND LOUNGE — action buttons must remain independently tappable at the same 900px breakpoint as mobile navigation. */
+@media (max-width: 900px) {
+  .voice-channel-list .dl-default-voice-actions,
+  .dl-default-text-invite-action,
+  .created-server-text-row-actions,
+  .created-server-voice-row-actions {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  .voice-channel-list .dl-default-voice-actions { z-index: 20 !important; }
+  .dl-default-text-invite-action { z-index: 20 !important; }
+  #createdServerTextChannels .created-server-text-row-actions,
+  #createdServerTextChannels .created-server-voice-row-actions { z-index: 20 !important; }
+  .created-server-text-row-actions button,
+  .created-server-voice-row-actions button,
+  .dl-default-voice-action,
+  .dl-default-text-invite-action { touch-action: manipulation; }
 }
