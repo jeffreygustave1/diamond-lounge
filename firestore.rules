@@ -58,7 +58,7 @@ service cloud.firestore {
         && c.aura in ['none', 'moonlight', 'starlight', 'aurora', 'nebula', 'ember', 'frost', 'rose']
         && c.frame in ['none', 'silver', 'gold', 'diamond', 'aurora', 'obsidian', 'rose', 'celestial', 'sapphire']
         && c.nameplate in ['classic', 'champagne', 'silverline', 'aurora', 'sapphire', 'rosegold', 'obsidian', 'emerald', 'violet']
-        && c.backdrop in ['midnight', 'aurora', 'sapphire', 'rose', 'emerald', 'sunset', 'violet', 'champagne']
+        && c.backdrop in ['midnight', 'aurora', 'sapphire', 'rose', 'emerald', 'sunset', 'violet', 'champagne', 'spectrum']
         && c.badges is list
         && c.badges.size() <= 3
         && c.badges.hasOnly(['comet', 'starlight', 'music', 'gamer', 'creator', 'artist', 'explorer', 'builder', 'bookworm', 'bloom', 'frost', 'flame', 'crown', 'moon', 'crystal']);
