@@ -329,7 +329,7 @@ button {
 
 .text-channel:hover,
 .voice-channel:hover {
-    background: #242326;
+    background: rgba(199, 169, 107, 0.10);
     color: #f5fbff;
 }
 
@@ -423,7 +423,7 @@ button {
 }
 
 .voice-toggle-btn.secondary {
-    border: 1px solid #444148;
+    border: 1px solid rgba(226,205,157,.22);
     background: rgba(24, 23, 21, 0.55);
     color: #e5e0d5;
 }
@@ -581,9 +581,9 @@ button {
     gap: 4px;
     min-width: 0;
     padding: 9px 3px;
-    border: 1px solid #3c3a40;
+    border: 1px solid rgba(226,205,157,.18);
     border-radius: 9px;
-    background: #232327;
+    background: rgba(24, 23, 21, 0.58);
     color: #ddd8cd;
     cursor: pointer;
     pointer-events: auto;
@@ -591,7 +591,7 @@ button {
 }
 
 .voice-control:hover:not(:disabled) {
-    background: #2e2d33;
+    background: rgba(199, 169, 107, 0.12);
     border-color: rgba(199,169,107,.45);
     color: var(--gold-bright);
 }
@@ -1571,9 +1571,9 @@ button {
     width: 100%;
     margin: 0 0 14px;
     padding: 9px;
-    border: 1px solid #3a383d;
+    border: 1px solid rgba(226,205,157,.18);
     border-radius: 9px;
-    background: #22232a;
+    background: rgba(24, 23, 21, 0.58);
     color: #d8d4cb;
     font-size: 11px;
     cursor: pointer;
@@ -1592,9 +1592,9 @@ button {
 
 .profile-choice {
     padding: 9px 6px;
-    border: 1px solid #3a383d;
+    border: 1px solid rgba(226,205,157,.18);
     border-radius: 9px;
-    background: #22232a;
+    background: rgba(24, 23, 21, 0.58);
     color: #d8d4cb;
     font-size: 11px;
     font-weight: 600;
@@ -2698,10 +2698,10 @@ button {
 }
 .created-server-voice-quick-actions button:hover,
 .created-server-voice-user-actions button:hover {
-    background: #454851;
+    background: rgba(199, 169, 107, 0.16);
 }
 .created-server-voice-quick-actions button[aria-pressed="true"] {
-    background: rgba(88,101,242,.28);
+    background: rgba(199,169,107,.20);
     color: #c8ceff;
 }
 .created-server-voice-user-row {
@@ -3092,10 +3092,10 @@ button {
     font-size: 13px;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 8px 20px rgba(88,101,242,.2);
+    box-shadow: 0 8px 20px rgba(199,169,107,.16);
 }
 .created-server-voice-join:hover {
-    background: #4752c4;
+    background: #8b7040;
 }
 .created-server-voice-join[hidden] {
     display: none !important;
@@ -3274,9 +3274,9 @@ button {
     flex: 0 0 20px;
     margin-left: -4px;
     overflow: hidden;
-    border: 2px solid #2b2d31;
+    border: 2px solid rgba(226,205,157,.22);
     border-radius: 50%;
-    background: #3b3d44;
+    background: rgba(24, 23, 21, 0.72);
     color: #f2f3f5;
     font-size: 9px;
     font-weight: 700;
@@ -3297,7 +3297,7 @@ button {
     height: 20px;
     margin-left: 2px;
     border-radius: 10px;
-    background: #3b3d44;
+    background: rgba(24, 23, 21, 0.72);
     color: #dbdee1;
     font-size: 9px;
     font-weight: 700;
@@ -3322,9 +3322,9 @@ button {
     flex: 0 0 18px;
     margin-left: -4px;
     overflow: hidden;
-    border: 2px solid #2b2d31;
+    border: 2px solid rgba(226,205,157,.22);
     border-radius: 50%;
-    background: #3b3d44;
+    background: rgba(24, 23, 21, 0.72);
     color: #f2f3f5;
     text-align: center;
     font-size: 8px;
@@ -4111,7 +4111,7 @@ button {
   cursor: pointer !important;
 }
 .dl-context-menu .dl-context-item:hover {
-  background: #34363c !important;
+  background: rgba(199, 169, 107, 0.14) !important;
 }
 .dl-context-menu .dl-context-item.danger {
   color: #ed4245 !important;
@@ -4505,7 +4505,7 @@ button {
    max-height:none!important; width:100%!important; box-sizing:border-box!important;
    display:flex!important; flex-direction:column!important; justify-content:center!important;
    align-items:center!important; gap:6px!important; padding:8px 5px!important;
-   overflow:hidden!important; border-radius:10px!important; background:#24262b!important;
+   overflow:hidden!important; border-radius:10px!important; background:rgba(24, 23, 21, 0.52)!important;
  }
  #createdServerMessages.is-voice-call-view .created-server-voice-stage-mobile .created-server-voice-avatar {
    width:clamp(40px,12vw,64px)!important;height:clamp(40px,12vw,64px)!important;
@@ -7054,7 +7054,7 @@ button {
 /* VIP-LOUNGE text-channel invite button stays inside each channel card. */
 .text-channels li{position:relative}
 .text-channels li:hover > .text-channel,
-.text-channels li:focus-within > .text-channel{background:#242326;color:#f5fbff}
+.text-channels li:focus-within > .text-channel{background:rgba(199, 169, 107, 0.10);color:#f5fbff}
 .text-channels li > .text-channel{padding-right:48px!important}
 .dl-default-text-invite-action{
   position:absolute;right:7px;top:50%;transform:translateY(-50%);z-index:3;
