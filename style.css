@@ -761,6 +761,26 @@ button {
 .profile-card > #mainVoiceConnectionPanel[hidden] {
     display: none !important;
 }
+
+/* The single voice connection dock expands inside the shared account card. */
+.profile-card > #mainVoiceConnectionPanel {
+    position: relative !important;
+    inset: auto !important;
+    bottom: auto !important;
+    z-index: 1 !important;
+    display: flex;
+    flex: 1 0 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 10px 0 0 !important;
+    border-top: 1px solid rgba(255,255,255,.08) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.profile-card > #mainVoiceConnectionPanel[hidden] {
+    display: none !important;
+}
 .profile-card.voice-expanded #mainVoiceConnectionPanel .created-server-voice-quick-actions {
     justify-content: space-between;
 }
@@ -4809,10 +4829,6 @@ button {
   scrollbar-gutter: auto !important;
 }
 
-#channelsSidebar > #mainVoiceConnectionPanel {
-  flex: 0 0 auto !important;
-}
-
 /* Created server: preserve its existing panel width and position.
    The channel tree alone receives the scroll area. */
 .created-server-workspace {
@@ -4834,14 +4850,6 @@ button {
   overflow-y: auto !important;
   overscroll-behavior-y: contain !important;
   scrollbar-gutter: auto !important;
-}
-
-.created-server-channel-panel > .profile-card {
-  position: relative !important;
-  z-index: 20 !important;
-  flex: 0 0 auto !important;
-  margin-top: auto !important;
-  margin-bottom: 8px !important;
 }
 
 /* Mobile drawer inherits the same fixed-shell / inner-list scrolling behavior. */
