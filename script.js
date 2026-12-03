@@ -396,6 +396,7 @@ function applyProfileCosmeticsToPreview() {
         ).forEach(name => element.classList.remove(name));
     });
     if (shopCard && c.backdrop !== "midnight") shopCard.classList.add("dl-backdrop-" + c.backdrop);
+    if (shopCard && c.voiceTheme !== "classic") shopCard.classList.add("dl-voice-theme-" + c.voiceTheme);
     if (shopAvatar) {
         if (c.aura !== "none") shopAvatar.classList.add("dl-aura-" + c.aura);
         if (c.frame !== "none") shopAvatar.classList.add("dl-frame-" + c.frame);
