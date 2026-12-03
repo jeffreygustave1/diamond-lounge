@@ -392,7 +392,7 @@ function applyProfileCosmeticsToPreview() {
     [shopCard, shopAvatar, shopName].filter(Boolean).forEach(element => {
         [...element.classList].filter(name =>
             name.startsWith("dl-aura-") || name.startsWith("dl-frame-") ||
-            name.startsWith("dl-nameplate-") || name.startsWith("dl-backdrop-")
+            name.startsWith("dl-nameplate-") || name.startsWith("dl-backdrop-") || name.startsWith("dl-voice-theme-")
         ).forEach(name => element.classList.remove(name));
     });
     if (shopCard && c.backdrop !== "midnight") shopCard.classList.add("dl-backdrop-" + c.backdrop);
