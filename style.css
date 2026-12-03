@@ -8034,7 +8034,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 /* MOBILE ONLY — Discord-style immersive voice-call screen and overlay navigation. */
 @media (max-width: 900px) {
   .dl-mobile-voice-call {
-    position: fixed !important; inset: 0 !important; z-index: 1200 !important;
+    position: fixed !important; inset: 0 !important; z-index: 999 !important;
     display: flex !important; flex-direction: column !important; justify-content: center !important;
     width: 100vw !important; height: 100dvh !important; min-height: 100dvh !important; max-height: 100dvh !important;
     padding: calc(env(safe-area-inset-top) + 82px) 16px calc(env(safe-area-inset-bottom) + 126px) !important;
@@ -8043,7 +8043,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   }
   #loungeView.is-voice-call > #loungeVoiceCallView,
   #createdServerMessages.is-voice-call-view {
-    position: fixed !important; inset: 0 !important; z-index: 1199 !important;
+    position: fixed !important; inset: 0 !important; z-index: 999 !important;
     overflow: visible !important; background: #111 !important;
   }
   .dl-mobile-voice-call .created-server-voice-stage,
@@ -8061,7 +8061,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   }
   .dl-mobile-voice-header {
     position: fixed !important; top: calc(env(safe-area-inset-top) + 12px) !important;
-    left: 16px !important; right: 16px !important; z-index: 1210 !important;
+    left: 16px !important; right: 16px !important; z-index: 1000 !important;
     display: grid !important; grid-template-columns: 52px minmax(0,1fr) 52px 52px 52px !important;
     align-items: center !important; gap: 8px !important; min-height: 58px !important; pointer-events: none !important;
   }
@@ -8078,7 +8078,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   }
   .dl-mobile-voice-room span { min-width: 0 !important; overflow: hidden !important; white-space: nowrap !important; text-overflow: ellipsis !important; }
   .dl-mobile-voice-menu {
-    position: absolute !important; top: 68px !important; left: 0 !important; z-index: 1220 !important;
+    position: absolute !important; top: 68px !important; left: 0 !important; z-index: 1001 !important;
     display: grid !important; gap: 4px !important; width: min(270px,calc(100vw - 32px)) !important;
     padding: 8px !important; border: 1px solid rgba(255,255,255,.1) !important; border-radius: 16px !important;
     background: rgba(24,25,30,.96) !important; box-shadow: 0 16px 48px rgba(0,0,0,.5) !important;
