@@ -8732,25 +8732,22 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     padding-top: 9px !important;
   }
   #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-controls button {
-    height: 91px !important;
-    min-height: 91px !important;
-    gap: 5px !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    gap: 4px !important;
     justify-content: flex-start !important;
-    font-size: 12px !important;
+    font-size: 10px !important;
   }
   #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-orb {
-    width: 68px !important;
-    height: 68px !important;
-    min-width: 68px !important;
-    min-height: 68px !important;
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
     box-sizing: border-box !important;
   }
   #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-orb svg {
-    width: 30px !important;
-    height: 30px !important;
+    width: 21px !important;
+    height: 21px !important;
   }
   #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-controls button.is-danger .dl-mobile-voice-orb {
-    width: 68px !important;
-    height: 68px !important;
-  }
-}
+    undefined
