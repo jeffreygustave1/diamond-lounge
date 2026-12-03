@@ -8203,3 +8203,36 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     padding: 6px 10px !important;
   }
 }
+
+
+/* MOBILE VOICE PARTICIPANTS — every member tile matches the full-width square tile above. */
+@media (max-width: 900px) {
+  .dl-mobile-voice-call .created-server-voice-stage,
+  .dl-mobile-voice-call .created-server-voice-stage-mobile,
+  #loungeVoiceStage.created-server-voice-stage,
+  #createdServerVoiceStage.created-server-voice-stage,
+  #createdServerVoiceStage.created-server-voice-stage-mobile {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-rows: auto !important;
+    align-items: stretch !important;
+    justify-items: stretch !important;
+  }
+
+  .dl-mobile-voice-call .created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile),
+  .dl-mobile-voice-call .created-server-voice-stage-mobile > .created-server-voice-tile:not(.dl-watch-voice-tile),
+  #loungeVoiceStage.created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile),
+  #createdServerVoiceStage.created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile),
+  #createdServerVoiceStage.created-server-voice-stage-mobile > .created-server-voice-tile:not(.dl-watch-voice-tile) {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 1 / 1 !important;
+    justify-self: stretch !important;
+    align-self: stretch !important;
+    box-sizing: border-box !important;
+  }
+}
