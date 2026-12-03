@@ -6963,3 +6963,33 @@ button {
     color: #e1c98f !important;
   }
 }
+
+
+/* Default VIP-LOUNGE voice actions — desktop hover reveal only. */
+@media (min-width: 601px) {
+  .voice-channel-list .voice-row-head { position: relative; }
+  .voice-channel-list .voice-row-head > .voice-channel { padding-right: 72px !important; }
+  .voice-channel-list .dl-default-voice-actions {
+    position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
+    display: flex; align-items: center; gap: 3px; z-index: 5;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .12s ease, visibility .12s ease;
+  }
+  .voice-channel-list .voice-row:hover .dl-default-voice-actions,
+  .voice-channel-list .voice-row:focus-within .dl-default-voice-actions {
+    opacity: 1; visibility: visible; pointer-events: auto;
+  }
+  .voice-channel-list .dl-default-voice-action {
+    width: 25px; height: 25px; display: grid; place-items: center;
+    padding: 4px; border: 0; border-radius: 5px;
+    background: transparent; color: #c7a96b; cursor: pointer;
+  }
+  .voice-channel-list .dl-default-voice-action:hover,
+  .voice-channel-list .dl-default-voice-action:focus-visible {
+    background: rgba(199,169,107,.16); color: #f0d8a3; outline: none;
+  }
+  .voice-channel-list .dl-default-voice-action svg {
+    width: 17px; height: 17px; fill: none; stroke: currentColor;
+    stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+  }
+}
