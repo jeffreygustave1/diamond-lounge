@@ -9,7 +9,6 @@ A single purchase unlocks:
 - Nameplate styles
 - Collectible profile badges (up to three equipped)
 - Profile backdrops
-- Premium themes for servers the purchaser owns
 
 ### Silver GIF Pack — separate purchase
 Animated profile GIF uploads remain a separate Silver entitlement, with a 400 KB upload limit.
@@ -24,7 +23,8 @@ The client checks UID, verified email and Google provider. Firestore rules indep
 ## Profile storage and security
 - User cosmetic choices are saved under `users/{uid}.cosmetics`.
 - Firestore rules restrict values to the published catalog and require the collection entitlement before cosmetics can be changed.
-- Server appearance is stored as `servers/{serverId}.appearanceTheme`; server owners also need the collection entitlement to change it.
+- The platform chat theme is fixed and cannot be customized by any account, server owner, member, or purchase.
+- Future server identity options (such as server icons or banners) must be stored per server and may be changed only by that server's verified `ownerUid`; they must never alter chat colors, backgrounds, message styling, or layout.
 - Premium entitlement documents are readable only by their owner and cannot be written by clients.
 - Stripe webhook fulfillment writes entitlements using the Cloudflare Worker service account.
 - Silver GIF profile images remain separately entitlement-controlled.
