@@ -2993,8 +2993,10 @@ function addMobileVoiceChrome(call, channelName) {
     const controls = document.createElement("div");
     controls.className = "dl-mobile-voice-controls";
     controls.innerHTML = '<button type="button" data-voice-action="mute" aria-label="Mute or unmute microphone" title="Microphone"><span class="dl-mobile-voice-orb"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></span><span>Mute</span></button><button type="button" data-voice-action="deafen" aria-label="Toggle audio output" title="Deafen"><span class="dl-mobile-voice-orb"><svg viewBox="0 0 24 24"><path d="M3 13v-2a9 9 0 0 1 18 0v2M3 13h3v7H5a2 2 0 0 1-2-2zm18 0h-3v7h1a2 2 0 0 0 2-2z"/></svg></span><span>Deafen</span></button><button type="button" class="is-danger" data-voice-action="leave" aria-label="Disconnect from voice" title="Leave"><span class="dl-mobile-voice-orb"><svg viewBox="0 0 24 24"><path d="M4 15c4-4 12-4 16 0l-2 4-4-2v-3h-4v3l-4 2z"/></svg></span><span>Leave</span></button>';
-    call.prepend(header);
-    call.append(controls);
+    const panel = document.createElement("section");
+    panel.className = "dl-mobile-voice-panel";
+    panel.append(header, controls);
+    call.append(panel);
     const menu = header.querySelector(".dl-mobile-voice-menu");
     // Portal the mobile menu to body so transformed/overflow-hidden voice containers
     // cannot trap it. This code runs only on mobile (guarded above).
