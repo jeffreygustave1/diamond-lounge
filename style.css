@@ -6768,3 +6768,93 @@ button {
     overflow: hidden !important;
   }
 }
+
+/* DESKTOP ONLY — rebuild the voice stage as a normal participant/activity grid.
+   Mobile voice styling is intentionally untouched. The legacy full-stage media
+   surface is retired because voice.js mounts screen tiles directly in the stage. */
+@media (min-width: 901px) {
+  #loungeView.is-voice-call > #loungeVoiceCallView,
+  #loungeView.is-voice-call > #loungeVoiceCallView > .created-server-voice-call {
+    background: transparent !important;
+  }
+
+  #loungeView.is-voice-call > #loungeVoiceCallView > .created-server-voice-call {
+    display: grid !important;
+    position: relative !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #loungeView.is-voice-call > #loungeVoiceCallView > .created-server-voice-call > .created-server-voice-remote-media,
+  #loungeView.is-voice-call > #loungeVoiceCallView > .created-server-voice-call > .created-server-voice-stage > .created-server-voice-remote-media {
+    display: none !important;
+  }
+
+  #loungeView.is-voice-call > #loungeVoiceCallView > .created-server-voice-call > .created-server-voice-stage {
+    position: relative !important;
+    inset: auto !important;
+    z-index: 2 !important;
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)) !important;
+    grid-auto-rows: max-content !important;
+    align-content: start !important;
+    justify-items: stretch !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 12px !important;
+    gap: 12px !important;
+    overflow: auto !important;
+    background: transparent !important;
+    pointer-events: auto !important;
+  }
+
+  #loungeView.is-voice-call > #loungeVoiceCallView .created-server-voice-stage > * {
+    position: relative !important;
+    inset: auto !important;
+    pointer-events: auto !important;
+  }
+
+  #loungeView.is-voice-call > #loungeVoiceCallView .created-server-voice-call.is-screen-sharing .created-server-voice-tile,
+  #loungeView.is-voice-call > #loungeVoiceCallView .created-server-voice-call.is-screen-sharing .created-server-voice-tile * {
+    pointer-events: auto !important;
+  }
+
+  #loungeView.is-voice-call > #loungeVoiceCallView .created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile) {
+    display: grid !important;
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 180px !important;
+    max-height: none !important;
+    flex: none !important;
+    aspect-ratio: 1 / 1 !important;
+    overflow: hidden !important;
+  }
+
+  #loungeView.is-voice-call > #loungeVoiceCallView .created-server-voice-stage > .created-server-screen-share-tile:not([hidden]) {
+    display: flex !important;
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    flex: none !important;
+    aspect-ratio: 1 / 1 !important;
+    overflow: hidden !important;
+    background: #08090b !important;
+  }
+
+  #loungeView.is-voice-call > #loungeVoiceCallView .created-server-voice-stage > .dl-watch-voice-tile {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+}
