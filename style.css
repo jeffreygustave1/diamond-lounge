@@ -73,10 +73,52 @@ button {
 }
 
 .mobile-sidebar {
-    display: flex;
+    display: grid;
+    grid-template-columns: 76px 275px;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
     flex: none;
-    min-width: 0;
+    width: 351px;
+    min-width: 351px;
     height: 100%;
+    overflow: hidden;
+}
+
+.mobile-sidebar > .servers {
+    grid-column: 1;
+    grid-row: 1;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    min-height: 0;
+}
+
+.mobile-sidebar > #channelsSidebar {
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+}
+
+.mobile-sidebar > .profile-card {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    position: relative;
+    inset: auto;
+    display: flex;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin: 10px 12px 12px;
+    box-sizing: border-box;
+    z-index: 2;
+    background: #15181d;
+    background-image: none;
+    opacity: 1;
+    border: 1px solid rgba(125, 190, 255, .55);
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,.55);
 }
 
 /* =========================================================
@@ -1986,7 +2028,10 @@ button {
         top: 0;
         bottom: 0;
         left: 0;
-        display: flex;
+        display: grid;
+        grid-template-columns: 58px minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+        align-items: stretch;
         width: min(310px,88vw);
         max-width: 88vw;
         height: 100dvh;
@@ -1996,6 +2041,36 @@ button {
         transform: translateX(-110%);
         transition: transform .28s cubic-bezier(.22,.8,.25,1);
         will-change: transform;
+    }
+
+    .mobile-sidebar > .servers {
+        grid-column: 1;
+        grid-row: 1;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        min-height: 0;
+    }
+
+    .mobile-sidebar > #channelsSidebar {
+        grid-column: 2;
+        grid-row: 1;
+        width: auto;
+        min-width: 0;
+        min-height: 0;
+    }
+
+    .mobile-sidebar > .profile-card {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        margin: 10px 12px max(12px, env(safe-area-inset-bottom));
+    }
+
+    #sendMessageButton {
+        display: none !important;
     }
 
     .dashboard.mobile-nav-open .mobile-sidebar {
@@ -4074,7 +4149,16 @@ button {
     transform: translateX(0) !important;
   }
   .mobile-menu-button { display: flex !important; visibility: visible !important; opacity: 1 !important; }
-  .profile-card { display: flex !important; width: 100% !important; min-width: 0 !important; flex-shrink: 0 !important; }
+  .mobile-sidebar > .profile-card {
+    display: flex !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    flex-shrink: 0 !important;
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    margin: 10px 12px max(12px, env(safe-area-inset-bottom)) !important;
+  }
   #myProfilePicture.member-picture { display: grid !important; visibility: visible !important; opacity: 1 !important; width: 30px !important; height: 30px !important; flex: 0 0 30px !important; }
   .profile-identity { display: flex !important; min-width: 0 !important; visibility: visible !important; }
 }
