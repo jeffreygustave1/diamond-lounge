@@ -7769,3 +7769,33 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .dl-dm-member-menu button{display:block;width:100%;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:#e8e4dc;text-align:left;font:inherit;font-size:13px;cursor:pointer}
 .dl-dm-member-menu button:hover{background:rgba(199,169,107,.15);color:#f0d49b}
 @media(max-width:700px){.dl-dm-member-menu{min-width:190px}.dm-member-options{width:38px;height:38px}}
+
+
+/* Mobile: remove composer Send buttons so the message field uses the full row.
+   Forms still submit normally with Enter; desktop controls are unchanged. */
+@media (max-width: 900px) {
+  #messageForm > #sendMessageButton,
+  #dmMessageForm > #dmSendButton,
+  #createdServerMessageForm > #createdServerSendButton,
+  #supportBotForm > #supportBotSend {
+    display: none !important;
+    visibility: hidden !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    flex: 0 0 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  #messageForm > #messageInput,
+  #dmMessageForm > #dmMessageInput,
+  #createdServerMessageForm > #createdServerMessageInput,
+  #supportBotForm > #supportBotInput {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+}
