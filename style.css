@@ -831,7 +831,17 @@ button {
     color: var(--gold-bright);
 }
 
-.profile-card::after {
+.profile-card::after,
+.profile-card::before {
+    display: none;
+    content: "";
+    pointer-events: none;
+}
+
+/* Spectrum RGB is an optional Profile Backdrops cosmetic, not a default member effect. */
+.profile-card.dl-backdrop-spectrum::after,
+.dl-shop-preview-card.dl-backdrop-spectrum::after {
+    display: block;
     content: "";
     position: absolute;
     inset: 0;
@@ -845,20 +855,19 @@ button {
     -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     mask-composite: exclude;
-    pointer-events: none;
 }
-
-.profile-card::before {
+.profile-card.dl-backdrop-spectrum::before,
+.dl-shop-preview-card.dl-backdrop-spectrum::before {
+    display: block;
     content: "";
     position: absolute;
     inset: -7px;
     z-index: 0;
-    border-radius: 20px;
+    border-radius: inherit;
     background: linear-gradient(115deg,rgba(255,45,85,.5),rgba(255,149,0,.5),rgba(255,227,26,.5),rgba(52,208,88,.5),rgba(40,200,255,.5),rgba(123,97,255,.5),rgba(255,45,85,.5));
     background-size: 600% 600%;
     filter: blur(11px);
     animation: neonRing 3.2s linear infinite;
-    pointer-events: none;
 }
 
 .profile-card > * {
@@ -3939,6 +3948,44 @@ button {
 @media(max-width:600px){.created-server-voice-stage>.dl-watch-voice-tile{grid-column:1!important;}}
 
 
+
+/* Live shop preview: all cosmetic categories render on one sample profile card. */
+.dl-shop-live-preview-wrap{margin:16px 0 4px;padding:13px;border:1px solid rgba(199,169,107,.22);border-radius:14px;background:rgba(5,7,10,.48)}
+.dl-shop-preview-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;color:#b9c2ce;font-size:10px}
+.dl-shop-preview-card{position:relative;isolation:isolate;display:flex;align-items:center;gap:12px;min-height:74px;padding:12px 14px;border:1px solid rgba(226,205,157,.22);border-radius:15px;background:#15181d;overflow:visible}
+.dl-shop-preview-card>*{position:relative;z-index:2}
+.dl-shop-preview-avatar{position:relative;flex:none;width:42px;height:42px;border-radius:50%;background:#242832;display:grid;place-items:center}
+.dl-shop-preview-avatar img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.dl-shop-preview-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.dl-shop-preview-name{font-size:14px;font-weight:750;color:#edf5f8;overflow-wrap:anywhere}
+.dl-shop-preview-subtitle{font-size:10px;color:#9ca8b4}
+.dl-shop-preview-hint{margin:9px 0 0!important;font-size:10px!important;color:#9da6b2!important}
+.dl-shop-preview-avatar.dl-aura-moonlight{box-shadow:0 0 0 1px rgba(198,220,255,.75),0 0 10px 3px rgba(126,165,230,.58)}
+.dl-shop-preview-avatar.dl-aura-starlight{box-shadow:0 0 0 1px rgba(255,226,165,.8),0 0 11px 3px rgba(217,169,83,.62)}
+.dl-shop-preview-avatar.dl-aura-aurora{box-shadow:0 0 0 1px rgba(112,242,207,.8),0 0 12px 4px rgba(93,194,201,.58)}
+.dl-shop-preview-avatar.dl-aura-nebula{box-shadow:0 0 0 1px rgba(198,149,255,.8),0 0 12px 4px rgba(126,106,226,.58)}
+.dl-shop-preview-avatar.dl-aura-ember{box-shadow:0 0 0 1px rgba(255,176,112,.8),0 0 12px 4px rgba(220,90,64,.58)}
+.dl-shop-preview-avatar.dl-aura-frost{box-shadow:0 0 0 1px rgba(210,248,255,.85),0 0 12px 4px rgba(106,194,231,.58)}
+.dl-shop-preview-avatar.dl-aura-rose{box-shadow:0 0 0 1px rgba(255,197,218,.8),0 0 12px 4px rgba(205,104,155,.58)}
+.dl-shop-preview-avatar[class*="dl-frame-"]::after{content:"";position:absolute;inset:-4px;z-index:3;border:2px solid #d9e2ef;border-radius:inherit;pointer-events:none}
+.dl-shop-preview-avatar.dl-frame-gold::after{border-color:#d6b36c;box-shadow:0 0 6px rgba(214,179,108,.4)}
+.dl-shop-preview-avatar.dl-frame-diamond::after{border-color:#a7edf1;box-shadow:0 0 6px rgba(123,224,231,.48)}
+.dl-shop-preview-avatar.dl-frame-aurora::after{border-color:#75dfc4;box-shadow:0 0 7px rgba(107,223,204,.5)}
+.dl-shop-preview-avatar.dl-frame-obsidian::after{border-color:#777d8d}
+.dl-shop-preview-avatar.dl-frame-rose::after{border-color:#d993a5}
+.dl-shop-preview-avatar.dl-frame-celestial::after{border-color:#c1adf2}
+.dl-shop-preview-avatar.dl-frame-sapphire::after{border-color:#7cb9f4}
+.dl-shop-preview-name.dl-nameplate-champagne{color:#f0d9a3!important}
+.dl-shop-preview-name.dl-nameplate-silverline{color:#e1eaf4!important}
+.dl-shop-preview-name.dl-nameplate-aurora{background:linear-gradient(90deg,#a5f0d6,#b8c6ff);background-clip:text;-webkit-background-clip:text;color:transparent!important}
+.dl-shop-preview-name.dl-nameplate-sapphire{color:#9bcaff!important}
+.dl-shop-preview-name.dl-nameplate-rosegold{color:#f2b9b1!important}
+.dl-shop-preview-name.dl-nameplate-obsidian{color:#ddd5c8!important}
+.dl-shop-preview-name.dl-nameplate-emerald{color:#9be0b5!important}
+.dl-shop-preview-name.dl-nameplate-violet{color:#d0b7ff!important}
+.dl-cosmetic-option.is-locked{opacity:.82;border-style:dashed}
+.dl-cosmetic-option.is-locked:hover{border-color:rgba(125,190,255,.55)}
+
 /* Silver GIF in-site product details */
 .dl-silver-details{margin-top:8px;padding:14px;border:1px solid rgba(199,169,107,.25);border-radius:12px;background:rgba(8,10,14,.72);color:#e8e6df}
 .dl-silver-details[hidden]{display:none!important}
@@ -4066,6 +4113,14 @@ button {
 .profile-card.dl-backdrop-sunset,.created-server-voice-user-row.dl-backdrop-sunset{background:linear-gradient(120deg,#53352b,#24202a)!important}
 .profile-card.dl-backdrop-violet,.created-server-voice-user-row.dl-backdrop-violet{background:linear-gradient(120deg,#392d55,#1d1a2c)!important}
 .profile-card.dl-backdrop-champagne,.created-server-voice-user-row.dl-backdrop-champagne{background:linear-gradient(120deg,#4b4030,#211e19)!important}
+.profile-card.dl-backdrop-spectrum,.dl-shop-preview-card.dl-backdrop-spectrum{background:rgba(20,21,24,.98)!important}
+.dl-shop-preview-card.dl-backdrop-aurora{background:linear-gradient(120deg,#1b4142,#292a48)!important}
+.dl-shop-preview-card.dl-backdrop-sapphire{background:linear-gradient(120deg,#1d3557,#151c2d)!important}
+.dl-shop-preview-card.dl-backdrop-rose{background:linear-gradient(120deg,#462a3a,#211820)!important}
+.dl-shop-preview-card.dl-backdrop-emerald{background:linear-gradient(120deg,#1f4235,#15211d)!important}
+.dl-shop-preview-card.dl-backdrop-sunset{background:linear-gradient(120deg,#53352b,#24202a)!important}
+.dl-shop-preview-card.dl-backdrop-violet{background:linear-gradient(120deg,#392d55,#1d1a2c)!important}
+.dl-shop-preview-card.dl-backdrop-champagne{background:linear-gradient(120deg,#4b4030,#211e19)!important}
 
 /* Fixed Diamond Lounge palette for every created server, desktop and mobile.
    Server customization must never override the platform chat theme. */
