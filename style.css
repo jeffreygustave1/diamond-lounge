@@ -8252,3 +8252,18 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     box-sizing: border-box !important;
   }
 }
+
+
+/* MOBILE VOICE DROPDOWN PORTAL — escape voice panel clipping and stacking contexts. */
+@media (max-width: 900px) {
+  .dl-mobile-voice-menu.dl-mobile-voice-menu-overlay {
+    position: fixed !important;
+    z-index: 2147483000 !important;
+    margin: 0 !important;
+    pointer-events: auto !important;
+    isolation: isolate !important;
+  }
+  .dl-mobile-voice-menu.dl-mobile-voice-menu-overlay[hidden] {
+    display: none !important;
+  }
+}
