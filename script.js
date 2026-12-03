@@ -2164,6 +2164,9 @@ function renderCreatedServerChannels() {
             .forEach(channel => {
                 const row = makeChannelRow(channel);
                 row.classList.add("is-categorized");
+                if (window.__dlCategoryCollapseState?.get(`${activeCreatedServerId}:${category.id}`) === true) {
+                    row.style.display = "none";
+                }
                 createdServerTextChannels.append(row);
             });
     });
