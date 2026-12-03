@@ -273,7 +273,8 @@ const PROFILE_COSMETIC_CATALOG = {
         { id: "emerald", label: "Emerald", swatch: "linear-gradient(135deg,#1f4034,#15221e)" },
         { id: "sunset", label: "Sunset", swatch: "linear-gradient(135deg,#52352d,#24202a)" },
         { id: "violet", label: "Violet", swatch: "linear-gradient(135deg,#392d54,#1d1a2c)" },
-        { id: "champagne", label: "Champagne", swatch: "linear-gradient(135deg,#4b4030,#211e19)" }
+        { id: "champagne", label: "Champagne", swatch: "linear-gradient(135deg,#4b4030,#211e19)" },
+        { id: "spectrum", label: "Spectrum RGB", swatch: "linear-gradient(115deg,#ff2d55,#ff9500,#ffe31a,#34d058,#28c8ff,#7b61ff,#ff2d55)" }
     ]
 };
 
