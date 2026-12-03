@@ -7663,11 +7663,33 @@ button {
   color: #e1c98f !important;
 }
 
-/* DESKTOP CREATED-SERVER LAYOUT — prevent the regular channel sidebar from becoming a fourth column.
-   Mobile intentionally keeps #channelsSidebar because the created-server panel is moved into it. */
+/* DESKTOP CREATED-SERVER LAYOUT — the server rail + created-server channel panel + chat
+   are the only three columns. Collapse the unused regular channel-sidebar width. */
 @media (min-width: 901px) {
-  body:has(#serverView:not([hidden])) #channelsSidebar {
+  body:has(#serverView:not([hidden])) .mobile-sidebar {
+    grid-template-columns: 76px !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+    width: 76px !important;
+    min-width: 76px !important;
+    flex: 0 0 76px !important;
+  }
+
+  body:has(#serverView:not([hidden])) .mobile-sidebar > .servers {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+  }
+
+  body:has(#serverView:not([hidden])) .mobile-sidebar > #channelsSidebar {
     display: none !important;
+  }
+
+  body:has(#serverView:not([hidden])) .mobile-sidebar > .profile-card {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 76px !important;
+    margin: 8px 0 !important;
   }
 }
 
