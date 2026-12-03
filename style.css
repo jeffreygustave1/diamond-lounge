@@ -8303,3 +8303,58 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     row-gap: 0 !important;
   }
 }
+
+
+/* DESKTOP VOICE CONNECTION PANEL — approved stacked layout; desktop only. */
+@media (min-width: 901px) {
+  .profile-card.voice-expanded > #mainVoiceConnectionPanel {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 5px !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .profile-card.voice-expanded
+  #mainVoiceConnectionPanel .created-server-voice-connection-top {
+    display: grid !important;
+    grid-template-columns: 18px minmax(0, 1fr) auto !important;
+    grid-template-rows: auto auto !important;
+    align-items: center !important;
+    column-gap: 6px !important;
+    row-gap: 2px !important;
+  }
+
+  .profile-card.voice-expanded
+  #mainVoiceConnectionPanel .created-server-voice-connection-state {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+  }
+
+  .profile-card.voice-expanded
+  #mainVoiceConnectionPanel .created-server-voice-connection-room {
+    grid-column: 2 / 4 !important;
+    grid-row: 2 !important;
+    justify-self: start !important;
+    text-align: left !important;
+    min-width: 0 !important;
+  }
+
+  .profile-card.voice-expanded
+  #mainVoiceConnectionPanel .created-server-voice-disconnect {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    justify-self: end !important;
+    align-self: center !important;
+  }
+
+  .profile-card.voice-expanded
+  #mainVoiceConnectionPanel .created-server-voice-quick-actions {
+    display: flex !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+}
