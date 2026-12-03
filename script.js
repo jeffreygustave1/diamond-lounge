@@ -2824,16 +2824,15 @@ function restoreCreatedServerVoiceMedia() {
 }
 
 function placeProfileCardInVisibleSidebar(serverViewActive = false) {
-    // Keep the profile dock as a direct child of the shared two-column sidebar.
-    // This lets its grid row span the server rail and channel column in every view.
+    // Keep the voice connection panel inside the shared profile dock.
     const card = document.querySelector(".profile-card");
     const panel = document.getElementById("mainVoiceConnectionPanel");
     const destination = document.getElementById("mobileSidebar");
-    if (destination && panel && panel.parentElement !== destination) {
-        destination.insertBefore(panel, card && card.parentElement === destination ? card : null);
-    }
     if (card && destination && card.parentElement !== destination) {
         destination.append(card);
+    }
+    if (card && panel && panel.parentElement !== card) {
+        card.insertBefore(panel, card.firstChild);
     }
 }
 
@@ -2841,9 +2840,11 @@ function updateCreatedServerVoiceUI(state = window.diamondVoiceControls?.getStat
     const panel = document.getElementById("mainVoiceConnectionPanel");
     const panelState = document.getElementById("mainVoiceConnectionState");
     const panelRoom = document.getElementById("mainVoiceConnectionRoom");
+    const profileCard = document.querySelector(".profile-card");
     const connectedOrJoining = Boolean(state.connected || state.joining);
 
     if (panel) panel.hidden = !connectedOrJoining;
+    if (profileCard) profileCard.classList.toggle("voice-expanded", connectedOrJoining);
     if (panelState) panelState.textContent = state.joining && !state.connected ? "Connecting..." : "Voice Connected";
     if (panelRoom) {
         const room = state.selectedChannel ||
