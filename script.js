@@ -273,7 +273,7 @@ const PROFILE_COSMETIC_CATALOG = {
         { id: "crystal", label: "Crystal", symbol: "◇", swatch: "linear-gradient(135deg,#d8ffff,#6ab8bb)" }
     ],
     voiceTheme: [
-        { id: "classic", label: "Classic Glass", swatch: "linear-gradient(135deg,#555b65,#171b23)" },
+        { id: "classic", label: "Diamond Lounge", swatch: "linear-gradient(135deg,#e1c98f,#34302a,#111214)" },
         { id: "crystal-blue", label: "Crystal Blue", swatch: "linear-gradient(135deg,#65baff,#04235b,#01081c)" }
     ],
     backdrop: [
@@ -310,7 +310,7 @@ function normalizeProfileCosmetics(value) {
         frame: valid("frame", source.frame, DEFAULT_PROFILE_COSMETICS.frame),
         nameplate: valid("nameplate", source.nameplate, DEFAULT_PROFILE_COSMETICS.nameplate),
         backdrop: valid("backdrop", source.backdrop, DEFAULT_PROFILE_COSMETICS.backdrop),
-        voiceTheme: valid("voiceTheme", source.voiceTheme, isDiamondLoungeOwner() ? "crystal-blue" : DEFAULT_PROFILE_COSMETICS.voiceTheme),
+        voiceTheme: valid("voiceTheme", source.voiceTheme, DEFAULT_PROFILE_COSMETICS.voiceTheme),
         badges: Array.isArray(source.badges)
             ? [...new Set(source.badges.filter(id => PROFILE_COSMETIC_CATALOG.badges.some(option => option.id === id)))].slice(0, 3)
             : []
