@@ -8289,3 +8289,17 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     justify-items: stretch !important;
   }
 }
+
+
+/* MOBILE: hide expanded desktop voice controls in the mobile sidebar only */
+@media (max-width: 900px) {
+  .mobile-sidebar > .profile-card.voice-expanded > #mainVoiceConnectionPanel {
+    display: none !important;
+  }
+
+  .mobile-sidebar > .profile-card.voice-expanded {
+    flex-wrap: nowrap !important;
+    min-height: 58px !important;
+    row-gap: 0 !important;
+  }
+}
