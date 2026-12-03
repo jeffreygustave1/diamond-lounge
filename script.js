@@ -5664,19 +5664,7 @@ document.addEventListener("pointerdown", (event) => {
             tile.setAttribute("aria-expanded", "true");
             expandedTiles.add(tile);
 
-            if (!tile.querySelector(".dl-media-minimize")) {
-                const button = document.createElement("button");
-                button.type = "button";
-                button.className = "dl-media-minimize";
-                button.setAttribute("aria-label", "Minimize");
-                button.title = "Minimize";
-                button.textContent = "↙";
-                button.addEventListener("click", event => {
-                    event.stopPropagation();
-                    setExpanded(tile, false);
-                });
-                tile.append(button);
-            }
+            tile.querySelector(".dl-media-minimize")?.remove();
         } else {
             tile.classList.remove("dl-media-expanded");
             tile.setAttribute("aria-expanded", "false");
@@ -5691,7 +5679,7 @@ document.addEventListener("pointerdown", (event) => {
     function handlePointer(event) {
         if (event.button !== 0) return;
         const tile = mediaTileFrom(event.target);
-        if (!tile || event.target.closest(".dl-media-minimize")) return;
+        if (!tile) return;
         if (event.target.closest("button, a, input, textarea, select")) return;
         event.preventDefault();
         event.stopImmediatePropagation();
