@@ -2980,6 +2980,8 @@ function closePrimaryVoiceCallView() {
 }
 
 function addMobileVoiceChrome(call, channelName) {
+    // Never inject the mobile-only call overlay or its controls into the desktop voice DOM.
+    if (!window.matchMedia("(max-width: 900px)").matches) return;
     if (!call || call.querySelector(".dl-mobile-voice-header")) return;
     call.classList.add("dl-mobile-voice-call");
     const header = document.createElement("div");
