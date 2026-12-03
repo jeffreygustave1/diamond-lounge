@@ -7860,3 +7860,42 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   outline: none;
 }
 
+
+
+/* CREATED-SERVER PROFILE DOCK — keep the rail at 76px and overlay the dock across the rail + channel-panel footprint. */
+@media (min-width: 901px) {
+  body:has(#serverView:not([hidden])) .mobile-sidebar > .profile-card {
+    position: absolute !important;
+    left: 0 !important;
+    bottom: 8px !important;
+    inset-inline-start: 0 !important;
+    inset-block-end: 8px !important;
+    grid-area: auto !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    width: 321px !important;
+    min-width: 0 !important;
+    max-width: 321px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    z-index: 1000 !important;
+  }
+}
+
+/* On phones, keep the profile as the drawer's full-width bottom dock.
+   It stays inside the existing two-column drawer and never becomes a column. */
+@media (max-width: 900px) {
+  body:has(#serverView:not([hidden])) .mobile-sidebar > .profile-card {
+    position: relative !important;
+    inset: auto !important;
+    grid-area: 2 / 1 / 3 / -1 !important;
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    align-self: end !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 10px 12px max(12px, env(safe-area-inset-bottom)) !important;
+    box-sizing: border-box !important;
+  }
+}
