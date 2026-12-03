@@ -381,6 +381,14 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   function attachRoom() {
     const nextRoomId = voice.connected && voice.roomId && user ? voice.roomId : null;
     const previousRoomId = attachedRoomId;
+
+    // Voice-state updates and view navigation can re-emit the same room.
+    // Keep existing Watch players/listeners alive; rebuilding them restarts playback.
+    if (nextRoomId && nextRoomId === attachedRoomId) {
+      mountOwnTile();
+      return;
+    }
+
     detachRoom();
     attachedRoomId = null;
 
