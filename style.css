@@ -737,6 +737,34 @@ button {
     overflow: visible;
 }
 
+.profile-card.voice-expanded {
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 0;
+    row-gap: 10px;
+}
+.profile-card > #mainVoiceConnectionPanel {
+    position: relative;
+    inset: auto;
+    bottom: auto;
+    z-index: 1;
+    display: flex;
+    flex: 1 0 100%;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 10px 0 0;
+    border-top: 1px solid rgba(255,255,255,.08);
+    background: transparent;
+    box-shadow: none;
+}
+.profile-card > #mainVoiceConnectionPanel[hidden] {
+    display: none !important;
+}
+.profile-card.voice-expanded #mainVoiceConnectionPanel .created-server-voice-quick-actions {
+    justify-content: space-between;
+}
+
 .profile-avatar {
     order: 1;
     flex: none;
@@ -1187,6 +1215,7 @@ button {
 ========================================================= */
 
 .members {
+    display: none !important;
     width: 260px;
     flex: none;
     padding: 23px 17px;
@@ -3321,9 +3350,6 @@ button {
 #loungeView .lounge-voice-call-view[hidden] {
     display: none !important;
 }
-#channelsSidebar.has-voice-connection .profile-card {
-    display: none !important;
-}
 #mainVoiceConnectionPanel {
     flex: 0 0 auto;
 }
@@ -3425,27 +3451,6 @@ button {
     object-fit: cover;
 }
 
-
-
-/* Keep the account dock attached to the one visible channel sidebar. */
-.created-server-channel-panel > .profile-card {
-    width: auto;
-    min-height: 58px;
-    flex: 0 0 auto;
-    margin: auto 8px 8px;
-    padding: 8px;
-    border: 0;
-    border-radius: 8px;
-    background: rgba(20, 21, 24, 0.48);
-    box-shadow: none;
-}
-.created-server-channel-panel > .profile-card::before,
-.created-server-channel-panel > .profile-card::after {
-    display: none !important;
-}
-.created-server-channel-panel.has-voice-connection > .profile-card {
-    display: none !important;
-}
 
 
 .created-server-channel-panel {
@@ -4806,13 +4811,6 @@ button {
 
 #channelsSidebar > #mainVoiceConnectionPanel {
   flex: 0 0 auto !important;
-}
-
-#channelsSidebar > .profile-card {
-  position: relative !important;
-  z-index: 12 !important;
-  flex: 0 0 auto !important;
-  margin-top: auto !important;
 }
 
 /* Created server: preserve its existing panel width and position.
@@ -7826,35 +7824,3 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   outline: none;
 }
 
-
-/* SINGLE SHARED ACCOUNT CARD + VOICE EXPANSION */
-.profile-card.voice-expanded {
-    flex-wrap: wrap !important;
-    align-items: center !important;
-    min-height: 0 !important;
-    row-gap: 10px !important;
-}
-.profile-card #mainVoiceConnectionPanel {
-    display: flex;
-    flex: 1 0 100% !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    margin: 0 !important;
-}
-.profile-card #mainVoiceConnectionPanel[hidden] {
-    display: none !important;
-}
-.profile-card.voice-expanded #mainVoiceConnectionPanel .created-server-voice-quick-actions {
-    justify-content: space-between;
-}
-#communitySidebar,
-.members {
-    display: none !important;
-}
-#channelsSidebar.has-voice-connection .profile-card,
-.created-server-channel-panel.has-voice-connection > .profile-card {
-    display: flex !important;
-}
-.created-server-channel-panel > .profile-card {
-    display: none !important;
-}
