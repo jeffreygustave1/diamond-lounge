@@ -6728,3 +6728,43 @@ button {
     pointer-events: none !important;
   }
 }
+
+/* DESKTOP VOICE — retire the obsolete full-stage media surface.
+   voice.js appends active screen-share tiles directly to .created-server-voice-stage.
+   The legacy #screenShareStage inside .created-server-voice-remote-media has
+   higher-specificity display rules that defeat its [hidden] state and leave
+   an empty black layer across the participant grid. Hide only that legacy
+   wrapper on desktop; the mobile voice layout remains unchanged. */
+@media (min-width: 901px) {
+  .created-server-voice-stage > .created-server-voice-remote-media {
+    display: none !important;
+  }
+
+  .created-server-voice-call.is-screen-sharing .created-server-voice-stage {
+    position: relative !important;
+    inset: auto !important;
+    display: grid !important;
+    width: 100% !important;
+    max-width: none !important;
+    pointer-events: auto !important;
+  }
+
+  .created-server-voice-stage > * {
+    pointer-events: auto !important;
+  }
+
+  /* Keep the real screen-share stream as a normal participant-sized tile. */
+  .created-server-voice-stage > .created-server-screen-share-tile:not([hidden]) {
+    position: relative !important;
+    inset: auto !important;
+    display: flex !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    aspect-ratio: 1 / 1 !important;
+    overflow: hidden !important;
+  }
+}
