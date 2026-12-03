@@ -424,7 +424,7 @@ button {
 
 .voice-toggle-btn.secondary {
     border: 1px solid #444148;
-    background: #2c2c30;
+    background: rgba(24, 23, 21, 0.55);
     color: #e5e0d5;
 }
 
@@ -2464,15 +2464,15 @@ button {
 }
 
 /* DISCORD-STYLE CREATED SERVER SIDEBAR — DIAMOND LOUNGE */
-.created-server-workspace{background:#313338;color:#dbdee1;}
-.created-server-channel-panel{background:#2b2d31!important;border-right:0!important;padding:0!important;width:245px!important;min-width:215px!important;flex-basis:245px!important;display:flex;flex-direction:column;}
+.created-server-workspace{background:rgba(20, 21, 24, 0.42);color:#dbdee1;}
+.created-server-channel-panel{background:rgba(24, 23, 21, 0.48)!important;border-right:0!important;padding:0!important;width:245px!important;min-width:215px!important;flex-basis:245px!important;display:flex;flex-direction:column;}
 .created-server-dropdown{position:relative;flex:none;border-bottom:1px solid rgba(255,255,255,.06);z-index:5;}
 .created-server-dropdown>summary{list-style:none;cursor:pointer;padding:18px 16px;font-weight:700;font-size:15px;display:flex;justify-content:space-between;align-items:center;color:#f2f3f5;}
 .created-server-dropdown>summary::-webkit-details-marker{display:none;}
 .server-menu-chevron{color:#b5bac1;font-size:18px;}
 .created-server-menu{padding:6px;margin:0 8px 8px;background:#111214;border-radius:8px;box-shadow:0 8px 22px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:2px;}
 .created-server-menu button{border:0;border-radius:5px;background:transparent;color:#dbdee1;text-align:left;padding:10px 12px;font:inherit;cursor:pointer;}
-.created-server-menu button:hover{background:#5865f2;color:white;}
+.created-server-menu button:hover{background:#c7a96b;color:white;}
 .created-server-event-row{border:0;background:transparent;color:#b5bac1;padding:11px 16px;text-align:left;display:flex;gap:12px;align-items:center;font:inherit;cursor:pointer;}
 .created-server-event-row:hover{background:rgba(255,255,255,.04);color:#f2f3f5;}
 .created-server-channel-heading{padding:20px 12px 7px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
@@ -2482,16 +2482,16 @@ button {
 .created-server-channel-section ul{margin:2px 6px 8px!important;}
 .created-server-channel-item{margin:1px 0;}
 .created-server-channel-button{padding:7px 9px!important;border-radius:5px!important;gap:8px!important;font-size:14px;color:#b5bac1!important;}
-.created-server-channel-button:hover{background:#35373c!important;color:#dbdee1!important;}
-.created-server-channel-button.selected{background:#404249!important;color:#f2f3f5!important;}
+.created-server-channel-button:hover{background:rgba(199, 169, 107, 0.12)!important;color:#dbdee1!important;}
+.created-server-channel-button.selected{background:rgba(199, 169, 107, 0.16)!important;color:#f2f3f5!important;}
 .created-server-channel-icon{color:#949ba4!important;font-size:16px;}
 .created-server-channel-delete{height:28px!important;width:28px!important;min-width:28px!important;color:#b5bac1!important;font-size:18px!important;}
 .created-server-add-channel{margin:10px 12px 14px;border:1px solid rgba(255,255,255,.09);border-radius:6px;padding:9px;background:transparent;color:#b5bac1;cursor:pointer;}
-.created-server-add-channel:hover{background:#35373c;color:#f2f3f5;}
-.created-server-chat{background:#313338;}
+.created-server-add-channel:hover{background:rgba(199, 169, 107, 0.12);color:#f2f3f5;}
+.created-server-chat{background:rgba(20, 21, 24, 0.42);}
 .created-server-chat-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px!important;border-bottom:1px solid #3f4147!important;color:#f2f3f5!important;}
 .created-server-header-members{border:0;background:transparent;color:#b5bac1;cursor:pointer;padding:7px 10px;border-radius:5px;}
-.created-server-header-members:hover{background:#35373c;color:#f2f3f5;}
+.created-server-header-members:hover{background:rgba(199, 169, 107, 0.12);color:#f2f3f5;}
 .created-server-messages{color:#dbdee1;}
 @media(max-width:900px){.created-server-channel-panel{width:min(245px,45vw)!important;min-width:180px!important;flex-basis:min(245px,45vw)!important;}.created-server-dropdown>summary{padding:15px 12px;}}
 @media(max-width:600px){.created-server-channel-panel{width:175px!important;min-width:150px!important;flex-basis:175px!important;}}
@@ -2499,22 +2499,22 @@ button {
 /* CREATED-SERVER VOICE VIEW AND FEATURE MODALS */
 .created-server-voice-title{font-size:22px;color:#f2f3f5;margin:12px 0 18px}
 .created-server-voice-stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;min-height:180px}
-.created-server-voice-tile{background:#232428;border:1px solid rgba(255,255,255,.08);border-radius:12px;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#f2f3f5}
-.created-server-voice-avatar{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#5865f2,#30344b);border:3px solid rgba(255,255,255,.2);font-size:34px;font-weight:700;color:white}
+.created-server-voice-tile{background:rgba(20, 21, 24, 0.48);border:1px solid rgba(255,255,255,.08);border-radius:12px;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#f2f3f5}
+.created-server-voice-avatar{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg, #e1c98f, #8b7040);border:3px solid rgba(255,255,255,.2);font-size:34px;font-weight:700;color:white}
 .created-server-voice-name{font-weight:600}
 .created-server-audience-heading{margin:25px 0 10px;font-size:11px;letter-spacing:.08em;color:#949ba4}
 .created-server-audience{display:flex;flex-wrap:wrap;gap:10px}
-.created-server-audience-member{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:22px;background:#2b2d31;color:#dbdee1}
+.created-server-audience-member{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:22px;background:rgba(24, 23, 21, 0.48);color:#dbdee1}
 .created-server-voice-controls{display:flex;gap:10px;justify-content:center;margin:18px 0}
-.created-server-voice-join,.created-server-voice-leave,.created-server-feature-action{border:0;border-radius:6px;padding:10px 16px;background:#5865f2;color:#fff;cursor:pointer;font-weight:600}
+.created-server-voice-join,.created-server-voice-leave,.created-server-feature-action{border:0;border-radius:6px;padding:10px 16px;background:#c7a96b;color:#fff;cursor:pointer;font-weight:600}
 .created-server-voice-leave{background:#ed4245}
 .created-server-voice-status{color:#949ba4;text-align:center}
 .created-server-feature-backdrop{position:fixed;z-index:2000;inset:0;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:20px}
-.created-server-feature-modal{width:min(540px,96vw);max-height:90dvh;overflow:auto;position:relative;background:#313338;color:#dbdee1;border-radius:12px;padding:24px;box-shadow:0 18px 60px rgba(0,0,0,.5)}
+.created-server-feature-modal{width:min(540px,96vw);max-height:90dvh;overflow:auto;position:relative;background:rgba(20, 21, 24, 0.42);color:#dbdee1;border-radius:12px;padding:24px;box-shadow:0 18px 60px rgba(0,0,0,.5)}
 .created-server-feature-modal h2{margin:0 0 16px;color:#f2f3f5}
 .created-server-feature-close{position:absolute;right:12px;top:12px;background:transparent;border:0;color:#b5bac1;font-size:24px;cursor:pointer}
 .created-server-feature-content{display:flex;flex-direction:column;gap:12px}
-.created-server-feature-content input,.created-server-feature-content select{width:100%;padding:10px;background:#1e1f22;color:#f2f3f5;border:1px solid #45464d;border-radius:6px}
+.created-server-feature-content input,.created-server-feature-content select{width:100%;padding:10px;background:rgba(12, 13, 15, 0.38);color:#f2f3f5;border:1px solid #45464d;border-radius:6px}
 .created-server-feature-content label{color:#b5bac1;font-size:12px;font-weight:700}
 .created-server-feature-content button{align-self:flex-start}
 @media(max-width:600px){.created-server-voice-stage{grid-template-columns:1fr}.created-server-feature-modal{padding:20px 16px}}
@@ -2528,7 +2528,7 @@ button {
 .created-server-voice-row-actions{display:flex;align-items:center;gap:3px;opacity:0;visibility:hidden;position:absolute;right:7px;top:50%;transform:translateY(-50%);z-index:2}
 #createdServerTextChannels .created-server-channel-item[data-channel-type=voice]:hover .created-server-voice-row-actions,#createdServerTextChannels .created-server-channel-item[data-channel-type=voice].selected .created-server-voice-row-actions,#createdServerTextChannels .created-server-channel-item[data-channel-type=voice]:focus-within .created-server-voice-row-actions{opacity:1;visibility:visible}
 .created-server-voice-row-actions button{width:25px;height:25px;display:grid;place-items:center;padding:3px;border:0;border-radius:4px;background:transparent;color:#b5bac1;cursor:pointer}
-.created-server-voice-row-actions button:hover{background:#41434a;color:#fff}
+.created-server-voice-row-actions button:hover{background:rgba(199, 169, 107, 0.16);color:#fff}
 .created-server-voice-row-actions svg{width:17px;height:17px;fill:currentColor}
 .created-server-voice-row-actions svg path{fill:currentColor}
 .created-server-voice-row-actions button[aria-label="Open voice channel chat"] svg path{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
@@ -2536,7 +2536,7 @@ button {
 .created-server-voice-row-actions button[aria-label="Voice channel settings"] svg path{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #createdServerTextChannels .created-server-channel-item[data-channel-type=voice]:hover .created-server-channel-button,#createdServerTextChannels .created-server-channel-item[data-channel-type=voice].selected .created-server-channel-button{padding-right:82px!important}
 .created-server-voice-chat-content{min-height:350px}
-.created-server-voice-chat-log{max-height:55dvh;min-height:200px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:8px;background:#232428;border-radius:8px}
+.created-server-voice-chat-log{max-height:55dvh;min-height:200px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:8px;background:rgba(20, 21, 24, 0.48);border-radius:8px}
 .created-server-voice-chat-message{display:flex;flex-direction:column;gap:3px;color:#dbdee1;overflow-wrap:anywhere}
 .created-server-voice-chat-message strong{color:#f2f3f5}
 .created-server-voice-chat-form{display:flex;gap:8px}
@@ -2547,7 +2547,7 @@ button {
 /* Created server voice workspace refinements */
 .created-server-voice-stage{width:100%;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));}
 .created-server-voice-tile{transition:border-color .18s ease,background .18s ease;}
-.created-server-voice-tile:hover{border-color:rgba(199,169,107,.4);background:#292a2f;}
+.created-server-voice-tile:hover{border-color:rgba(199,169,107,.4);background:rgba(199, 169, 107, 0.10);}
 .created-server-category-heading{display:flex;align-items:center;justify-content:space-between;padding:12px 8px 5px;color:#a5a5aa;font-size:11px;font-weight:700;letter-spacing:.09em;}
 .created-server-channel-item[data-channel-type=voice] .created-server-channel-icon{color:#c7a96b;}
 .created-server-voice-chat-log{max-height:45vh;overflow:auto;}
@@ -2577,7 +2577,7 @@ button {
     gap: 14px;
     min-height: 58px;
     padding: 0 18px;
-    background: #313338;
+    background: rgba(20, 21, 24, 0.42);
     border-bottom: 1px solid rgba(0,0,0,.28);
     color: #f2f3f5;
 }
@@ -2609,7 +2609,7 @@ button {
 }
 .created-server-header-chat:hover,
 .created-server-header-members:hover {
-    background: #3f4147;
+    background: rgba(199, 169, 107, 0.14);
     color: #fff;
 }
 .created-server-header-chat[hidden],
@@ -2617,7 +2617,7 @@ button {
     display: none !important;
 }
 .created-server-chat-header.is-voice-header {
-    background: #232428;
+    background: rgba(20, 21, 24, 0.48);
 }
 
 /* Compact connected panel pinned to the bottom of the channel list. */
@@ -2628,7 +2628,7 @@ button {
     flex: 0 0 auto;
     margin-top: auto;
     padding: 10px 10px 9px;
-    background: #232428;
+    background: rgba(20, 21, 24, 0.48);
     border-top: 1px solid rgba(255,255,255,.06);
     box-shadow: 0 -8px 18px rgba(0,0,0,.18);
 }
@@ -2690,7 +2690,7 @@ button {
     height: 34px;
     border: 0;
     border-radius: 7px;
-    background: #383a40;
+    background: rgba(24, 23, 21, 0.52);
     color: #f2f3f5;
     font-size: 17px;
     cursor: pointer;
@@ -2772,7 +2772,7 @@ button {
     padding: 1px 5px;
     overflow: hidden;
     border-radius: 4px;
-    background: #313338;
+    background: rgba(20, 21, 24, 0.42);
     color: #c9cbd0;
     font-size: 9px;
     text-overflow: ellipsis;
@@ -3074,11 +3074,11 @@ button {
     white-space: nowrap;
 }
 .created-server-voice-tool:hover {
-    background: #3f4147;
+    background: rgba(199, 169, 107, 0.14);
     color: #fff;
 }
 .created-server-voice-tool[aria-pressed="true"] {
-    background: rgba(88,101,242,.25);
+    background: rgba(199, 169, 107, 0.20);
     color: #c7ccff;
 }
 .created-server-voice-join {
@@ -3087,7 +3087,7 @@ button {
     padding: 0 18px;
     border: 0;
     border-radius: 10px;
-    background: #5865f2;
+    background: #c7a96b;
     color: #fff;
     font-size: 13px;
     font-weight: 700;
@@ -3223,7 +3223,7 @@ button {
 }
 #loungeView.is-voice-call .chat-header {
     flex: 0 0 auto;
-    background: #232428;
+    background: rgba(20, 21, 24, 0.48);
 }
 #loungeView.is-voice-call .lounge-voice-call-view {
     display: flex;
@@ -3352,7 +3352,7 @@ button {
     padding: 8px;
     border: 0;
     border-radius: 8px;
-    background: #232428;
+    background: rgba(20, 21, 24, 0.48);
     box-shadow: none;
 }
 .created-server-channel-panel > .profile-card::before,
@@ -3800,7 +3800,7 @@ button {
 
 /* Watch video acts as an equal voice-channel participant alongside member tiles. */
 #loungeVoiceStage.created-server-voice-stage,#createdServerVoiceStage.created-server-voice-stage,.created-server-voice-stage{grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))!important;justify-items:stretch!important;align-content:start!important}
-.created-server-voice-stage>.dl-watch-voice-tile{box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:240px!important;max-height:none!important;margin:0!important;align-self:stretch!important;justify-self:stretch!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:12px!important;background:#232428!important;padding:12px!important}
+.created-server-voice-stage>.dl-watch-voice-tile{box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:240px!important;max-height:none!important;margin:0!important;align-self:stretch!important;justify-self:stretch!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:12px!important;background:rgba(20, 21, 24, 0.48)!important;padding:12px!important}
 .created-server-voice-stage>.dl-watch-voice-tile .dl-watch-voice-title{margin-bottom:4px!important}
 .created-server-voice-stage>.dl-watch-voice-tile .dl-watch-player{min-height:0!important;max-height:none!important;aspect-ratio:16/9!important}
 @media(max-width:600px){.created-server-voice-stage{grid-template-columns:1fr!important}.created-server-voice-stage>.dl-watch-voice-tile{min-height:180px!important}}
@@ -3885,7 +3885,7 @@ button {
 .created-server-category-heading{gap:5px}
 .created-server-category-actions{display:flex;align-items:center;gap:2px;margin-left:auto}
 .created-server-category-add{width:24px;height:24px;border:0;border-radius:4px;background:transparent;color:#b5bac1;font-size:19px;line-height:1;cursor:pointer}
-.created-server-category-add:hover{background:#404249;color:#f2f3f5}
+.created-server-category-add:hover{background:rgba(199, 169, 107, 0.16);color:#f2f3f5}
 .created-server-category-heading .created-server-channel-delete{width:24px!important;min-width:24px!important;height:24px!important}
 @media(max-width:600px){
   .created-server-channel-add-actions button{min-width:30px}
@@ -7044,7 +7044,7 @@ button {
   width:25px;height:25px;display:grid;place-items:center;padding:3px;border:0;border-radius:4px;
   background:transparent;color:#b5bac1;cursor:pointer
 }
-.created-server-text-row-actions button:hover{background:#41434a;color:#fff}
+.created-server-text-row-actions button:hover{background:rgba(199, 169, 107, 0.16);color:#fff}
 .created-server-text-row-actions svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #createdServerTextChannels .created-server-channel-item[data-channel-type="text"]:hover .created-server-channel-button,
 #createdServerTextChannels .created-server-channel-item[data-channel-type="text"]:focus-within .created-server-channel-button{
