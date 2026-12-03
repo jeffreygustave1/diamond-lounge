@@ -203,7 +203,7 @@ function isDiamondLoungeOwner() {
 }
 let customizationCollectionEntitled = false;
 let premiumCategoryEntitlements = {};
-const PREMIUM_CATEGORY_FIELDS = { aura:"profileAuras", frame:"avatarFrames", nameplate:"nameplateStyles", badges:"profileBadges", backdrop:"profileBackdrops", serverThemes:"serverThemes" };
+const PREMIUM_CATEGORY_FIELDS = { aura:"profileAuras", frame:"avatarFrames", nameplate:"nameplateStyles", badges:"profileBadges", backdrop:"profileBackdrops" };
 function hasCustomizationCollectionAccess() {
     return isDiamondLoungeOwner() || customizationCollectionEntitled;
 }
@@ -211,7 +211,7 @@ function hasPremiumCategoryAccess(category) {
     return isDiamondLoungeOwner() || customizationCollectionEntitled || premiumCategoryEntitlements[PREMIUM_CATEGORY_FIELDS[category]] === true;
 }
 function premiumCategorySku(category) {
-    return ({ aura:"profile-auras", frame:"avatar-frames", nameplate:"nameplate-styles", badges:"profile-badges", backdrop:"profile-backdrops", serverThemes:"server-themes" })[category];
+    return ({ aura:"profile-auras", frame:"avatar-frames", nameplate:"nameplate-styles", badges:"profile-badges", backdrop:"profile-backdrops" })[category];
 }
 
 // Each cosmetic category has its own entitlement; the complete collection unlocks all categories.
@@ -277,17 +277,6 @@ const PROFILE_COSMETIC_CATALOG = {
     ]
 };
 
-const SERVER_THEME_CATALOG = [
-    { id: "midnight", label: "Midnight", sidebar: "#282b35", chat: "#30333e", header: "linear-gradient(100deg,#272b39,#3a4052)", accent: "#b8c7ff" },
-    { id: "aurora", label: "Aurora", sidebar: "#20383b", chat: "#294146", header: "linear-gradient(100deg,#21434a,#396c69)", accent: "#8cebd2" },
-    { id: "sapphire", label: "Sapphire", sidebar: "#1e2c46", chat: "#263750", header: "linear-gradient(100deg,#20395b,#315782)", accent: "#a8d5ff" },
-    { id: "rose", label: "Rose", sidebar: "#3b2936", chat: "#45313e", header: "linear-gradient(100deg,#4a2d3b,#70475c)", accent: "#ffc1d8" },
-    { id: "emerald", label: "Emerald", sidebar: "#26392f", chat: "#30453a", header: "linear-gradient(100deg,#294436,#406b50)", accent: "#a8e8bd" },
-    { id: "sunset", label: "Sunset", sidebar: "#402f2c", chat: "#4b3935", header: "linear-gradient(100deg,#57362d,#8a5540)", accent: "#ffd0a3" },
-    { id: "violet", label: "Violet", sidebar: "#332b46", chat: "#3c3451", header: "linear-gradient(100deg,#3b3158,#625184)", accent: "#dcc4ff" },
-    { id: "champagne", label: "Champagne", sidebar: "#39352e", chat: "#454036", header: "linear-gradient(100deg,#514633,#756141)", accent: "#f1d8a2" }
-];
-
 const DEFAULT_PROFILE_COSMETICS = {
     aura: "none",
     frame: "none",
@@ -297,7 +286,6 @@ const DEFAULT_PROFILE_COSMETICS = {
 };
 let currentProfileCosmetics = { ...DEFAULT_PROFILE_COSMETICS, badges: [] };
 let selectedProfileCosmetics = { ...DEFAULT_PROFILE_COSMETICS, badges: [] };
-let activeServerAppearanceTheme = "midnight";
 
 
 function normalizeProfileCosmetics(value) {
@@ -450,80 +438,12 @@ function renderCosmeticPicker(containerId, group) {
         container.append(button);
     });
 }
-function renderServerThemePicker() {
-    const container = document.getElementById("dlServerThemeOptions");
-    const note = document.getElementById("dlServerThemeStatus");
-    if (!container) return;
-    container.replaceChildren();
-    const canCustomize = Boolean(hasPremiumCategoryAccess("serverThemes") &&
-        currentUser && activeCreatedServerId && activeCreatedServerOwnerUid === currentUser.uid);
-    if (note) {
-        note.textContent = canCustomize
-            ? "Choose a theme for the server you're currently viewing. Changes save immediately for everyone in that server."
-            : "Open a server you own to customize its shared theme. Only that server's owner can change it.";
-    }
-    SERVER_THEME_CATALOG.forEach(theme => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "dl-cosmetic-option";
-        button.disabled = false;
-        button.classList.toggle("selected", activeServerAppearanceTheme === theme.id);
-        button.setAttribute("aria-pressed", activeServerAppearanceTheme === theme.id ? "true" : "false");
-        const swatch = document.createElement("span");
-        swatch.className = "dl-cosmetic-swatch";
-        swatch.style.background = theme.header;
-        const label = document.createElement("span");
-        label.className = "dl-cosmetic-option-label";
-        label.textContent = theme.label;
-        button.append(swatch, label);
-        button.addEventListener("click", () => void saveServerAppearanceTheme(theme.id));
-        container.append(button);
-    });
-}
 function renderCosmeticPickers() {
     renderCosmeticPicker("dlAuraOptions", "aura");
     renderCosmeticPicker("dlFrameOptions", "frame");
     renderCosmeticPicker("dlNameplateOptions", "nameplate");
     renderCosmeticPicker("dlProfileBadgeOptions", "badges");
     renderCosmeticPicker("dlBackdropOptions", "backdrop");
-    renderServerThemePicker();
-}
-function applyServerAppearanceTheme(id) {
-    const theme = SERVER_THEME_CATALOG.find(item => item.id === id) || SERVER_THEME_CATALOG[0];
-    activeServerAppearanceTheme = theme.id;
-    const workspace = document.getElementById("createdServerWorkspace");
-    if (!workspace) return;
-    workspace.style.setProperty("--dl-server-sidebar", theme.sidebar);
-    workspace.style.setProperty("--dl-server-chat", theme.chat);
-    workspace.style.setProperty("--dl-server-header", theme.header);
-    workspace.style.setProperty("--dl-server-accent", theme.accent);
-    workspace.dataset.dlTheme = theme.id;
-}
-async function saveServerAppearanceTheme(id) {
-    if (!hasPremiumCategoryAccess("serverThemes")) {
-        void startPremiumCategoryCheckout("serverThemes");
-        return;
-    }
-    if (!activeCreatedServerId || activeCreatedServerOwnerUid !== currentUser?.uid) {
-        const note = document.getElementById("dlServerThemeStatus");
-        if (note) note.textContent = "You must be the owner of an open server to change its theme.";
-        return;
-    }
-    const theme = SERVER_THEME_CATALOG.find(item => item.id === id);
-    if (!theme) return;
-    const note = document.getElementById("dlServerThemeStatus");
-    try {
-        await updateDoc(doc(db, "servers", activeCreatedServerId), { appearanceTheme: theme.id });
-        if (activeCreatedServerRecord && activeCreatedServerRecord.id === activeCreatedServerId) {
-            activeCreatedServerRecord.appearanceTheme = theme.id;
-        }
-        applyServerAppearanceTheme(theme.id);
-        renderServerThemePicker();
-        if (note) note.textContent = theme.label + " theme saved for this server.";
-    } catch (error) {
-        console.error("Server theme update failed:", error);
-        if (note) note.textContent = "The server theme could not be saved. Check that you own this server.";
-    }
 }
 function syncCustomizationShopOwnerState() {
     const owner = isDiamondLoungeOwner();
@@ -3578,7 +3498,6 @@ function openServer(server) {
     activeCreatedServerId = server.id;
 activeCreatedServerRecord = server;
 activeCreatedServerOwnerUid = server.ownerUid || null;
-applyServerAppearanceTheme(server.appearanceTheme || "midnight");
 currentServerCanManageChannels = activeCreatedServerOwnerUid === currentUser?.uid;
 if (!currentServerCanManageChannels) {
     const permissionServerId = server.id;
@@ -3829,7 +3748,6 @@ async function loadServerIcons() {
                     visibility: data.visibility || "private",
                     iconUrl: typeof data.iconUrl === "string" ? data.iconUrl : "",
                     ownerUid: data.ownerUid || "",
-                    appearanceTheme: data.appearanceTheme || "midnight",
                     createdAt: data.createdAt || null
                 };
             })
@@ -4039,7 +3957,7 @@ async function loadProfile() {
         const data = ent.exists() ? ent.data() : {};
         purchasedSilverGif = data.silverGifPack === true;
         purchasedCustomizationCollection = data.customizationCollection === true;
-        purchasedCategoryEntitlements = { profileAuras:data.profileAuras===true, avatarFrames:data.avatarFrames===true, nameplateStyles:data.nameplateStyles===true, profileBadges:data.profileBadges===true, profileBackdrops:data.profileBackdrops===true, serverThemes:data.serverThemes===true };
+        purchasedCategoryEntitlements = { profileAuras:data.profileAuras===true, avatarFrames:data.avatarFrames===true, nameplateStyles:data.nameplateStyles===true, profileBadges:data.profileBadges===true, profileBackdrops:data.profileBackdrops===true };
     } catch (error) { console.warn("Premium entitlements could not be loaded:", error); }
     customizationCollectionEntitled = purchasedCustomizationCollection;
     premiumCategoryEntitlements = purchasedCategoryEntitlements;
