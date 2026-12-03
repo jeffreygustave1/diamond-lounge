@@ -8885,3 +8885,19 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   .dl-watch-member-controls { gap: 5px; padding: 8px 2px 2px; }
   .dl-watch-member-controls button { min-height: 30px; padding: 6px 9px; font-size: 10px; }
 }
+
+/* DESKTOP FIX — make created-server channel action icons receive pointer clicks. */
+@media (min-width: 901px) {
+  #createdServerTextChannels .created-server-text-row-actions,
+  #createdServerTextChannels .created-server-voice-row-actions {
+    pointer-events: auto !important;
+    z-index: 30 !important;
+  }
+  #createdServerTextChannels .created-server-text-row-actions button,
+  #createdServerTextChannels .created-server-voice-row-actions button {
+    pointer-events: auto !important;
+    position: relative !important;
+    z-index: 31 !important;
+    cursor: pointer !important;
+  }
+}
