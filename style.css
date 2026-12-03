@@ -3992,27 +3992,37 @@ button {
 .profile-card.dl-backdrop-violet,.created-server-voice-user-row.dl-backdrop-violet{background:linear-gradient(120deg,#392d55,#1d1a2c)!important}
 .profile-card.dl-backdrop-champagne,.created-server-voice-user-row.dl-backdrop-champagne{background:linear-gradient(120deg,#4b4030,#211e19)!important}
 
-/* Shared themes for member-created servers. */
+/* Fixed Diamond Lounge palette for every created server, desktop and mobile.
+   Server customization must never override the platform chat theme. */
 .created-server-workspace{
-  background:var(--dl-server-chat,#313338)!important
+  background:#101114!important;
+  color:#f4f0e8!important
 }
 .created-server-channel-panel{
-  background:var(--dl-server-sidebar,#2b2d31)!important
+  background:#17181c!important;
+  border-right:1px solid rgba(226,205,157,.14)!important;
+  color:#f4f0e8!important
 }
 .created-server-chat{
-  background:var(--dl-server-chat,#313338)!important
+  background:#101114!important;
+  color:#f4f0e8!important
 }
 .created-server-chat-header{
-  background:var(--dl-server-header,#313338)!important;
-  border-bottom-color:color-mix(in srgb,var(--dl-server-accent,#c7a96b) 25%,transparent)!important
+  background:#17181c!important;
+  border-bottom:1px solid rgba(226,205,157,.14)!important;
+  color:#e1c98f!important
 }
 .created-server-channel-heading h3,
 .created-server-category-heading{
-  color:var(--dl-server-accent,#949ba4)!important
+  color:#98979a!important
+}
+.created-server-channel-heading button,
+.created-server-category-add{
+  color:#c7a96b!important
 }
 .created-server-channel-heading button:hover,
 .created-server-category-add:hover{
-  color:var(--dl-server-accent,#f2f3f5)!important
+  color:#e1c98f!important
 }
 
 
