@@ -405,6 +405,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     launchButtons.forEach(button=>button.setAttribute("aria-expanded","true"));
     requestAnimationFrame(resizePlayers);
   }
+  window.addEventListener("diamond-watch-open", show);
   function hide() {
     overlay.hidden = true; overlay.classList.remove("dl-watch-compact-open");
     launchButtons.forEach(button=>button.setAttribute("aria-expanded","false"));
