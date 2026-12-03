@@ -428,6 +428,10 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   // handlers stop propagation on the overlay or surrounding layout.
   const closeWatchOnOutsideTap = event => {
     if (overlay.hidden) return;
+    // On desktop, the Watch Activities launcher is a toggle, not an outside-dismiss target.
+    // Let its click handler close an already-open panel. Mobile behavior is unchanged.
+    if (window.matchMedia("(min-width: 901px)").matches &&
+        launchButtons.some(button => button === event.target || button.contains(event.target))) return;
     const shell = overlay.querySelector(".dl-watch-shell");
     if (shell && !shell.contains(event.target)) hide();
   };
