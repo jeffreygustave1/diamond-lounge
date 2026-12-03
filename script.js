@@ -1300,20 +1300,34 @@ function loadMembers() {
     if (!dmMemberList || !currentUser) return;
     stopMemberListener();
     const stops = [];
-    const refresh = () => renderMembers();
+    const refresh = () => {
+        renderMembers();
+        if (memberSearch?.value.trim()) renderDmMemberSuggestions();
+    };
 
-    stops.push(onSnapshot(query(collection(db, "users"), orderBy("displayName", "asc")), snapshot => {
+    // Read the full directory and normalize legacy records as well as current profiles.
+    stops.push(onSnapshot(collection(db, "users"), snapshot => {
         members = [];
         snapshot.forEach(entry => {
-            const data = entry.data();
-            if (data.uid && data.uid !== currentUser.uid && typeof data.displayName === "string") {
-                members.push({ uid: data.uid, displayName: data.displayName });
+            const data = entry.data() || {};
+            const uid = String(data.uid || entry.id || "");
+            const displayName = String(data.displayName || data.username || data.name || "").trim();
+            if (uid && uid !== currentUser.uid && displayName) {
+                members.push({
+                    uid,
+                    displayName,
+                    username: String(data.username || data.name || "")
+                });
             }
         });
+        members.sort((a, b) => a.displayName.localeCompare(b.displayName, undefined, { sensitivity: "base" }));
         refresh();
     }, error => {
         console.error("Member directory failed:", error);
-        if (!members.length) dmMemberList.textContent = "Member search could not load.";
+        if (!members.length) {
+            dmMemberList.textContent = "Member search could not load.";
+            if (memberSearch?.value.trim()) renderDmMemberSuggestions();
+        }
     }));
 
     stops.push(onSnapshot(query(collection(db, "friendships"), where("participants", "array-contains", currentUser.uid)), snapshot => {
@@ -1470,8 +1484,11 @@ function renderDmMemberSuggestions() {
     }
 
     const matches = members
-        .filter(member => String(member.displayName || "").toLocaleLowerCase().includes(searchText))
-        .slice(0, 8);
+        .filter(member => [
+            member.displayName,
+            member.username
+        ].some(value => String(value || "").toLocaleLowerCase().includes(searchText)))
+        .slice(0, 10);
 
     if (!matches.length) {
         const empty = document.createElement("li");
