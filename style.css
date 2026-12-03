@@ -7018,3 +7018,59 @@ button {
     stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
   }
 }
+
+
+/* Text-channel invite actions — match the existing voice-channel card controls. */
+#createdServerTextChannels .created-server-channel-item[data-channel-type="text"]{
+  position:relative;display:flex;align-items:center;min-height:32px;padding:0 4px;border-radius:5px;overflow:visible
+}
+#createdServerTextChannels .created-server-channel-item[data-channel-type="text"] .created-server-channel-button{
+  flex:1;min-width:0;display:flex;align-items:center;overflow:hidden
+}
+#createdServerTextChannels .created-server-channel-item[data-channel-type="text"] .created-server-channel-name{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.created-server-text-row-actions{
+  display:flex;align-items:center;gap:3px;opacity:0;visibility:hidden;
+  position:absolute;right:7px;top:50%;transform:translateY(-50%);z-index:2
+}
+#createdServerTextChannels .created-server-channel-item[data-channel-type="text"]:hover .created-server-text-row-actions,
+#createdServerTextChannels .created-server-channel-item[data-channel-type="text"] .created-server-channel-button.selected + .created-server-text-row-actions,
+#createdServerTextChannels .created-server-channel-item[data-channel-type="text"]:focus-within .created-server-text-row-actions{
+  opacity:1;visibility:visible
+}
+.created-server-text-row-actions button{
+  width:25px;height:25px;display:grid;place-items:center;padding:3px;border:0;border-radius:4px;
+  background:transparent;color:#b5bac1;cursor:pointer
+}
+.created-server-text-row-actions button:hover{background:#41434a;color:#fff}
+.created-server-text-row-actions svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#createdServerTextChannels .created-server-channel-item[data-channel-type="text"]:hover .created-server-channel-button,
+#createdServerTextChannels .created-server-channel-item[data-channel-type="text"]:focus-within .created-server-channel-button{
+  padding-right:42px!important
+}
+
+/* VIP-LOUNGE text-channel invite button stays inside each channel card. */
+.text-channels li{position:relative}
+.text-channels li:hover > .text-channel,
+.text-channels li:focus-within > .text-channel{background:#242326;color:#f5fbff}
+.text-channels li > .text-channel{padding-right:48px!important}
+.dl-default-text-invite-action{
+  position:absolute;right:7px;top:50%;transform:translateY(-50%);z-index:3;
+  width:25px;height:25px;display:grid;place-items:center;padding:4px;border:0;border-radius:5px;
+  background:transparent;color:#c7a96b;cursor:pointer;opacity:0;visibility:hidden
+}
+.text-channels li:hover .dl-default-text-invite-action,
+.text-channels li:focus-within .dl-default-text-invite-action{opacity:1;visibility:visible}
+.dl-default-text-invite-action:hover,.dl-default-text-invite-action:focus-visible{
+  background:rgba(199,169,107,.16);color:#f0d8a3;outline:none
+}
+.dl-default-text-invite-action svg{
+  width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round
+}
+@media(max-width:600px){
+  .created-server-text-row-actions{opacity:1;visibility:visible;right:3px}
+  #createdServerTextChannels .created-server-channel-item[data-channel-type="text"] .created-server-channel-button{padding-right:42px!important}
+  .dl-default-text-invite-action{opacity:1;visibility:visible;right:5px;width:29px;height:29px;background:rgba(199,169,107,.10);color:#d7bd88}
+  .dl-default-text-invite-action:active{background:rgba(199,169,107,.24);color:#f0d8a3}
+}
