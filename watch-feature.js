@@ -65,6 +65,8 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   let voice = { connected:false, roomId:null, selectedChannel:null };
   let voiceStage = window.diamondActiveVoiceStage || document.querySelector(".created-server-voice-stage");
   let ownTile = null, ownPlayer = null, ownVideoId = null, ownShared = false, ownUrl = "";
+  let ownPlaybackPosition = 0, ownPlaybackStartedAt = 0, ownPlaybackAction = "pause";
+  let ownControls = null;
   let apiReady = !!window.YT?.Player, apiLoading = false, remoteVideosUnsub = null, remoteChatUnsub = null;
   let chatRoom = null, syncTimer = null, remoteCards = new Map(), remoteVideoData = new Map(), activeVoiceUids = new Set(), remoteAudioEnabled = true, attachedRoomId = null, presenceUnsub = null;
   const muteButton = $("dlWatchMuteVoice"), deafenButton = $("dlWatchDeafenVoice");
@@ -152,6 +154,15 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
       ownTile = makeTile("Your Watch", !ownShared);
       ownTile.tile.dataset.dlWatchUid = user?.uid || "self";
       ownTile.screen.append(player);
+      ownControls = document.createElement("div");
+      ownControls.className = "dl-watch-member-controls";
+      ownControls.innerHTML = `
+        <button type="button" data-watch-action="back" aria-label="Back 10 seconds">−10</button>
+        <button type="button" data-watch-action="toggle" aria-label="Play or pause video">▶ Play</button>
+        <button type="button" data-watch-action="forward" aria-label="Forward 10 seconds">+10</button>
+        <button type="button" data-watch-action="sync" aria-label="Sync video for everyone">↻ Sync</button>`;
+      ownTile.tile.append(ownControls);
+      ownControls.addEventListener("click", handleOwnControl);
     }
     const stage = currentStage();
     if (stage && voice.connected) {
@@ -166,6 +177,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   function removeOwnTile() {
     if (ownPlayer) { try { ownPlayer.destroy(); } catch {} }
     ownPlayer = null; ownVideoId = null; ownShared = false; ownUrl = "";
+    ownPlaybackPosition = 0; ownPlaybackStartedAt = 0; ownPlaybackAction = "pause";
     if (ownTile) ownTile.tile.remove();
     ownTile = null;
     player.querySelectorAll("iframe,#dlWatchYT").forEach(node => node.remove());
@@ -231,8 +243,11 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
       mute: () => send("mute"),
       unMute: () => send("unMute"),
       setVolume: value => send("setVolume",[value]),
-      getCurrentTime: () => 0,
-      getPlayerState: () => -1
+      playVideo: () => send("playVideo"),
+      pauseVideo: () => send("pauseVideo"),
+      seekTo: seconds => send("seekTo",[Math.max(0,Number(seconds)||0),true]),
+      getCurrentTime: () => getOwnPlaybackPosition(),
+      getPlayerState: () => ownPlaybackAction === "play" ? 1 : 2
     };
     frame.addEventListener("load", () => {
       if (autoplay) { send("mute"); send("playVideo"); }
@@ -241,7 +256,9 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     requestAnimationFrame(() => requestAnimationFrame(resizePlayers));
   }
   function applyRemoteFrame(frame, data) {
-    const target = Number(data.position || 0);
+    const base = Math.max(0,Number(data.position || 0));
+    const age = data.action === "play" && Number(data.updatedAt) ? Math.max(0,(Date.now()-Number(data.updatedAt))/1000) : 0;
+    const target = base + age;
     const send = (func, args = []) => {
       try { frame?.contentWindow?.postMessage(JSON.stringify({ event:"command", func, args }), "https://www.youtube.com"); } catch {}
     };
@@ -311,10 +328,50 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     if (!ownShared || !user || !voice.roomId || !ownVideoId) return;
     const ref = doc(db,"voiceRooms",voice.roomId,"watch","state","videos",user.uid);
     try {
-      await setDoc(ref,{ videoId:ownVideoId, action, position:ownPlayer?.getCurrentTime?.()||0,
-        updatedAt:Date.now(), updatedBy:user.uid, name:user.displayName||user.email||"Member" });
+      const position = getOwnPlaybackPosition();
+      const updatedAt = Date.now();
+      await setDoc(ref,{ videoId:ownVideoId, action, position,
+        updatedAt, updatedBy:user.uid, name:user.displayName||user.email||"Member" });
     } catch(error) { console.error("Watch video sync failed:",error); setStatus("Could not share video. Check Watch permissions."); }
   }
+  function getOwnPlaybackPosition() {
+    if (ownPlaybackAction === "play" && ownPlaybackStartedAt) {
+      return Math.max(0,ownPlaybackPosition + (Date.now()-ownPlaybackStartedAt)/1000);
+    }
+    return Math.max(0,ownPlaybackPosition);
+  }
+  function updateOwnControlLabels() {
+    if (!ownControls) return;
+    const toggle = ownControls.querySelector('[data-watch-action="toggle"]');
+    if (toggle) toggle.textContent = ownPlaybackAction === "play" ? "Ⅱ Pause" : "▶ Play";
+  }
+  async function setOwnPlayback(action, position = getOwnPlaybackPosition(), publish = true) {
+    ownPlaybackPosition = Math.max(0,Number(position)||0);
+    ownPlaybackStartedAt = Date.now();
+    ownPlaybackAction = action === "play" ? "play" : "pause";
+    if (ownPlayer) {
+      ownPlayer.seekTo(ownPlaybackPosition);
+      if (ownPlaybackAction === "play") ownPlayer.playVideo();
+      else ownPlayer.pauseVideo();
+    }
+    updateOwnControlLabels();
+    if (publish && ownShared) await publishOwnState(ownPlaybackAction);
+  }
+  async function handleOwnControl(event) {
+    const button = event.target.closest("button[data-watch-action]");
+    if (!button || !ownVideoId) return;
+    const action = button.dataset.watchAction;
+    if (action === "toggle") {
+      await setOwnPlayback(ownPlaybackAction === "play" ? "pause" : "play");
+    } else if (action === "back" || action === "forward") {
+      const delta = action === "back" ? -10 : 10;
+      await setOwnPlayback(ownPlaybackAction,getOwnPlaybackPosition()+delta);
+    } else if (action === "sync") {
+      await publishOwnState(ownPlaybackAction);
+      setStatus(ownShared ? "Your video is synced for everyone." : "Your personal video is synced locally.");
+    }
+  }
+
   function refreshSoundButtons() {
     const enabled = !!remoteAudioEnabled;
     for (const button of [soundSide]) if (button) {
@@ -454,7 +511,10 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     chatRoom=chatCollection();
     remoteChatUnsub=onSnapshot(query(chatRoom,orderBy("createdAt","asc"),limit(60)),snapshot=>renderChat(snapshot.docs.map(d=>d.data())),error=>console.warn("Watch chat listener:",error));
     setStatus("Connected to "+(voice.selectedChannel||"voice")+" — Watch is ready.");
-    clearInterval(syncTimer); syncTimer=null;
+    clearInterval(syncTimer);
+    syncTimer=setInterval(()=>{
+      if (ownShared && ownVideoId && ownPlaybackAction === "play") void publishOwnState("play");
+    },5000);
   }
   function renderChat(items) {
     messages.replaceChildren();
@@ -480,6 +540,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     input.setCustomValidity("");
     if(!voice.connected||!voice.roomId||!user) { setStatus("Join a voice channel first."); return; }
     ownVideoId=id; ownUrl="https://www.youtube.com/watch?v="+id; ownShared=shared;
+    ownPlaybackPosition=0; ownPlaybackStartedAt=Date.now(); ownPlaybackAction="play";
     if(!ownTile) { ownTile=makeTile("Your Watch",!shared); ownTile.tile.dataset.dlWatchUid=user.uid; ownTile.screen.append(player); }
     ownTile.title.textContent="Your Watch";
     ownTile.tile.querySelector("small").textContent=shared?"Shared with voice channel":"Only visible to you";
@@ -487,6 +548,8 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     remoteAudioEnabled=true; refreshSoundButtons();
     await buildOwnPlayer(id,true,0);
     if(shared) await publishOwnState("play");
+    updateOwnControlLabels();
+    if(shared) setStatus("Your video is shared and synchronized for everyone in this voice room.");
     else {
       // If you switch from a shared video to personal playback, remove the public card.
       try { await deleteDoc(doc(db,"voiceRooms",voice.roomId,"watch","state","videos",user.uid)); } catch(error) { console.warn("Could not clear previous shared video:",error); }
@@ -517,11 +580,13 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   $("dlWatchReload").addEventListener("click",async()=>{
     if(!ownVideoId) { setStatus("Load your video first."); return; }
     await buildOwnPlayer(ownVideoId,true,0);
+    ownPlaybackPosition=0; ownPlaybackStartedAt=Date.now(); ownPlaybackAction="play";
+    updateOwnControlLabels();
     if(ownShared) await publishOwnState("play");
   });
   $("dlWatchClear").addEventListener("click",async()=>{
     if(ownShared&&user&&voice.roomId) try { await deleteDoc(doc(db,"voiceRooms",voice.roomId,"watch","state","videos",user.uid)); } catch(error) { console.error(error); }
-    removeOwnTile(); setStatus("Your video card was removed.");
+    removeOwnTile(); ownControls=null; setStatus("Your video card was removed.");
   });
 
   window.addEventListener("diamond-voice-state",event=>{ voice=event.detail||{}; attachRoom(); });
