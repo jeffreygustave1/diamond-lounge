@@ -182,6 +182,10 @@ const createdServerSendButton = document.getElementById("createdServerSendButton
 const createdServerMessageStatus = document.getElementById("createdServerMessageStatus");
 
 let members = [];
+let dmFriendUids = new Set();
+let dmConversationUids = new Set();
+let dmHiddenUids = new Set();
+let dmBlockedUids = new Set();
 let selectedMember = null;
 let currentConversationId = null;
 let serverContextMenu = null;
@@ -349,6 +353,8 @@ function applyProfileCosmetics() {
             .forEach(name => element.classList.remove(name));
         if (c.backdrop !== "midnight") element.classList.add("dl-backdrop-" + c.backdrop);
     });
+    const ownProfileCard = document.querySelector(".profile-card");
+    if (ownProfileCard && isDiamondLoungeOwner()) ownProfileCard.classList.add("dl-backdrop-spectrum");
 
     renderCosmeticBadgeRail(document.getElementById("profileCosmeticBadges"), c.badges);
     renderCosmeticBadgeRail(document.getElementById("currentUserCosmeticBadges"), c.badges);
@@ -845,6 +851,7 @@ onAuthStateChanged(auth, async (user) => {
     }
 
     currentUser = user;
+    document.body.classList.toggle("dl-diamond-owner", isDiamondLoungeOwner());
     syncGuestMessageAccess();
 
     const displayName = (user.displayName || "Member").slice(0, 30);
@@ -966,39 +973,41 @@ async function consumeServerInviteFromUrl() {
 
 async function ensureUserProfile() {
     if (!currentUser || isGuestAccount()) return;
-
     const userRef = doc(db, "users", currentUser.uid);
-    const snapshot = await getDoc(userRef);
-    const displayName = (
-        snapshot.data()?.displayName ||
-        currentUser.displayName ||
-        currentUser.email?.split("@")[0] ||
-        "Member"
-    ).slice(0, 30);
+    const firstWelcomeRef = doc(db, "messages", "welcome-" + currentUser.uid);
+    const displayName = (currentUser.displayName || currentUser.email?.split("@")[0] || "Member").slice(0, 30);
+    const returnWelcomeId = "welcome-back-" + currentUser.uid + "-" + Date.now();
+    const ninetyDays = 90 * 24 * 60 * 60 * 1000;
 
-    if (!snapshot.exists()) {
-        await setDoc(userRef, {
-            uid: currentUser.uid,
-            displayName,
-            createdAt: serverTimestamp()
-        });
-    }
-
-    // Check independently on every sign-in so a failed first attempt can retry.
-    const welcomeRef = doc(db, "messages", "welcome-" + currentUser.uid);
-    const welcomeSnapshot = await getDoc(welcomeRef);
-    const welcomeMessage = {
-        uid: currentUser.uid,
-        username: "Diamond Lounge",
-        channelId: "general",
-        text: "Welcome @" + displayName + " to Diamond Lounge! We're glad you're here. Make yourself at home and say hello."
-    };
-    if (!welcomeSnapshot.exists()) {
-        await setDoc(welcomeRef, {
-            ...welcomeMessage,
-            timestamp: serverTimestamp()
-        });
-    }
+    await runTransaction(db, async transaction => {
+        const snapshot = await transaction.get(userRef);
+        if (!snapshot.exists()) {
+            transaction.set(userRef, {
+                uid: currentUser.uid, displayName,
+                createdAt: serverTimestamp(), lastSeenAt: serverTimestamp(),
+                lastWelcomeAt: serverTimestamp()
+            });
+            transaction.set(firstWelcomeRef, {
+                uid: currentUser.uid, username: "Diamond Lounge", channelId: "general",
+                text: "Welcome @" + displayName + " to Diamond Lounge! We're glad you're here. Make yourself at home and say hello.",
+                timestamp: serverTimestamp()
+            });
+            return;
+        }
+        const data = snapshot.data() || {};
+        const lastSeenMs = typeof data.lastSeenAt?.toMillis === "function" ? data.lastSeenAt.toMillis() : 0;
+        const returningAfterLongAbsence = lastSeenMs > 0 && Date.now() - lastSeenMs >= ninetyDays;
+        const updates = { lastSeenAt: serverTimestamp() };
+        if (returningAfterLongAbsence) updates.lastWelcomeAt = serverTimestamp();
+        transaction.update(userRef, updates);
+        if (returningAfterLongAbsence) {
+            transaction.set(doc(db, "messages", returnWelcomeId), {
+                uid: currentUser.uid, username: "Diamond Lounge", channelId: "general",
+                text: "Welcome back @" + displayName + "! It's been a while. We're happy to see you again. 💎",
+                timestamp: serverTimestamp()
+            });
+        }
+    });
 }
 
 function appendRichMessageText(container, value) {
@@ -1230,63 +1239,189 @@ mainServerButton?.addEventListener("click", () => {
 });
 
 function loadMembers() {
-    if (!dmMemberList) return;
-
+    if (!dmMemberList || !currentUser) return;
     stopMemberListener();
+    const stops = [];
+    const refresh = () => renderMembers();
 
-    const membersQuery = query(
-        collection(db, "users"),
-        orderBy("displayName", "asc")
-    );
+    stops.push(onSnapshot(query(collection(db, "users"), orderBy("displayName", "asc")), snapshot => {
+        members = [];
+        snapshot.forEach(entry => {
+            const data = entry.data();
+            if (data.uid && data.uid !== currentUser.uid && typeof data.displayName === "string") {
+                members.push({ uid: data.uid, displayName: data.displayName });
+            }
+        });
+        refresh();
+    }, error => {
+        console.error("Member directory failed:", error);
+        if (!members.length) dmMemberList.textContent = "Member search could not load.";
+    }));
 
-    stopMembersListener = onSnapshot(
-        membersQuery,
-        (snapshot) => {
-            members = [];
+    stops.push(onSnapshot(query(collection(db, "friendships"), where("participants", "array-contains", currentUser.uid)), snapshot => {
+        dmFriendUids = new Set();
+        snapshot.forEach(entry => {
+            const other = (entry.data().participants || []).find(uid => uid !== currentUser.uid);
+            if (other) dmFriendUids.add(other);
+        });
+        refresh();
+    }, error => console.error("Friend list failed:", error)));
 
-            snapshot.forEach((entry) => {
-                const data = entry.data();
+    stops.push(onSnapshot(query(collection(db, "conversations"), where("participantUids", "array-contains", currentUser.uid)), snapshot => {
+        dmConversationUids = new Set();
+        snapshot.forEach(entry => {
+            const other = (entry.data().participantUids || []).find(uid => uid !== currentUser.uid);
+            if (other) dmConversationUids.add(other);
+        });
+        refresh();
+    }, error => console.error("DM contact list failed:", error)));
 
-                if (
-                    data.uid &&
-                    data.uid !== currentUser?.uid &&
-                    typeof data.displayName === "string"
-                ) {
-                    members.push({
-                        uid: data.uid,
-                        displayName: data.displayName
-                    });
-                }
-            });
+    stops.push(onSnapshot(collection(db, "dmHidden", currentUser.uid, "members"), snapshot => {
+        dmHiddenUids = new Set(snapshot.docs.map(entry => entry.id));
+        refresh();
+    }, error => console.error("Hidden DM list failed:", error)));
 
-            renderMembers();
-        },
-        (error) => {
-            console.error("Member directory failed:", error);
-            dmMemberList.textContent = "Members could not load.";
-        }
-    );
+    stops.push(onSnapshot(collection(db, "blocks", currentUser.uid, "members"), snapshot => {
+        dmBlockedUids = new Set(snapshot.docs.map(entry => entry.id));
+        refresh();
+    }, error => console.error("Blocked member list failed:", error)));
+
+    stopMembersListener = () => stops.forEach(stop => stop?.());
 }
 
 const dmMemberProfileCache = new Map();
+let dmMemberMenu = null;
+let dmLongPressTimer = null;
+let suppressDmClick = false;
+
+function closeDmMemberMenu() {
+    dmMemberMenu?.remove();
+    dmMemberMenu = null;
+}
+function onDmMenuOutside(event) {
+    if (dmMemberMenu && !dmMemberMenu.contains(event.target)) closeDmMemberMenu();
+}
+function openDmMemberMenu(member, x, y) {
+    closeDmMemberMenu();
+    const menu = document.createElement("div");
+    menu.className = "dl-dm-member-menu";
+    menu.setAttribute("role", "menu");
+    const isFriend = dmFriendUids.has(member.uid);
+    const hasConversation = dmConversationUids.has(member.uid);
+    const isBlocked = dmBlockedUids.has(member.uid);
+    const actions = [
+        [isFriend ? "Remove friend" : "Add member", isFriend ? "remove-friend" : "add-friend"],
+        ["Send DMs", "send-dm"]
+    ];
+    if (hasConversation) actions.push(["Clear DMs", "clear-dms"]);
+    actions.push([isBlocked ? "Unblock" : "Block", isBlocked ? "unblock" : "block"]);
+    actions.push(["Report", "report"]);
+
+    actions.forEach(([label, action]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("role", "menuitem");
+        button.textContent = label;
+        button.addEventListener("click", async () => {
+            closeDmMemberMenu();
+            try {
+                const pairId = getConversationId(currentUser.uid, member.uid);
+                if (action === "add-friend") {
+                    const ref = doc(db, "friendships", pairId);
+                    if (!(await getDoc(ref)).exists()) {
+                        await setDoc(ref, {
+                            participants: [currentUser.uid, member.uid].sort(),
+                            initiatedBy: currentUser.uid, createdAt: serverTimestamp()
+                        });
+                    }
+                } else if (action === "remove-friend") {
+                    await deleteDoc(doc(db, "friendships", pairId));
+                } else if (action === "send-dm") {
+                    await deleteDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid)).catch(() => {});
+                    await openConversation(member);
+                } else if (action === "clear-dms") {
+                    await setDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid), {
+                        uid: currentUser.uid, memberUid: member.uid, hiddenAt: serverTimestamp()
+                    });
+                } else if (action === "block") {
+                    await setDoc(doc(db, "blocks", currentUser.uid, "members", member.uid), {
+                        uid: currentUser.uid, memberUid: member.uid, createdAt: serverTimestamp()
+                    });
+                    if (selectedMember?.uid === member.uid) {
+                        stopDirectMessages();
+                        if (dmMessages) dmMessages.textContent = "You blocked this member. Unblock them to continue the conversation.";
+                        if (dmMessageInput) dmMessageInput.disabled = true;
+                        if (dmSendButton) dmSendButton.disabled = true;
+                    }
+                } else if (action === "unblock") {
+                    await deleteDoc(doc(db, "blocks", currentUser.uid, "members", member.uid));
+                } else if (action === "report") {
+                    const reason = (window.prompt("Why are you reporting this member?") || "").trim();
+                    if (reason) await addDoc(collection(db, "memberReports"), {
+                        reporterUid: currentUser.uid, reportedUid: member.uid,
+                        reason: reason.slice(0, 500), createdAt: serverTimestamp()
+                    });
+                }
+                renderMembers();
+            } catch (error) {
+                console.error("Member action failed:", action, error);
+                if (dmStatus) {
+                    dmStatus.textContent = error.code === "permission-denied"
+                        ? "This action was blocked by account permissions."
+                        : "Couldn't complete that member action.";
+                    dmStatus.classList.add("error");
+                }
+            }
+        });
+        menu.appendChild(button);
+    });
+    document.body.appendChild(menu);
+    menu.style.left = Math.max(8, Math.min(x, window.innerWidth - menu.offsetWidth - 8)) + "px";
+    menu.style.top = Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8)) + "px";
+    dmMemberMenu = menu;
+    requestAnimationFrame(() => document.addEventListener("pointerdown", onDmMenuOutside, { once: true }));
+}
+function attachDmMemberMenu(item, member) {
+    item.addEventListener("contextmenu", event => {
+        event.preventDefault();
+        openDmMemberMenu(member, event.clientX, event.clientY);
+    });
+    item.addEventListener("pointerdown", event => {
+        if (event.pointerType !== "touch") return;
+        clearTimeout(dmLongPressTimer);
+        dmLongPressTimer = setTimeout(() => {
+            suppressDmClick = true;
+            openDmMemberMenu(member, event.clientX, event.clientY);
+        }, 550);
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(type =>
+        item.addEventListener(type, () => clearTimeout(dmLongPressTimer))
+    );
+}
 
 function renderMembers() {
     if (!dmMemberList) return;
     dmMemberList.replaceChildren();
     const searchText = (memberSearch?.value || "").trim().toLowerCase();
-    const filtered = members.filter(member =>
-        String(member.displayName || "").toLowerCase().includes(searchText)
-    );
+    const byUid = new Map(members.map(member => [member.uid, member]));
+    const visible = searchText
+        ? members.filter(member => String(member.displayName || "").toLowerCase().includes(searchText))
+        : [...new Set([...dmFriendUids, ...dmConversationUids])]
+            .filter(uid => !dmHiddenUids.has(uid))
+            .map(uid => byUid.get(uid)).filter(Boolean);
 
-    if (!filtered.length) {
+    if (!visible.length) {
         const empty = document.createElement("li");
         empty.className = "dm-empty";
-        empty.textContent = searchText ? "No members match your search." : "No other members have joined yet.";
+        empty.textContent = searchText
+            ? "No members match your search."
+            : "No contacts yet. Search for a member above to add them or send a DM.";
         dmMemberList.appendChild(empty);
         return;
     }
 
-    filtered.forEach(member => {
+    visible.forEach(member => {
+        const searchResult = Boolean(searchText);
         const item = document.createElement("li");
         item.className = "dm-member-item";
         const button = document.createElement("button");
@@ -1298,7 +1433,6 @@ function renderMembers() {
         avatar.className = "dm-member-avatar";
         avatar.textContent = String(member.displayName || "M").trim().slice(0, 1).toUpperCase();
         avatar.setAttribute("aria-hidden", "true");
-
         const name = document.createElement("span");
         name.className = "dm-channel-name";
         name.textContent = member.displayName || "Member";
@@ -1306,11 +1440,30 @@ function renderMembers() {
         identity.className = "dm-member-identity";
         identity.append(name);
         button.append(avatar, identity);
-        button.addEventListener("click", () => void openConversation(member));
+        button.addEventListener("click", () => {
+            if (suppressDmClick) { suppressDmClick = false; return; }
+            void openConversation(member);
+        });
         item.appendChild(button);
+
+        if (searchResult) {
+            const gear = document.createElement("button");
+            gear.type = "button";
+            gear.className = "dm-member-options";
+            gear.textContent = "⚙";
+            gear.title = "Member options";
+            gear.setAttribute("aria-label", "Options for " + member.displayName);
+            gear.addEventListener("click", event => {
+                event.preventDefault();
+                event.stopPropagation();
+                const rect = gear.getBoundingClientRect();
+                openDmMemberMenu(member, rect.right, rect.bottom);
+            });
+            item.appendChild(gear);
+        }
+        attachDmMemberMenu(item, member);
         dmMemberList.appendChild(item);
 
-        if (!member.uid) return;
         let profilePromise = dmMemberProfileCache.get(member.uid);
         if (!profilePromise) {
             profilePromise = getDoc(doc(db, "users", member.uid))
@@ -1358,7 +1511,6 @@ function renderMembers() {
         });
     });
 }
-
 memberSearch?.addEventListener("input", renderMembers);
 
 function getConversationId(firstUid, secondUid) {
@@ -1396,6 +1548,17 @@ async function openConversation(member) {
     }
 
     try {
+        const ownBlock = await getDoc(doc(db, "blocks", currentUser.uid, "members", member.uid));
+        if (ownBlock.exists()) {
+            if (dmMessages) dmMessages.textContent = "You blocked this member. Unblock them from the member options to send a message.";
+            if (dmMessageInput) dmMessageInput.disabled = true;
+            if (dmSendButton) dmSendButton.disabled = true;
+            return;
+        }
+        await deleteDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid)).catch(() => {});
+        if (dmMessageInput) dmMessageInput.disabled = isGuestAccount();
+        if (dmSendButton) dmSendButton.disabled = isGuestAccount();
+
         const conversationRef = doc(db, "conversations", openingId);
         await runTransaction(db, async transaction => {
             const snapshot = await transaction.get(conversationRef);
@@ -1511,6 +1674,14 @@ async function sendDirectMessage() {
     dmSendButton.disabled = true;
 
     try {
+        const blocked = await getDoc(doc(db, "blocks", currentUser.uid, "members", selectedMember.uid));
+        if (blocked.exists()) {
+            if (dmStatus) {
+                dmStatus.textContent = "You blocked this member. Unblock them to continue.";
+                dmStatus.classList.add("error");
+            }
+            return;
+        }
         await addDoc(
             collection(db, "conversations", currentConversationId, "messages"),
             {
