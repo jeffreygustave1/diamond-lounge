@@ -7757,3 +7757,15 @@ button {
         max-height: 52vh !important;
     }
 }
+
+/* Owner account keeps Spectrum RGB on the profile card on desktop and mobile. */
+body.dl-diamond-owner .profile-card::after{display:block!important;content:"";position:absolute;inset:0;z-index:3;padding:2px;border-radius:inherit;background:linear-gradient(115deg,#ff2d55,#ff9500,#ffe31a,#34d058,#28c8ff,#7b61ff,#ff2d55);background-size:600% 600%;animation:neonRing 3.2s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+body.dl-diamond-owner .profile-card::before{display:block!important;content:"";position:absolute;inset:-7px;z-index:0;border-radius:20px;background:linear-gradient(115deg,rgba(255,45,85,.5),rgba(255,149,0,.5),rgba(255,227,26,.5),rgba(52,208,88,.5),rgba(40,200,255,.5),rgba(123,97,255,.5),rgba(255,45,85,.5));background-size:600% 600%;filter:blur(11px);animation:neonRing 3.2s linear infinite;pointer-events:none}
+.dm-member-item{display:flex;align-items:center;gap:6px;position:relative}
+.dm-member-item>.dm-channel-entry{flex:1;min-width:0}
+.dm-member-options{flex:none;width:34px;height:34px;border:1px solid rgba(199,169,107,.22);border-radius:10px;background:rgba(199,169,107,.09);color:#d9bd80;font-size:17px;cursor:pointer}
+.dm-member-options:hover{background:rgba(199,169,107,.18);border-color:rgba(199,169,107,.5)}
+.dl-dm-member-menu{position:fixed;z-index:30000;min-width:180px;max-width:min(240px,calc(100vw - 16px));padding:6px;border:1px solid rgba(199,169,107,.34);border-radius:12px;background:rgba(20,22,27,.98);box-shadow:0 14px 36px rgba(0,0,0,.48);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.dl-dm-member-menu button{display:block;width:100%;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:#e8e4dc;text-align:left;font:inherit;font-size:13px;cursor:pointer}
+.dl-dm-member-menu button:hover{background:rgba(199,169,107,.15);color:#f0d49b}
+@media(max-width:700px){.dl-dm-member-menu{min-width:190px}.dm-member-options{width:38px;height:38px}}
