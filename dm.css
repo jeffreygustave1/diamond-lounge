@@ -557,6 +557,10 @@ body.dm-mode #dmSidebar .dm-member-identity .dl-cosmetic-badge-chip {
 .dm-member-suggestions{position:absolute;top:calc(100% - 2px);left:0;right:0;z-index:10050;max-height:min(360px,55vh);overflow-y:auto;margin:0;padding:5px;list-style:none;border:1px solid rgba(199,169,107,.32);border-radius:10px;background:rgba(20,22,27,.98);box-shadow:0 14px 34px rgba(0,0,0,.5);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}
 .dm-member-suggestions[hidden]{display:none!important;}
 .dm-member-suggestions li{margin:0;padding:0;}
+.dm-member-suggestions li{display:flex;align-items:center;gap:5px;}
+.dm-member-suggestion{flex:1;min-width:0;}
+.dm-suggestion-options{flex:0 0 30px;width:30px;height:32px;border:0;border-radius:7px;background:transparent;color:#c7a96b;font-size:20px;cursor:pointer;}
+.dm-suggestion-options:hover{background:rgba(199,169,107,.14);}
 .dm-member-suggestion{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding:9px 10px;border:0;border-radius:7px;background:transparent;color:#eee9df;text-align:left;cursor:pointer;}
 .dm-member-suggestion:hover,.dm-member-suggestion.active,.dm-member-suggestion[aria-selected="true"]{background:rgba(199,169,107,.14);}
 .dm-suggestion-avatar{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border:1px solid rgba(199,169,107,.32);border-radius:50%;background:linear-gradient(135deg,#393020,#1c1a16);color:#e1c98f;font-weight:700;}
