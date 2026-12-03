@@ -1959,12 +1959,29 @@ function renderCreatedServerChannels() {
     function appendCategoryHeading(category) {
         const heading = document.createElement("li");
         heading.className = "created-server-category-heading";
+        heading.dataset.categoryId = category.id;
+
+        const collapseState = window.__dlCategoryCollapseState ||= new Map();
+        const collapseKey = `${activeCreatedServerId}:${category.id}`;
+
+        const arrow = document.createElement("span");
+        arrow.className = "dl-category-collapse-arrow";
+        arrow.textContent = "▸";
 
         const label = document.createElement("span");
+        label.className = "created-server-category-label";
         label.textContent = category.name.toUpperCase();
-        heading.append(label);
 
-        if (canManageChannels) {
+        heading.append(arrow, label);
+
+        // Category management is deliberately owner-only, not moderator-permission based.
+        const isServerOwner = Boolean(
+            currentUser?.uid &&
+            activeCreatedServerOwnerUid &&
+            activeCreatedServerOwnerUid === currentUser.uid
+        );
+
+        if (isServerOwner) {
             const actions = document.createElement("span");
             actions.className = "created-server-category-actions";
 
@@ -1985,15 +2002,154 @@ function renderCreatedServerChannels() {
             remove.textContent = "×";
             remove.title = "Delete category";
             remove.setAttribute("aria-label", `Delete category ${category.name}`);
-            remove.onclick = () => void deleteCreatedServerChannel(category);
+            remove.onclick = event => {
+                event.stopPropagation();
+                void deleteCreatedServerChannel(category);
+            };
 
             actions.append(add, remove);
             heading.append(actions);
         }
 
-        createdServerTextChannels.append(heading);
-    }
+        const categoryRows = () => {
+            const rows = [];
+            let node = heading.nextElementSibling;
+            while (node && !node.classList.contains("created-server-category-heading")) {
+                if (node.classList.contains("created-server-channel-item")) rows.push(node);
+                node = node.nextElementSibling;
+            }
+            return rows;
+        };
 
+        const setCollapsed = collapsed => {
+            collapseState.set(collapseKey, collapsed);
+            heading.dataset.dlCollapsed = String(collapsed);
+            arrow.classList.toggle("expanded", !collapsed);
+            categoryRows().forEach(row => {
+                row.style.display = collapsed ? "none" : "";
+            });
+        };
+
+        const initiallyCollapsed = collapseState.get(collapseKey) === true;
+        heading.dataset.dlCollapsed = String(initiallyCollapsed);
+        arrow.classList.toggle("expanded", !initiallyCollapsed);
+
+        arrow.addEventListener("click", event => {
+            event.preventDefault();
+            event.stopPropagation();
+            setCollapsed(heading.dataset.dlCollapsed !== "true");
+        });
+
+        // Only the actual server owner receives the category context menu.
+        heading.addEventListener("contextmenu", event => {
+            if (
+                !currentUser?.uid ||
+                !activeCreatedServerOwnerUid ||
+                activeCreatedServerOwnerUid !== currentUser.uid
+            ) return;
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            document.querySelectorAll(".dl-category-preview-menu").forEach(menu => menu.remove());
+
+            const menu = document.createElement("div");
+            menu.className = "dl-category-preview-menu";
+            menu.setAttribute("role", "menu");
+
+            const closeMenu = () => {
+                menu.remove();
+                document.removeEventListener("pointerdown", dismissOutside, true);
+                document.removeEventListener("keydown", dismissEscape, true);
+            };
+
+            const dismissOutside = pointerEvent => {
+                if (!menu.contains(pointerEvent.target)) closeMenu();
+            };
+            const dismissEscape = keyEvent => {
+                if (keyEvent.key === "Escape") closeMenu();
+            };
+
+            const addItem = (text, action, danger = false) => {
+                const item = document.createElement("button");
+                item.type = "button";
+                item.setAttribute("role", "menuitem");
+                item.textContent = text;
+                if (danger) item.classList.add("danger");
+                item.addEventListener("click", clickEvent => {
+                    clickEvent.stopPropagation();
+                    closeMenu();
+                    action();
+                });
+                menu.appendChild(item);
+            };
+
+            const addDivider = () => {
+                const divider = document.createElement("div");
+                divider.className = "dl-menu-divider";
+                menu.appendChild(divider);
+            };
+
+            const allHeadings = () => [
+                ...createdServerTextChannels.querySelectorAll(".created-server-category-heading")
+            ];
+
+            const setAllCollapsed = collapsed => {
+                allHeadings().forEach(otherHeading => {
+                    const id = otherHeading.dataset.categoryId;
+                    const key = `${activeCreatedServerId}:${id}`;
+                    collapseState.set(key, collapsed);
+                    otherHeading.dataset.dlCollapsed = String(collapsed);
+                    otherHeading.querySelector(".dl-category-collapse-arrow")
+                        ?.classList.toggle("expanded", !collapsed);
+
+                    let row = otherHeading.nextElementSibling;
+                    while (row && !row.classList.contains("created-server-category-heading")) {
+                        if (row.classList.contains("created-server-channel-item")) {
+                            row.style.display = collapsed ? "none" : "";
+                        }
+                        row = row.nextElementSibling;
+                    }
+                });
+            };
+
+            const collapsed = heading.dataset.dlCollapsed === "true";
+            addItem(collapsed ? "Expand Category" : "Collapse Category", () => {
+                setCollapsed(!collapsed);
+            });
+            addItem("Collapse All Categories", () => setAllCollapsed(true));
+            addItem("Expand All Categories", () => setAllCollapsed(false));
+
+            addDivider();
+            addItem("Create Channel", () => {
+                void createCreatedServerChannel(null, category.id);
+            });
+            addItem("Delete Category", () => {
+                void deleteCreatedServerChannel(category);
+            }, true);
+
+            document.body.appendChild(menu);
+            const left = Math.max(8, Math.min(event.clientX, window.innerWidth - menu.offsetWidth - 8));
+            const top = Math.max(8, Math.min(event.clientY, window.innerHeight - menu.offsetHeight - 8));
+            menu.style.left = `${left}px`;
+            menu.style.top = `${top}px`;
+
+            setTimeout(() => {
+                document.addEventListener("pointerdown", dismissOutside, true);
+                document.addEventListener("keydown", dismissEscape, true);
+            }, 0);
+        });
+
+        // Preserve the collapsed state when channel snapshots re-render this list.
+        createdServerTextChannels.append(heading);
+        if (initiallyCollapsed) {
+            let row = heading.nextElementSibling;
+            while (row && !row.classList.contains("created-server-category-heading")) {
+                if (row.classList.contains("created-server-channel-item")) row.style.display = "none";
+                row = row.nextElementSibling;
+            }
+        }
+    }
     // Channels without a valid category remain at the top.
     channelItems
         .filter(channel => !channel.parentCategoryId ||
@@ -4712,42 +4868,54 @@ document.querySelector('[data-cosmetic="silver-gif"]')?.addEventListener("click"
 });
 
 
-/* Native context-menu suppression and channel/category menu fallback */
+/* Native context-menu suppression and channel menu fallback.
+   Category context menus are handled directly by the owner-only category renderer. */
 document.addEventListener("contextmenu", function(event) {
   const serverIcon = event.target.closest(".server-icon.created-server");
   const channelRow = event.target.closest(".created-server-channel-item");
   const category = event.target.closest(".created-server-category-heading");
-  if (!serverIcon && !channelRow && !category) return;
+
+  // Let the direct category handler decide whether the current user is the owner.
+  if (category) return;
+  if (!serverIcon && !channelRow) return;
+
   event.preventDefault();
-  if (serverIcon) return; // its own menu handler handles the menu
+  if (serverIcon) return;
+
   closeServerContextMenu();
   const menu = document.createElement("div");
   menu.className = "dl-context-menu";
-  menu.setAttribute("role","menu");
-  const add = (label,fn,danger=false) => {
-    const b=document.createElement("button"); b.type="button";
-    b.className="dl-context-item"+(danger?" danger":""); b.textContent=label;
-    b.onclick=()=>{menu.remove();fn();}; menu.appendChild(b);
+  menu.setAttribute("role", "menu");
+
+  const add = (label, fn, danger = false) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "dl-context-item" + (danger ? " danger" : "");
+    button.textContent = label;
+    button.onclick = () => { menu.remove(); fn(); };
+    menu.appendChild(button);
   };
-  if(channelRow){
-    const id=channelRow.dataset.channelId, type=channelRow.dataset.channelType;
-    const name=channelRow.querySelector(".created-server-channel-name")?.textContent||"Channel";
-    add("Copy Channel ID",()=>void navigator.clipboard?.writeText(String(id||"")));
-    if(type==="voice") add("Open Voice Channel",()=>channelRow.querySelector(".created-server-channel-button")?.click());
-    else add("Open Channel",()=>channelRow.querySelector(".created-server-channel-button")?.click());
-    const channel=(createdServerChannels||[]).find(x=>String(x.id)===String(id));
-    if(channel && (currentServerHasPermission("manageChannels")||activeCreatedServerOwnerUid===currentUser?.uid))
-      add("Delete Channel",()=>void deleteCreatedServerChannel(channel),true);
-  } else if(category){
-    add("Create Channel",()=>category.querySelector(".created-server-category-add")?.click());
-    add("Delete Category",()=>category.querySelector(".created-server-channel-delete")?.click(),true);
+
+  if (channelRow) {
+    const id = channelRow.dataset.channelId;
+    const type = channelRow.dataset.channelType;
+    const channelName = channelRow.querySelector(".created-server-channel-name")?.textContent || "Channel";
+    add("Copy Channel ID", () => void navigator.clipboard?.writeText(String(id || "")));
+    add(type === "voice" ? "Open Voice Channel" : "Open Channel", () =>
+      channelRow.querySelector(".created-server-channel-button")?.click()
+    );
+    const channel = (createdServerChannels || []).find(item => String(item.id) === String(id));
+    if (channel && activeCreatedServerOwnerUid === currentUser?.uid) {
+      add("Delete Channel", () => void deleteCreatedServerChannel(channel), true);
+    }
   }
-  menu.style.left=Math.max(8,Math.min(event.clientX,window.innerWidth-220))+"px";
-  menu.style.top=Math.max(8,Math.min(event.clientY,window.innerHeight-180))+"px";
+
+  menu.style.left = Math.max(8, Math.min(event.clientX, window.innerWidth - 220)) + "px";
+  menu.style.top = Math.max(8, Math.min(event.clientY, window.innerHeight - 180)) + "px";
   document.body.appendChild(menu);
-  serverContextMenu=menu;
-  setTimeout(()=>document.addEventListener("click",()=>menu.remove(),{once:true}),0);
-},true);
+  serverContextMenu = menu;
+  setTimeout(() => document.addEventListener("click", closeServerContextMenu, { once: true }), 0);
+}, true);
 
 // Dismiss voice/activity popups when tapping outside their dialog surface.
 document.addEventListener("pointerdown", (event) => {
