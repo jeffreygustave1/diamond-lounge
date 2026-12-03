@@ -45,7 +45,7 @@ button{color:inherit;}
 .voice-status{min-height:0;margin:0 0 9px;color:var(--muted);font-size:11px;line-height:1.4;}
 .voice-buttons{display:flex;gap:7px;}
 .voice-toggle-btn{position:relative;z-index:2;flex:1;width:auto;margin:0;padding:8px 5px;border:0;border-radius:7px;background:linear-gradient(135deg,#b99a5c,#8b7040);color:#16140f;font-size:11px;font-weight:700;cursor:pointer;pointer-events:auto;}
-.voice-toggle-btn.secondary{border:1px solid #444148;background:#2c2c30;color:#e5e0d5;}
+.voice-toggle-btn.secondary{border:1px solid rgba(226,205,157,.22);background:rgba(24,23,21,.55);color:#e5e0d5;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
 .voice-toggle-btn:disabled{opacity:.5;cursor:not-allowed;}
 .voice-participants{margin-top:12px;}
 .voice-participants h4{font-size:9px;letter-spacing:.14em;color:#89878a;}
