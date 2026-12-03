@@ -29,7 +29,7 @@
   window.fetch=async(...args)=>{
     let label="";try{label=typeof args[0]==="string"?args[0]:(args[0]?.url||"request");}catch{}
     try{const response=await originalFetch(...args);if(!response.ok)record("HTTP request failure",response.status+" "+response.statusText,{url:label});return response;}
-    catch(error){record("Network failure",safeDetails(error),{url:label});throw error;}
+    catch(error){const cancelled=error?.name==="AbortError";record(cancelled?"Request cancelled":"Network failure",safeDetails(error),{url:label});throw error;}
   };
   function redact(value){return String(value??"").replace(/(token|password|passwd|secret|authorization|api[_-]?key|credential)([=: ]+)[^&\\s,;]+/gi,"$1$2[REDACTED]").replace(/([?&](?:token|key|auth|password|secret)=)[^&\\s]+/gi,"$1[REDACTED]");}
   function reportText(){const header=["DIAMOND LOUNGE DIAGNOSTIC REPORT","Time: "+new Date().toISOString(),"Page: "+location.origin+location.pathname,"Browser: "+navigator.userAgent,"Events captured: "+entries.length,""];return header.concat(entries.map((e,i)=>[i+1,e.time,e.type,redact(e.message),redact(JSON.stringify(e.details))].join("\n")).join("\n\n")).join("\n");}
