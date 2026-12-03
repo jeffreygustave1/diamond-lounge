@@ -3067,6 +3067,25 @@ function addMobileVoiceChrome(call, channelName) {
         }
         if (action === "settings") openCreatedServerVoiceSettings();
     });
+    // Mobile voice UI auto-hide: reveal on interaction, hide after 3 seconds.
+    // Scoped to this mobile call instance; the desktop voice UI is never touched.
+    let autoHideTimer = null;
+    const revealVoiceChrome = () => {
+        call.classList.remove("dl-auto-hide-ui");
+        clearTimeout(autoHideTimer);
+        autoHideTimer = setTimeout(() => {
+            if (!call.isConnected) return;
+            if (!menu.hidden) {
+                revealVoiceChrome();
+                return;
+            }
+            call.classList.add("dl-auto-hide-ui");
+        }, 3000);
+    };
+    call.addEventListener("pointerdown", revealVoiceChrome, true);
+    menu.addEventListener("pointerdown", revealVoiceChrome, true);
+    revealVoiceChrome();
+
 }
 
 function openPrimaryVoiceCall(channelName, roomId) {
