@@ -8676,3 +8676,81 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     opacity: 0 !important; pointer-events: none !important; transform: translateY(8px) !important;
   }
 }
+
+
+/* MOBILE VOICE PANEL FINAL ALIGNMENT — separate channel title/status rows and equal-size controls. */
+@media (max-width: 900px) {
+  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-header {
+    grid-template-columns: 42px minmax(0,1fr) 26px 28px !important;
+    grid-template-rows: 32px 17px !important;
+    min-height: 59px !important;
+    align-items: center !important;
+    padding-bottom: 6px !important;
+  }
+  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-gem {
+    grid-column: 1 !important;
+    grid-row: 1 / 3 !important;
+    font-size: 34px !important;
+  }
+  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-room {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    min-height: 30px !important;
+    align-self: center !important;
+  }
+  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-room span {
+    display: block !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 18px !important;
+    line-height: 1.15 !important;
+  }
+  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-room b {
+    right: -26px !important;
+    top: 3px !important;
+  }
+  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-status {
+    grid-column: 2 / 4 !important;
+    grid-row: 2 !important;
+    align-self: center !important;
+    justify-self: start !important;
+    position: static !important;
+    margin: 0 !important;
+    line-height: 14px !important;
+  }
+  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-close {
+    grid-column: 4 !important;
+    grid-row: 1 / 3 !important;
+    align-self: center !important;
+  }
+  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-controls {
+    grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+    align-items: start !important;
+    gap: 5px !important;
+    padding-top: 9px !important;
+  }
+  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-controls button {
+    height: 91px !important;
+    min-height: 91px !important;
+    gap: 5px !important;
+    justify-content: flex-start !important;
+    font-size: 12px !important;
+  }
+  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-orb {
+    width: 68px !important;
+    height: 68px !important;
+    min-width: 68px !important;
+    min-height: 68px !important;
+    box-sizing: border-box !important;
+  }
+  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-orb svg {
+    width: 30px !important;
+    height: 30px !important;
+  }
+  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-controls button.is-danger .dl-mobile-voice-orb {
+    width: 68px !important;
+    height: 68px !important;
+  }
+}
