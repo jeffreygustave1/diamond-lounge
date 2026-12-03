@@ -7485,3 +7485,102 @@ button {
     display: none !important;
   }
 }
+
+
+/* =========================================================
+   SINGLE-CLICK EXPANSION — third-column voice stage
+   Shared by desktop and mobile; never portals media to body.
+   ========================================================= */
+.created-server-voice-call .created-server-voice-stage.dl-media-stage-expanded {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-rows: max-content !important;
+    align-content: start !important;
+    justify-items: stretch !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    max-height: 100% !important;
+}
+.created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-tile.dl-media-expanded,
+.created-server-voice-stage.dl-media-stage-expanded > .dl-watch-voice-tile.dl-media-expanded {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    order: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: min(58vh, 520px) !important;
+    max-height: min(64vh, 620px) !important;
+    aspect-ratio: auto !important;
+    position: relative !important;
+    overflow: hidden !important;
+    z-index: 6 !important;
+    border: 1px solid rgba(225,201,143,.58) !important;
+    border-radius: 14px !important;
+}
+.created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-tile:not(.dl-media-expanded),
+.created-server-voice-stage.dl-media-stage-expanded > .dl-watch-voice-tile:not(.dl-media-expanded) {
+    order: 2 !important;
+}
+.created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-remote-media {
+    display: block !important;
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    order: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+    overflow: visible !important;
+    background: transparent !important;
+}
+.created-server-voice-stage.dl-media-stage-expanded .remote-video-screen.dl-media-expanded {
+    display: flex !important;
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    height: min(58vh, 520px) !important;
+    min-height: 220px !important;
+    max-height: min(64vh, 620px) !important;
+    position: relative !important;
+    inset: auto !important;
+    margin: 0 !important;
+    order: 0 !important;
+    overflow: hidden !important;
+}
+.created-server-voice-stage.dl-media-stage-expanded .dl-media-expanded video,
+.created-server-voice-stage.dl-media-stage-expanded .dl-media-expanded iframe {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+}
+.created-server-voice-stage.dl-media-stage-expanded .created-server-voice-tile:not(.dl-media-expanded),
+.created-server-voice-stage.dl-media-stage-expanded .dl-watch-voice-tile:not(.dl-media-expanded) {
+    order: 2 !important;
+}
+.dl-media-minimize {
+    position: absolute !important;
+    top: 10px !important;
+    right: 10px !important;
+    z-index: 40 !important;
+    width: 38px !important;
+    height: 38px !important;
+    border: 1px solid rgba(225,201,143,.65) !important;
+    border-radius: 50% !important;
+    background: rgba(14,15,18,.92) !important;
+    color: #f4f0e8 !important;
+    cursor: pointer !important;
+}
+@media (max-width: 900px) {
+    .created-server-voice-call .created-server-voice-stage.dl-media-stage-expanded {
+        grid-template-columns: minmax(0, 1fr) !important;
+        max-height: 100% !important;
+    }
+    .created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-tile.dl-media-expanded,
+    .created-server-voice-stage.dl-media-stage-expanded > .dl-watch-voice-tile.dl-media-expanded,
+    .created-server-voice-stage.dl-media-stage-expanded .remote-video-screen.dl-media-expanded {
+        min-height: min(48vh, 420px) !important;
+        height: min(48vh, 420px) !important;
+        max-height: 52vh !important;
+    }
+}
