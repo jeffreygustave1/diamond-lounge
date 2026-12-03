@@ -8385,3 +8385,20 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     display: none !important;
   }
 }
+
+
+/* MOBILE ONLY — voice call chrome fades after inactivity and returns on touch. */
+@media (max-width: 900px) {
+  #loungeVoiceCallView .dl-mobile-voice-call .dl-mobile-voice-header,
+  #loungeVoiceCallView .dl-mobile-voice-call .dl-mobile-voice-controls {
+    transition: opacity .25s ease, transform .25s ease !important;
+    opacity: 1;
+  }
+
+  #loungeVoiceCallView .dl-mobile-voice-call.dl-auto-hide-ui .dl-mobile-voice-header,
+  #loungeVoiceCallView .dl-mobile-voice-call.dl-auto-hide-ui .dl-mobile-voice-controls {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateY(8px) !important;
+  }
+}
