@@ -6993,3 +6993,28 @@ button {
     stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
   }
 }
+
+
+/* Default VIP-LOUNGE voice actions — mobile touch support. */
+@media (max-width: 600px) {
+  .voice-channel-list .voice-row-head { position: relative; }
+  .voice-channel-list .voice-row-head > .voice-channel { padding-right: 76px !important; }
+  .voice-channel-list .dl-default-voice-actions {
+    position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+    display: flex; align-items: center; gap: 4px; z-index: 5;
+    opacity: 1; visibility: visible; pointer-events: auto;
+  }
+  .voice-channel-list .dl-default-voice-action {
+    width: 29px; height: 29px; display: grid; place-items: center;
+    padding: 5px; border: 0; border-radius: 6px;
+    background: rgba(199,169,107,.10); color: #d7bd88;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .voice-channel-list .dl-default-voice-action:active {
+    background: rgba(199,169,107,.24); color: #f0d8a3;
+  }
+  .voice-channel-list .dl-default-voice-action svg {
+    width: 18px; height: 18px; fill: none; stroke: currentColor;
+    stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+  }
+}
