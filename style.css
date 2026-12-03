@@ -7799,3 +7799,29 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     max-width: 100% !important;
   }
 }
+
+/* Clickable author names open member actions on desktop and mobile. */
+.dl-clickable-member-name {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(199, 169, 107, 0.38);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.dl-clickable-member-name:hover,
+.dl-clickable-member-name:focus-visible {
+  color: var(--accent, #d6b978);
+  text-decoration-color: currentColor;
+  outline: none;
+}
