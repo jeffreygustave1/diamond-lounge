@@ -156,6 +156,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
       ownTile.screen.append(player);
       ownControls = document.createElement("div");
       ownControls.className = "dl-watch-member-controls";
+      ownControls.hidden = true;
       ownControls.innerHTML = `
         <button type="button" data-watch-action="back" aria-label="Back 10 seconds">−10</button>
         <button type="button" data-watch-action="toggle" aria-label="Play or pause video">▶ Play</button>
@@ -543,6 +544,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     ownPlaybackPosition=0; ownPlaybackStartedAt=Date.now(); ownPlaybackAction="play";
     if(!ownTile) mountOwnTile();
     ownTile.title.textContent="Your Watch";
+    if (ownControls) ownControls.hidden = false;
     ownTile.tile.querySelector("small").textContent=shared?"Shared with voice channel":"Only visible to you";
     mountOwnTile();
     remoteAudioEnabled=true; refreshSoundButtons();
