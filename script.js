@@ -3008,8 +3008,11 @@ function addMobileVoiceChrome(call, channelName) {
     const mobileDiamond = header.querySelector(".dl-mobile-voice-gem");
     const mobileDiamondImg = mobileDiamond?.querySelector("img");
     if (mobileDiamond && mobileDiamondImg) {
-        mobileDiamond.style.setProperty("overflow", "visible", "important");
+        mobileDiamond.style.setProperty("width", "42px", "important");
+        mobileDiamond.style.setProperty("min-width", "42px", "important");
         mobileDiamond.style.setProperty("position", "relative", "important");
+        mobileDiamond.style.setProperty("overflow", "visible", "important");
+        mobileDiamond.style.setProperty("flex-shrink", "0", "important");
         mobileDiamond.style.setProperty("z-index", "10", "important");
         mobileDiamondImg.style.setProperty("width", "34px", "important");
         mobileDiamondImg.style.setProperty("height", "34px", "important");
@@ -3019,6 +3022,8 @@ function addMobileVoiceChrome(call, channelName) {
         mobileDiamondImg.style.setProperty("transform", "scale(6)", "important");
         mobileDiamondImg.style.setProperty("transform-origin", "center center", "important");
         mobileDiamondImg.style.setProperty("position", "relative", "important");
+        mobileDiamondImg.style.setProperty("left", "0px", "important");
+        mobileDiamondImg.style.setProperty("top", "0px", "important");
         mobileDiamondImg.style.setProperty("z-index", "11", "important");
     }
     header.querySelector(".dl-mobile-voice-room span").textContent = channelName || "Voice channel";
