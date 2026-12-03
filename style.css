@@ -7927,3 +7927,103 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .dl-name-change-copy{min-width:0}.dl-name-change-copy h3{margin:5px 0;font-size:16px;color:#eef5fb}.dl-name-change-copy p{margin:4px 0;color:#aeb9c5;font-size:12px;line-height:1.5}
 #dlNameChangeStatus{color:#d7bd88}
 @media(max-width:600px){.dl-name-change-card{align-items:stretch;flex-direction:column;padding:14px}.dl-name-change-card .dl-store-buy{width:100%}}
+
+
+/* DIAMOND LOUNGE — voice connection dock spacing and responsive controls. */
+.profile-card.voice-expanded {
+    align-items: stretch !important;
+    row-gap: 12px !important;
+}
+.profile-card > #mainVoiceConnectionPanel {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    flex: 1 0 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 12px 2px 2px !important;
+}
+#mainVoiceConnectionPanel .created-server-voice-connection-top {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+}
+#mainVoiceConnectionPanel .created-server-voice-connection-state {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    line-height: 1.35 !important;
+}
+#mainVoiceConnectionPanel .created-server-voice-connection-room {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 0 2px 2px 36px !important;
+    overflow: visible !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    text-overflow: clip !important;
+    line-height: 1.4 !important;
+    font-size: 11px !important;
+    letter-spacing: .035em !important;
+}
+#mainVoiceConnectionPanel .created-server-voice-quick-actions {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    align-items: center !important;
+    gap: 9px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 3px 0 12px !important;
+    margin: 0 !important;
+}
+#mainVoiceConnectionPanel .created-server-voice-quick-actions button {
+    display: grid !important;
+    place-items: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 42px !important;
+    height: 42px !important;
+    padding: 0 !important;
+    border: 1px solid rgba(199,169,107,.18) !important;
+    border-radius: 10px !important;
+    background: rgba(24,26,31,.72) !important;
+    color: #e8edf4 !important;
+    font-size: 18px !important;
+    line-height: 1 !important;
+}
+#mainVoiceConnectionPanel .created-server-voice-quick-actions button:hover {
+    border-color: rgba(199,169,107,.48) !important;
+    background: rgba(199,169,107,.14) !important;
+}
+#mainVoiceConnectionPanel .dl-screen-share-icon {
+    display: block;
+    width: 20px;
+    height: 20px;
+}
+#mainVoiceConnectionPanel .created-server-voice-user-row {
+    gap: 10px !important;
+    padding-top: 10px !important;
+}
+@media (max-width: 900px) {
+    .profile-card.voice-expanded {
+        row-gap: 10px !important;
+    }
+    .profile-card > #mainVoiceConnectionPanel {
+        gap: 9px !important;
+        padding: 11px 1px 2px !important;
+    }
+    #mainVoiceConnectionPanel .created-server-voice-quick-actions {
+        gap: 7px !important;
+    }
+    #mainVoiceConnectionPanel .created-server-voice-quick-actions button {
+        min-height: 40px !important;
+        height: 40px !important;
+    }
+    #mainVoiceConnectionPanel .created-server-voice-connection-room {
+        font-size: 11px !important;
+    }
+}
