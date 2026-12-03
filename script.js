@@ -980,7 +980,11 @@ async function ensureUserProfile() {
     const ninetyDays = 90 * 24 * 60 * 60 * 1000;
 
     await runTransaction(db, async transaction => {
-        const snapshot = await transaction.get(userRef);
+        const [snapshot, firstWelcomeSnapshot] = await Promise.all([
+            transaction.get(userRef),
+            transaction.get(firstWelcomeRef)
+        ]);
+
         if (!snapshot.exists()) {
             transaction.set(userRef, {
                 uid: currentUser.uid, displayName,
@@ -994,13 +998,22 @@ async function ensureUserProfile() {
             });
             return;
         }
+
         const data = snapshot.data() || {};
         const lastSeenMs = typeof data.lastSeenAt?.toMillis === "function" ? data.lastSeenAt.toMillis() : 0;
         const returningAfterLongAbsence = lastSeenMs > 0 && Date.now() - lastSeenMs >= ninetyDays;
+        const needsFirstWelcome = !lastSeenMs && !firstWelcomeSnapshot.exists();
         const updates = { lastSeenAt: serverTimestamp() };
-        if (returningAfterLongAbsence) updates.lastWelcomeAt = serverTimestamp();
+        if (returningAfterLongAbsence || needsFirstWelcome) updates.lastWelcomeAt = serverTimestamp();
         transaction.update(userRef, updates);
-        if (returningAfterLongAbsence) {
+
+        if (needsFirstWelcome) {
+            transaction.set(firstWelcomeRef, {
+                uid: currentUser.uid, username: "Diamond Lounge", channelId: "general",
+                text: "Welcome @" + displayName + " to Diamond Lounge! We're glad you're here. Make yourself at home and say hello.",
+                timestamp: serverTimestamp()
+            });
+        } else if (returningAfterLongAbsence) {
             transaction.set(doc(db, "messages", returnWelcomeId), {
                 uid: currentUser.uid, username: "Diamond Lounge", channelId: "general",
                 text: "Welcome back @" + displayName + "! It's been a while. We're happy to see you again. 💎",
@@ -1708,7 +1721,7 @@ async function sendDirectMessage() {
             dmStatus.classList.add("error");
         }
     } finally {
-        dmSendButton.disabled = false;
+        dmSendButton.disabled = isGuestAccount() || dmBlockedUids.has(selectedMember?.uid);
     }
 }
 
