@@ -1230,6 +1230,12 @@ button {
     color: #e98a83;
 }
 
+/* Keep the legacy community/member rail from creating a fourth desktop column. */
+#communitySidebar,
+.members {
+    display: none !important;
+}
+
 /* =========================================================
    COMMUNITY / MEMBERS SIDEBAR
 ========================================================= */
