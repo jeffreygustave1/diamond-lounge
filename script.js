@@ -1350,9 +1350,10 @@ function loadMembers() {
             if (uid && displayName) {
                 members.push({
                     uid, displayName,
-                    fullName: String(data.fullName || data.name || ""),
+                    fullName: String(data.fullName || data.name || displayName),
                     username: String(data.username || data.handle || ""),
-                    email: String(data.email || "")
+                    email: String(data.email || ""),
+                    photoURL: String(data.photoURL || data.photoUrl || data.avatarURL || data.avatarUrl || data.profilePictureUrl || data.profileImageUrl || data.avatar || "")
                 });
             }
         });
@@ -1366,7 +1367,8 @@ function loadMembers() {
                 displayName: ownDisplayName,
                 fullName: ownDisplayName,
                 username: ownDisplayName,
-                email: String(currentUser.email || "")
+                email: String(currentUser.email || ""),
+                photoURL: String(currentUser.photoURL || "")
             });
         }
         members.sort((a, b) => a.displayName.localeCompare(b.displayName, undefined, { sensitivity: "base" }));
@@ -1583,11 +1585,21 @@ function renderDmMemberSuggestions() {
             button.setAttribute("aria-selected", "false");
             const avatar = document.createElement("span");
             avatar.className = "dm-suggestion-avatar";
-            avatar.textContent = String(member.displayName || "M").trim().slice(0, 1).toUpperCase();
+            const avatarUrl = String(member.photoURL || member.photoUrl || member.avatarURL || member.avatarUrl || "").trim();
+            if (avatarUrl) {
+                const image = document.createElement("img");
+                image.src = avatarUrl;
+                image.alt = "";
+                image.loading = "lazy";
+                image.referrerPolicy = "no-referrer";
+                avatar.appendChild(image);
+            } else {
+                avatar.textContent = String(member.displayName || "M").trim().slice(0, 1).toUpperCase();
+            }
             const copy = document.createElement("span");
             copy.className = "dm-suggestion-copy";
             const name = document.createElement("strong");
-            name.textContent = member.displayName || "Member";
+            name.textContent = member.fullName || member.displayName || "Member";
             const hint = document.createElement("small");
             const isSelf = member.uid === currentUser?.uid;
             hint.textContent = isSelf ? "Your profile" : (dmFriendUids.has(member.uid) ? "Friend · Open private message" : (dmOutgoingFriendUids.has(member.uid) ? "Friend request sent" : "Diamond Lounge member"));
@@ -1603,29 +1615,6 @@ function renderDmMemberSuggestions() {
             });
             item.appendChild(button);
             if (!isSelf) {
-            const friendAction = document.createElement("button");
-            friendAction.type = "button";
-            friendAction.className = "dm-suggestion-friend";
-            friendAction.textContent = dmFriendUids.has(member.uid) ? "Friends" : (dmOutgoingFriendUids.has(member.uid) ? "Sent" : "Add friend");
-            friendAction.disabled = dmFriendUids.has(member.uid) || dmOutgoingFriendUids.has(member.uid);
-            friendAction.addEventListener("click", async event => {
-                event.preventDefault(); event.stopPropagation();
-                friendAction.disabled = true;
-                try {
-                    const result = await sendOrAcceptDmFriendRequest(member);
-                    friendAction.textContent = result === "accepted" ? "Friends" : "Sent";
-                    friendAction.disabled = true;
-                    if (dmStatus) dmStatus.textContent = result === "accepted"
-                        ? "Friend request accepted."
-                        : result === "already-sent" ? "Friend request already sent." : "Friend request sent.";
-                } catch (error) {
-                    console.error("Friend request send failed:", error);
-                    friendAction.disabled = false;
-                    friendAction.textContent = "Try again";
-                    if (dmStatus) dmStatus.textContent = "Friend request failed (" + (error.code || "error") + ").";
-                }
-            });
-            item.appendChild(friendAction);
             const options = document.createElement("button");
             options.type = "button";
             options.className = "dm-suggestion-options";
