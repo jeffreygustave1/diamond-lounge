@@ -9242,3 +9242,50 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   .dl-dm-profile-overlay {padding:12px !important;}
   .dl-dm-profile-card {width:min(360px,100%) !important;padding:0 18px 20px !important;}
 }
+
+
+/* DESKTOP VOICE MEDIA LAYOUT: align collapsed tiles and preserve Watch Lounge sizing. */
+@media (min-width: 901px) {
+  .created-server-voice-stage {
+    grid-template-rows: minmax(0, 1fr) 293px !important;
+    grid-auto-rows: 293px !important;
+    align-items: stretch !important;
+  }
+
+  .created-server-voice-stage > .dl-watch-voice-tile {
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    align-self: stretch !important;
+  }
+
+  .created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen {
+    height: 816px !important;
+    min-height: 0 !important;
+    max-height: 816px !important;
+    aspect-ratio: 16 / 9 !important;
+    overflow: hidden !important;
+  }
+
+  .created-server-voice-stage > .dl-watch-voice-tile .dl-watch-player,
+  .created-server-voice-stage > .dl-watch-voice-tile iframe.dl-watch-video-host {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .created-server-voice-stage >
+  .remote-video-screen.created-server-screen-share-tile {
+    max-width: none !important;
+    transform: translateX(0) !important;
+  }
+
+  .created-server-voice-stage >
+  .created-server-voice-tile.is-self:not(.dl-watch-voice-tile):not(.dl-media-expanded) {
+    transform: translateX(96px) !important;
+  }
+
+  .created-server-voice-stage >
+  .created-server-voice-tile:not(.dl-watch-voice-tile):not(.is-self):not(.dl-media-expanded) {
+    transform: translateX(192px) !important;
+  }
+}
