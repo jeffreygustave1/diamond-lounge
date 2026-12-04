@@ -9362,3 +9362,78 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     height: 100% !important;
   }
 }
+
+
+/* DESKTOP VOICE STAGE: apply the same centered wrapping row to every desktop voice workspace.
+   Covers the main lounge and every created-server voice stage. Mobile-specific
+   stages use .created-server-voice-stage-mobile and are intentionally excluded. */
+@media (min-width: 901px) {
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile) {
+    position: relative !important;
+    inset: auto !important;
+    display: flex !important;
+    flex-flow: row wrap !important;
+    justify-content: center !important;
+    align-content: center !important;
+    align-items: stretch !important;
+    gap: 1% !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 1% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    pointer-events: auto !important;
+    box-sizing: border-box !important;
+  }
+
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile) >
+  :is(.created-server-voice-tile, .remote-video-tile) {
+    position: relative !important;
+    inset: auto !important;
+    flex: 0 0 24.25% !important;
+    width: 24.25% !important;
+    min-width: 0 !important;
+    max-width: 24.25% !important;
+    height: 293px !important;
+    min-height: 0 !important;
+    max-height: 293px !important;
+    margin: 0 !important;
+    align-self: stretch !important;
+    transform: none !important;
+    translate: none !important;
+    box-sizing: border-box !important;
+  }
+
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile) >
+  .created-server-voice-empty {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile) >
+  .dl-watch-voice-tile {
+    display: grid !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    justify-items: stretch !important;
+    align-content: stretch !important;
+  }
+
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile) .dl-watch-video-screen {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    overflow: hidden !important;
+  }
+
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile) .dl-watch-video-screen .dl-watch-player,
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile) .dl-watch-video-screen iframe.dl-watch-video-host {
+    width: 100% !important;
+    height: 100% !important;
+  }
+}
