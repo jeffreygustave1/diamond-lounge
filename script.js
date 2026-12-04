@@ -1349,7 +1349,7 @@ function loadMembers() {
             const data = entry.data() || {};
             const uid = String(data.uid || entry.id || "");
             const displayName = String(data.displayName || data.fullName || data.username || data.name || "").trim();
-            if (uid && uid !== currentUser.uid && displayName) {
+            if (uid && displayName) {
                 members.push({
                     uid, displayName,
                     fullName: String(data.fullName || data.name || ""),
@@ -1579,16 +1579,20 @@ function renderDmMemberSuggestions() {
             const name = document.createElement("strong");
             name.textContent = member.displayName || "Member";
             const hint = document.createElement("small");
-            hint.textContent = dmFriendUids.has(member.uid) ? "Friend · Open private message" : (dmOutgoingFriendUids.has(member.uid) ? "Friend request sent" : "Diamond Lounge member");
+            const isSelf = member.uid === currentUser?.uid;
+            hint.textContent = isSelf ? "Your profile" : (dmFriendUids.has(member.uid) ? "Friend · Open private message" : (dmOutgoingFriendUids.has(member.uid) ? "Friend request sent" : "Diamond Lounge member"));
+            button.disabled = isSelf;
+            if (isSelf) button.setAttribute("aria-label", member.displayName + " — your profile");
             copy.append(name, hint);
             button.append(avatar, copy);
-            button.addEventListener("click", () => {
+            if (!isSelf) button.addEventListener("click", () => {
                 memberSearch.value = "";
                 renderDmMemberSuggestions();
                 renderMembers();
                 void openConversation(member);
             });
             item.appendChild(button);
+            if (!isSelf) {
             const friendAction = document.createElement("button");
             friendAction.type = "button";
             friendAction.className = "dm-suggestion-friend";
@@ -1638,6 +1642,7 @@ function renderDmMemberSuggestions() {
             });
             item.appendChild(options);
             attachDmMemberMenu(item, member);
+            }
             dmMemberSuggestions.appendChild(item);
         });
     }
