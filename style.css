@@ -3594,6 +3594,7 @@ button {
     color: #fff;
     font-size: 11px;
 }
+@media (max-width: 900px) {
 .created-server-voice-call.is-screen-sharing .created-server-voice-stage {
     position: absolute;
     top: 14px;
@@ -3645,6 +3646,8 @@ button {
 }
 .created-server-voice-call.is-screen-sharing .created-server-voice-toolbar {
     z-index: 12;
+}
+
 }
 .created-server-local-screen {
     position: relative !important;
@@ -6568,96 +6571,6 @@ button {
 }
 
 
-/* DESKTOP VOICE STAGE — fit Watch card to its 16:9 video and compact member tiles.
-   Intentionally desktop-only; mobile layout remains unchanged. */
-@media (min-width: 901px) {
-  .created-server-voice-stage {
-    align-items: start !important;
-    align-content: start !important;
-    grid-auto-rows: max-content !important;
-    gap: 12px !important;
-  }
-
-  .created-server-voice-stage > .dl-watch-voice-tile {
-    position: relative !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-self: start !important;
-    justify-self: stretch !important;
-    box-sizing: border-box !important;
-    width: 100% !important;
-    height: fit-content !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    aspect-ratio: auto !important;
-    grid-row: auto !important;
-    padding: 8px !important;
-    gap: 6px !important;
-    overflow: hidden !important;
-  }
-
-  .created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-voice-title {
-    position: relative !important;
-    inset: auto !important;
-    display: flex !important;
-    align-items: center !important;
-    flex: 0 0 auto !important;
-    width: 100% !important;
-    min-height: 22px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  .created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen {
-    position: relative !important;
-    display: block !important;
-    flex: 0 0 auto !important;
-    box-sizing: border-box !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    aspect-ratio: 16 / 9 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-  }
-
-  .created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen > .dl-watch-player,
-  .created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen iframe,
-  .created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen #dlWatchYT {
-    position: absolute !important;
-    inset: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-  }
-
-  .created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile) {
-    align-self: start !important;
-    height: auto !important;
-    min-height: 112px !important;
-    aspect-ratio: auto !important;
-    padding: 8px !important;
-    gap: 6px !important;
-  }
-
-  .created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile) .created-server-voice-avatar {
-    width: 54px !important;
-    height: 54px !important;
-    min-width: 54px !important;
-    min-height: 54px !important;
-    font-size: 21px !important;
-  }
-
-  .created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile) .created-server-voice-name {
-    font-size: 12px !important;
-  }
-}
-
-
 /* WATCH VIDEO — remove the overlaid "Your Watch / Shared with voice channel" label on all devices. */
 .dl-watch-voice-tile > .dl-watch-voice-title {
   display: none !important;
@@ -6758,45 +6671,6 @@ button {
   }
 }
 
-/* DESKTOP SCREEN SHARE — remove the unused vertical space around shared screens.
-   Matches the verified console preview; mobile screen-share layout is unchanged. */
-@media (min-width: 901px) {
-  .created-server-voice-stage > .created-server-screen-share-tile:not([hidden]),
-  .created-server-voice-stage > .created-server-voice-remote-media.has-screen-share:not([hidden]) {
-    aspect-ratio: 16 / 9 !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    align-self: start !important;
-    overflow: hidden !important;
-  }
-
-  .created-server-voice-stage > .created-server-screen-share-tile:not([hidden]) video,
-  .created-server-voice-stage > .created-server-voice-remote-media.has-screen-share:not([hidden]) video {
-    width: 100% !important;
-    height: 100% !important;
-    aspect-ratio: 16 / 9 !important;
-    object-fit: contain !important;
-  }
-}
-
-
-/* DESKTOP WATCH VIDEO CARD — remove the unused space below the player.
-   Matches the verified console preview; mobile layout remains unchanged. */
-@media (min-width: 901px) {
-  .created-server-voice-stage > .dl-watch-voice-tile {
-    aspect-ratio: auto !important;
-    height: fit-content !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    align-self: start !important;
-    grid-row: auto !important;
-    padding: 8px !important;
-    gap: 6px !important;
-  }
-}
-
-
 /* MOBILE VOICE MEDIA CONTROLS — give Watch cards room and make screen shares expandable. */
 @media (max-width: 900px) {
   .created-server-voice-call .created-server-voice-stage > .dl-watch-voice-tile,
@@ -6866,192 +6740,6 @@ button {
     position: fixed !important;
     top: 18px !important;
     right: 18px !important;
-  }
-}
-
-
-/* DESKTOP VOICE CANVAS WIDTH FIX — keep the VIP Lounge stage full-width. */
-@media (min-width: 901px) {
-  #loungeView.is-voice-call > #loungeVoiceCallView:not([hidden]) {
-    display: flex !important;
-    flex: 1 1 0 !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-  }
-  #loungeView.is-voice-call > #loungeVoiceCallView > .created-server-voice-call {
-    position: relative !important;
-    display: grid !important;
-    grid-template-rows: minmax(0, 1fr) !important;
-    flex: 1 1 0 !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    height: 100% !important;
-    overflow: hidden !important;
-  }
-  #loungeView.is-voice-call > #loungeVoiceCallView > .created-server-voice-call > .created-server-voice-stage {
-    position: relative !important;
-    display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)) !important;
-    grid-auto-rows: max-content !important;
-    align-content: start !important;
-    justify-items: stretch !important;
-    flex: 1 1 0 !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    height: 100% !important;
-    padding: 12px !important;
-    gap: 12px !important;
-    overflow: auto !important;
-    background: #000 !important;
-  }
-  #loungeView.is-voice-call > #loungeVoiceCallView .created-server-voice-tile:not(.dl-watch-voice-tile) {
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 180px !important;
-  }
-  #loungeView.is-voice-call > #loungeVoiceCallView .created-server-voice-remote-media {
-    position: absolute !important;
-    inset: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    pointer-events: none !important;
-  }
-}
-
-/* DESKTOP VOICE — retire the obsolete full-stage media surface.
-   voice.js appends active screen-share tiles directly to .created-server-voice-stage.
-   The legacy #screenShareStage inside .created-server-voice-remote-media has
-   higher-specificity display rules that defeat its [hidden] state and leave
-   an empty black layer across the participant grid. Hide only that legacy
-   wrapper on desktop; the mobile voice layout remains unchanged. */
-@media (min-width: 901px) {
-  .created-server-voice-stage > .created-server-voice-remote-media {
-    display: none !important;
-  }
-
-  .created-server-voice-call.is-screen-sharing .created-server-voice-stage {
-    position: relative !important;
-    inset: auto !important;
-    display: grid !important;
-    width: 100% !important;
-    max-width: none !important;
-    pointer-events: auto !important;
-  }
-
-  .created-server-voice-stage > * {
-    pointer-events: auto !important;
-  }
-
-  /* Keep the real screen-share stream as a normal participant-sized tile. */
-  .created-server-voice-stage > .created-server-screen-share-tile:not([hidden]) {
-    position: relative !important;
-    inset: auto !important;
-    display: flex !important;
-    grid-column: auto !important;
-    grid-row: auto !important;
-    width: 100% !important;
-    height: auto !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    aspect-ratio: 1 / 1 !important;
-    overflow: hidden !important;
-  }
-}
-
-/* DESKTOP ONLY — rebuild the voice stage as a normal participant/activity grid.
-   Mobile voice styling is intentionally untouched. The legacy full-stage media
-   surface is retired because voice.js mounts screen tiles directly in the stage. */
-@media (min-width: 901px) {
-  #loungeView.is-voice-call > #loungeVoiceCallView,
-  #loungeView.is-voice-call > #loungeVoiceCallView > .created-server-voice-call {
-    background: transparent !important;
-  }
-
-  #loungeView.is-voice-call > #loungeVoiceCallView > .created-server-voice-call {
-    display: grid !important;
-    position: relative !important;
-    grid-template-rows: minmax(0, 1fr) auto !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-  }
-
-  #loungeView.is-voice-call > #loungeVoiceCallView > .created-server-voice-call > .created-server-voice-remote-media,
-  #loungeView.is-voice-call > #loungeVoiceCallView > .created-server-voice-call > .created-server-voice-stage > .created-server-voice-remote-media {
-    display: none !important;
-  }
-
-  #loungeView.is-voice-call > #loungeVoiceCallView > .created-server-voice-call > .created-server-voice-stage {
-    position: relative !important;
-    inset: auto !important;
-    z-index: 2 !important;
-    display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)) !important;
-    grid-auto-rows: max-content !important;
-    align-content: start !important;
-    justify-items: stretch !important;
-    width: 100% !important;
-    max-width: none !important;
-    height: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 12px !important;
-    gap: 12px !important;
-    overflow: auto !important;
-    background: transparent !important;
-    pointer-events: auto !important;
-  }
-
-  #loungeView.is-voice-call > #loungeVoiceCallView .created-server-voice-stage > * {
-    position: relative !important;
-    inset: auto !important;
-    pointer-events: auto !important;
-  }
-
-  #loungeView.is-voice-call > #loungeVoiceCallView .created-server-voice-call.is-screen-sharing .created-server-voice-tile,
-  #loungeView.is-voice-call > #loungeVoiceCallView .created-server-voice-call.is-screen-sharing .created-server-voice-tile * {
-    pointer-events: auto !important;
-  }
-
-  #loungeView.is-voice-call > #loungeVoiceCallView .created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile) {
-    display: grid !important;
-    width: 100% !important;
-    height: auto !important;
-    min-width: 0 !important;
-    min-height: 180px !important;
-    max-height: none !important;
-    flex: none !important;
-    aspect-ratio: 1 / 1 !important;
-    overflow: hidden !important;
-  }
-
-  #loungeView.is-voice-call > #loungeVoiceCallView .created-server-voice-stage > .created-server-screen-share-tile:not([hidden]) {
-    display: flex !important;
-    width: 100% !important;
-    height: auto !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    flex: none !important;
-    aspect-ratio: 1 / 1 !important;
-    overflow: hidden !important;
-    background: #08090b !important;
-  }
-
-  #loungeView.is-voice-call > #loungeVoiceCallView .created-server-voice-stage > .dl-watch-voice-tile {
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: none !important;
   }
 }
 
@@ -7694,6 +7382,7 @@ button {
 }
 
 
+@media (max-width: 900px) {
 /* =========================================================
    SINGLE-CLICK EXPANSION — third-column voice stage
    Shared by desktop and mobile; never portals media to body.
@@ -7764,6 +7453,8 @@ button {
 .created-server-voice-stage.dl-media-stage-expanded .created-server-voice-tile:not(.dl-media-expanded),
 .created-server-voice-stage.dl-media-stage-expanded .dl-watch-voice-tile:not(.dl-media-expanded) {
     order: 2 !important;
+}
+
 }
 .dl-media-minimize {
     position: absolute !important;
@@ -9246,16 +8937,42 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 
 
 
-/* DIAMOND DESKTOP VOICE LAYOUT — single authoritative rule set.
-   All desktop voice stages use centered wrapping rows with 1% gaps.
-   Mobile stages and all mobile-specific styles are excluded. */
+/* DIAMOND DESKTOP VOICE LAYOUT — one authoritative desktop layout.
+   Created-server stages retain a legacy mobile marker at all widths.
+   The media query, not that marker, separates desktop from mobile. */
 @media (min-width: 901px) {
+  #loungeView.is-voice-call > #loungeVoiceCallView:not([hidden]) {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #loungeView.is-voice-call > #loungeVoiceCallView > .created-server-voice-call {
+    position: relative !important;
+    display: grid !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+    flex: 1 1 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow: hidden !important;
+  }
+
   .created-server-voice-call {
     min-width: 0 !important;
     min-height: 0 !important;
   }
 
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile) {
+  /* VIP Lounge and every created server share the same wrapping row layout. */
+  #loungeVoiceStage.created-server-voice-stage,
+  #createdServerVoiceStage.created-server-voice-stage {
     position: relative !important;
     inset: auto !important;
     display: flex !important;
@@ -9279,8 +8996,8 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     pointer-events: auto !important;
   }
 
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile) >
-  :is(.created-server-voice-tile, .remote-video-screen, .created-server-screen-share-tile) {
+  #loungeVoiceStage.created-server-voice-stage > :is(.created-server-voice-tile, .remote-video-screen, .created-server-screen-share-tile),
+  #createdServerVoiceStage.created-server-voice-stage > :is(.created-server-voice-tile, .remote-video-screen, .created-server-screen-share-tile) {
     position: relative !important;
     inset: auto !important;
     display: flex !important;
@@ -9297,17 +9014,25 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     translate: none !important;
     box-sizing: border-box !important;
     overflow: hidden !important;
+    pointer-events: auto !important;
   }
 
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile) >
-  .created-server-voice-tile.dl-watch-voice-tile {
+  #loungeVoiceStage.created-server-voice-stage > .dl-watch-voice-tile,
+  #createdServerVoiceStage.created-server-voice-stage > .dl-watch-voice-tile {
+    order: -1 !important;
     display: grid !important;
     grid-template-rows: auto minmax(0, 1fr) !important;
     justify-items: stretch !important;
     align-content: stretch !important;
   }
 
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile) .dl-watch-video-screen {
+  #loungeVoiceStage.created-server-voice-stage > .created-server-voice-remote-media,
+  #createdServerVoiceStage.created-server-voice-stage > .created-server-voice-remote-media {
+    display: none !important;
+  }
+
+  #loungeVoiceStage.created-server-voice-stage .dl-watch-video-screen,
+  #createdServerVoiceStage.created-server-voice-stage .dl-watch-video-screen {
     width: 100% !important;
     height: 100% !important;
     min-height: 0 !important;
@@ -9316,26 +9041,33 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     overflow: hidden !important;
   }
 
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile) .dl-watch-video-screen .dl-watch-player,
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile) .dl-watch-video-screen iframe.dl-watch-video-host,
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile) video,
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile) iframe {
+  #loungeVoiceStage.created-server-voice-stage .dl-watch-video-screen .dl-watch-player,
+  #loungeVoiceStage.created-server-voice-stage .dl-watch-video-screen iframe,
+  #loungeVoiceStage.created-server-voice-stage video,
+  #loungeVoiceStage.created-server-voice-stage iframe,
+  #createdServerVoiceStage.created-server-voice-stage .dl-watch-video-screen .dl-watch-player,
+  #createdServerVoiceStage.created-server-voice-stage .dl-watch-video-screen iframe,
+  #createdServerVoiceStage.created-server-voice-stage video,
+  #createdServerVoiceStage.created-server-voice-stage iframe {
     width: 100% !important;
     height: 100% !important;
     max-width: 100% !important;
     max-height: 100% !important;
   }
 
-  /* The selected card occupies a widescreen row; all other cards remain below. */
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded {
+  /* Expanded media is the top 16:9 row; remaining cards wrap underneath. */
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded,
+  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded {
+    display: flex !important;
+    flex-flow: row wrap !important;
     justify-content: center !important;
     align-content: flex-start !important;
     align-items: stretch !important;
     gap: 1% !important;
   }
 
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded >
-  :is(.created-server-voice-tile.dl-media-expanded, .remote-video-screen.dl-media-expanded, .created-server-screen-share-tile.dl-media-expanded) {
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > :is(.created-server-voice-tile.dl-media-expanded, .remote-video-screen.dl-media-expanded, .created-server-screen-share-tile.dl-media-expanded),
+  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > :is(.created-server-voice-tile.dl-media-expanded, .remote-video-screen.dl-media-expanded, .created-server-screen-share-tile.dl-media-expanded) {
     order: -1 !important;
     flex: 0 0 100% !important;
     width: 100% !important;
@@ -9351,16 +9083,16 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     translate: none !important;
   }
 
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded >
-  .dl-media-expanded.dl-watch-voice-tile {
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.dl-watch-voice-tile,
+  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.dl-watch-voice-tile {
     display: grid !important;
     grid-template-rows: auto minmax(0, 1fr) !important;
   }
 
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded >
-  .dl-media-expanded.remote-video-screen video,
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded >
-  .dl-media-expanded.remote-video-screen iframe {
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.remote-video-screen video,
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.remote-video-screen iframe,
+  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.remote-video-screen video,
+  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.remote-video-screen iframe {
     width: 100% !important;
     height: 100% !important;
     object-fit: contain !important;
