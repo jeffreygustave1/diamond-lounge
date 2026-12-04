@@ -404,7 +404,9 @@ service cloud.firestore {
           && request.resource.data.code.size() <= 40
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt == request.time
-          && (request.resource.data.channelId == null || request.resource.data.channelId is string);
+          && (request.resource.data.channelId == null || request.resource.data.channelId is string)
+        && (!('channelName' in request.resource.data) || request.resource.data.channelName is string)
+        && (!('channelType' in request.resource.data) || request.resource.data.channelType in ['text', 'voice']);
         allow update: if false;
         allow delete: if isServerOwner() || hasServerPermission('manageInvites');
       }
@@ -430,7 +432,7 @@ service cloud.firestore {
       allow get: if request.auth != null;
       allow list: if false;
       allow create: if isMemberAccount()
-        && request.resource.data.keys().hasOnly(['code', 'serverId', 'channelId', 'createdBy', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['code', 'serverId', 'channelId', 'channelName', 'channelType', 'createdBy', 'createdAt'])
         && request.resource.data.code == inviteCode
         && request.resource.data.serverId is string
         && request.resource.data.createdBy == request.auth.uid
