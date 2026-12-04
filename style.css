@@ -9295,3 +9295,67 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     translate: none !important;
   }
 }
+
+
+/* DESKTOP VOICE STAGE: keep Watch + three participant cards in a centered 2x2 grid.
+   Scoped above 900px so the mobile voice layout remains unchanged. */
+@media (min-width: 901px) {
+  #loungeVoiceStage.created-server-voice-stage,
+  #createdServerVoiceStage.created-server-voice-stage,
+  .created-server-voice-call .created-server-voice-stage {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 467px)) !important;
+    grid-template-rows: repeat(2, 293px) !important;
+    grid-auto-rows: 293px !important;
+    justify-content: center !important;
+    align-content: center !important;
+    align-items: stretch !important;
+    justify-items: stretch !important;
+    gap: 18px !important;
+    overflow-x: hidden !important;
+  }
+
+  #loungeVoiceStage.created-server-voice-stage > .created-server-voice-tile,
+  #createdServerVoiceStage.created-server-voice-stage > .created-server-voice-tile,
+  .created-server-voice-call .created-server-voice-stage > .created-server-voice-tile {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 293px !important;
+    min-height: 0 !important;
+    max-height: 293px !important;
+    align-self: stretch !important;
+    justify-self: stretch !important;
+    transform: none !important;
+    translate: none !important;
+    box-sizing: border-box !important;
+  }
+
+  #loungeVoiceStage.created-server-voice-stage > .dl-watch-voice-tile,
+  #createdServerVoiceStage.created-server-voice-stage > .dl-watch-voice-tile,
+  .created-server-voice-call .created-server-voice-stage > .dl-watch-voice-tile {
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    justify-items: stretch !important;
+    align-content: stretch !important;
+  }
+
+  #loungeVoiceStage .dl-watch-video-screen,
+  #createdServerVoiceStage .dl-watch-video-screen,
+  .created-server-voice-call .dl-watch-video-screen {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    overflow: hidden !important;
+  }
+
+  #loungeVoiceStage .dl-watch-video-screen .dl-watch-player,
+  #loungeVoiceStage .dl-watch-video-screen iframe.dl-watch-video-host,
+  #createdServerVoiceStage .dl-watch-video-screen .dl-watch-player,
+  #createdServerVoiceStage .dl-watch-video-screen iframe.dl-watch-video-host,
+  .created-server-voice-call .dl-watch-video-screen .dl-watch-player,
+  .created-server-voice-call .dl-watch-video-screen iframe.dl-watch-video-host {
+    width: 100% !important;
+    height: 100% !important;
+  }
+}
