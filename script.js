@@ -1546,9 +1546,9 @@ function renderDmMemberSuggestions() {
     }
 
     const normalizeMemberSearch = value => String(value || "")
-        .normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
-        .replace(/[^\\p{L}\\p{N}]+/gu, " ").trim().toLocaleLowerCase();
-    const terms = normalizeMemberSearch(searchText).split(/\\s+/).filter(Boolean);
+        .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLocaleLowerCase();
+    const terms = normalizeMemberSearch(searchText).split(/\s+/).filter(Boolean);
     const matches = members
         .filter(member => {
             const searchable = normalizeMemberSearch([
