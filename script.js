@@ -6028,9 +6028,17 @@ document.addEventListener("pointerdown", (event) => {
 
     function mediaTileFrom(target) {
         if (!(target instanceof Element)) return null;
-        return target.closest(
+        const tile = target.closest(
             ".remote-video-screen, .dl-watch-voice-tile, .created-server-voice-tile"
         );
+        // Desktop screen shares live inside the remote-media stage wrapper.
+        // Expand that direct stage child so it participates in the same row
+        // and can be swapped with any other expanded tile.
+        if (tile?.matches(".remote-video-screen") &&
+            window.matchMedia("(min-width: 901px)").matches) {
+            return tile.closest(".created-server-voice-remote-media") || tile;
+        }
+        return tile;
     }
 
     function stageFrom(tile) {
@@ -6050,6 +6058,7 @@ document.addEventListener("pointerdown", (event) => {
             tile.classList.add("dl-media-expanded");
             tile.setAttribute("aria-expanded", "true");
             expandedTiles.add(tile);
+            window.dispatchEvent(new CustomEvent("diamond-media-expanded-change"));
 
             tile.querySelector(".dl-media-minimize")?.remove();
         } else {
@@ -6060,6 +6069,7 @@ document.addEventListener("pointerdown", (event) => {
             if (stage && !stage.querySelector(".dl-media-expanded")) {
                 stage.classList.remove("dl-media-stage-expanded");
             }
+            window.dispatchEvent(new CustomEvent("diamond-media-expanded-change"));
         }
     }
 
