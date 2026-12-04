@@ -142,6 +142,10 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   function applyResponsiveWatchTileSizing(tile) {
     if (!tile) return;
     const desktop = window.matchMedia("(min-width: 901px)").matches;
+    if (desktop && tile.classList.contains("dl-media-expanded")) {
+      Object.keys(desktopWatchTileStyles).forEach(property => tile.style.removeProperty(property));
+      return;
+    }
     Object.entries(desktopWatchTileStyles).forEach(([property, value]) => {
       if (desktop) tile.style.setProperty(property, value, "important");
       else tile.style.removeProperty(property);
@@ -155,6 +159,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     ).forEach(applyResponsiveWatchTileSizing);
   }
 
+  window.addEventListener("diamond-media-expanded-change", syncResponsiveWatchTileSizing);
   window.addEventListener("resize", () => {
     requestAnimationFrame(syncResponsiveWatchTileSizing);
     syncOwnControlsForViewport();
