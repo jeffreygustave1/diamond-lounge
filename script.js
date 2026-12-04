@@ -9,6 +9,7 @@ import {
     addDoc,
     arrayUnion,
     collection,
+    collectionGroup,
     deleteDoc,
     doc,
     getDoc,
@@ -186,6 +187,8 @@ const createdServerMessageStatus = document.getElementById("createdServerMessage
 
 let members = [];
 let dmFriendUids = new Set();
+let dmIncomingFriendRequests = [];
+let dmOutgoingFriendUids = new Set();
 let dmConversationUids = new Set();
 let dmHiddenUids = new Set();
 let dmBlockedUids = new Set();
@@ -913,9 +916,18 @@ onAuthStateChanged(auth, async (user) => {
 
 async function consumeServerInviteFromUrl() {
     const params = new URLSearchParams(window.location.search);
-    const serverId = params.get("serverInvite");
-    const inviteCode = params.get("invite");
-    if (!serverId || !inviteCode || !currentUser) return;
+    const routeMatch = window.location.pathname.match(/^\/invite\/([A-Za-z0-9_-]+)\/?$/);
+    const inviteCode = routeMatch?.[1] || params.get("invite");
+    const serverIdFromQuery = params.get("serverInvite");
+    if (!inviteCode || !currentUser) return;
+
+    let serverId = serverIdFromQuery;
+    if (!serverId) {
+        // Short links resolve the server ID from the invite record.
+        const matches = await getDocs(query(collectionGroup(db, "invites"), where("code", "==", inviteCode), limit(1)));
+        if (!matches.empty) serverId = matches.docs[0].ref.parent.parent?.id || null;
+    }
+    if (!serverId) { alert("This invite is invalid or has expired."); return; }
 
     const inviteRef = doc(db, "servers", serverId, "invites", inviteCode);
     const serverRef = doc(db, "servers", serverId);
@@ -1343,6 +1355,16 @@ function loadMembers() {
         }
     }));
 
+    stops.push(onSnapshot(query(collection(db, "friendRequests"), where("recipientUid", "==", currentUser.uid)), snapshot => {
+        dmIncomingFriendRequests = snapshot.docs.map(entry => ({ id: entry.id, ...entry.data() }));
+        refresh();
+    }, error => console.error("Incoming friend requests failed:", error)));
+
+    stops.push(onSnapshot(query(collection(db, "friendRequests"), where("senderUid", "==", currentUser.uid)), snapshot => {
+        dmOutgoingFriendUids = new Set(snapshot.docs.map(entry => entry.data().recipientUid).filter(Boolean));
+        refresh();
+    }, error => console.error("Outgoing friend requests failed:", error)));
+
     stops.push(onSnapshot(query(collection(db, "friendships"), where("participants", "array-contains", currentUser.uid)), snapshot => {
         dmFriendUids = new Set();
         snapshot.forEach(entry => {
@@ -1395,7 +1417,7 @@ function openDmMemberMenu(member, x, y) {
     const hasConversation = dmConversationUids.has(member.uid);
     const isBlocked = dmBlockedUids.has(member.uid);
     const actions = [
-        [isFriend ? "Remove friend" : "Add member", isFriend ? "remove-friend" : "add-friend"],
+        [isFriend ? "Remove friend" : (dmOutgoingFriendUids.has(member.uid) ? "Request sent" : "Add friend"), isFriend ? "remove-friend" : "add-friend"],
         ["Send DMs", "send-dm"]
     ];
     if (hasConversation) actions.push(["Clear DMs", "clear-dms"]);
@@ -1412,12 +1434,26 @@ function openDmMemberMenu(member, x, y) {
             try {
                 const pairId = getConversationId(currentUser.uid, member.uid);
                 if (action === "add-friend") {
-                    const ref = doc(db, "friendships", pairId);
-                    if (!(await getDoc(ref)).exists()) {
-                        await setDoc(ref, {
-                            participants: [currentUser.uid, member.uid].sort(),
-                            initiatedBy: currentUser.uid, createdAt: serverTimestamp()
+                    const requestRef = doc(db, "friendRequests", pairId);
+                    const existing = await getDoc(requestRef);
+                    if (existing.exists()) {
+                        const request = existing.data() || {};
+                        if (request.senderUid === member.uid && request.recipientUid === currentUser.uid) {
+                            await setDoc(doc(db, "friendships", pairId), {
+                                participants: [currentUser.uid, member.uid].sort(),
+                                initiatedBy: request.senderUid, createdAt: serverTimestamp()
+                            });
+                            await deleteDoc(requestRef);
+                            if (dmStatus) dmStatus.textContent = "Friend request accepted.";
+                        } else if (request.senderUid === currentUser.uid) {
+                            if (dmStatus) dmStatus.textContent = "Friend request already sent.";
+                        }
+                    } else {
+                        await setDoc(requestRef, {
+                            senderUid: currentUser.uid, recipientUid: member.uid,
+                            createdAt: serverTimestamp()
                         });
+                        if (dmStatus) dmStatus.textContent = "Friend request sent.";
                     }
                 } else if (action === "remove-friend") {
                     await deleteDoc(doc(db, "friendships", pairId));
@@ -1555,7 +1591,53 @@ function renderDmMemberSuggestions() {
     memberSearch.setAttribute("aria-expanded", "true");
 }
 
+function renderIncomingFriendRequests() {
+    const host = document.getElementById("dmFriendRequests");
+    if (!host) return;
+    host.replaceChildren();
+    if (!dmIncomingFriendRequests.length) { host.hidden = true; return; }
+    host.hidden = false;
+    const heading = document.createElement("h3");
+    heading.className = "section-heading";
+    heading.textContent = "FRIEND REQUESTS (" + dmIncomingFriendRequests.length + ")";
+    host.appendChild(heading);
+    dmIncomingFriendRequests.forEach(request => {
+        const member = members.find(item => item.uid === request.senderUid);
+        const row = document.createElement("div");
+        row.className = "dl-friend-request-row";
+        const name = document.createElement("span");
+        name.textContent = member?.displayName || "A Diamond Lounge member";
+        const accept = document.createElement("button");
+        accept.type = "button"; accept.textContent = "Accept";
+        accept.addEventListener("click", async () => {
+            accept.disabled = true;
+            try {
+                const pairId = request.id;
+                await setDoc(doc(db, "friendships", pairId), {
+                    participants: [currentUser.uid, request.senderUid].sort(),
+                    initiatedBy: request.senderUid, createdAt: serverTimestamp()
+                });
+                await deleteDoc(doc(db, "friendRequests", pairId));
+            } catch (error) {
+                console.error("Accept friend request failed:", error);
+                accept.disabled = false;
+                if (dmStatus) dmStatus.textContent = "Couldn't accept this friend request (" + (error.code || "error") + ").";
+            }
+        });
+        const decline = document.createElement("button");
+        decline.type = "button"; decline.textContent = "Decline";
+        decline.addEventListener("click", async () => {
+            decline.disabled = true;
+            try { await deleteDoc(doc(db, "friendRequests", request.id)); }
+            catch (error) { console.error("Decline friend request failed:", error); decline.disabled = false; }
+        });
+        row.append(name, accept, decline);
+        host.appendChild(row);
+    });
+}
+
 function renderMembers() {
+    renderIncomingFriendRequests();
     if (!dmMemberList) return;
     dmMemberList.replaceChildren();
     const byUid = new Map(members.map(member => [member.uid, member]));
@@ -3794,11 +3876,8 @@ async function serverInviteDialog(channel=null){
             channelId:channel?.id||null
         });
         if(activeCreatedServerId!==serverId)return;
-        const url=new URL(location.href);
-        url.searchParams.set("serverInvite",serverId);
-        url.searchParams.set("invite",code);
-        url.searchParams.delete("inviteChannel");
-        if(channel)url.searchParams.set("inviteChannel",channel.id);
+        const url=new URL("/invite/"+code, location.origin);
+        // Server and selected channel are resolved from the invite document.
         area.replaceChildren();
         const input=document.createElement("input");
         input.readOnly=true;
