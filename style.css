@@ -9462,7 +9462,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     min-height: 0 !important;
     max-height: none !important;
     aspect-ratio: 16 / 9 !important;
-    margin: 0 0 1% !important;
+    margin: 0 !important;
     transform: none !important;
     translate: none !important;
     overflow: hidden !important;
