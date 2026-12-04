@@ -9321,15 +9321,6 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   color: #12324d !important;
   box-shadow: 0 28px 90px rgba(0,0,0,.48), 0 0 36px rgba(72,166,235,.25), inset 0 1px 0 #fff !important;
 }
-.dl-guest-kick-card::before {
-  content: "◇  DIAMOND LOUNGE  ◇" !important;
-  display: block !important;
-  margin: 0 0 13px !important;
-  color: #397fb6 !important;
-  font-size: 10px !important;
-  font-weight: 800 !important;
-  letter-spacing: .22em !important;
-}
 .dl-guest-kick-eyebrow { color: #397fb6 !important; }
 .dl-guest-kick-card h2 { color: #123b60 !important; }
 .dl-guest-kick-card p { color: #42627d !important; }
