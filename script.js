@@ -1358,6 +1358,19 @@ function loadMembers() {
                 });
             }
         });
+        // Always index the signed-in profile from Firebase Auth as well; the
+        // Firestore displayName can lag behind a recently changed profile name.
+        members = members.filter(member => member.uid !== currentUser.uid);
+        const ownDisplayName = String(currentUser.displayName || "").trim();
+        if (ownDisplayName) {
+            members.push({
+                uid: currentUser.uid,
+                displayName: ownDisplayName,
+                fullName: ownDisplayName,
+                username: ownDisplayName,
+                email: String(currentUser.email || "")
+            });
+        }
         members.sort((a, b) => a.displayName.localeCompare(b.displayName, undefined, { sensitivity: "base" }));
         refresh();
     }, error => {
