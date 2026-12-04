@@ -125,6 +125,7 @@ let sessionId = null;
 let localStream = null;
 let cameraStream = null;
 let screenStream = null;
+let localCameraCanvasPreview = null;
 
 let heartbeatTimer = null;
 
@@ -669,14 +670,29 @@ function syncLocalScreenPreview() {
     refreshScreenShareStageVisibility();
 }
 
+function stopLocalVoiceCameraCanvasPreview() {
+    const active = localCameraCanvasPreview;
+    if (!active) return;
+
+    localCameraCanvasPreview = null;
+    active.stopped = true;
+    if (active.rafId) cancelAnimationFrame(active.rafId);
+    active.canvas.remove();
+}
+
 function syncLocalVoiceCameraPreview() {
     const callTile = user?.uid ? window.diamondVoiceTileRoots?.get(user.uid) : null;
-    if (!callTile) return;
+    if (!callTile) {
+        stopLocalVoiceCameraCanvasPreview();
+        return;
+    }
 
     const existing = callTile.querySelector("#local-voice-camera-preview");
-    if (existing) existing.remove();
 
     if (!cameraOn || !cameraStream) {
+        stopLocalVoiceCameraCanvasPreview();
+        existing?.remove();
+
         // A stopped local camera must never leave the member tile in video mode.
         const embedded = callTile.querySelector(".created-server-embedded-video");
         const embeddedTrackLive = embedded?.querySelector("video")?.srcObject
@@ -687,6 +703,108 @@ function syncLocalVoiceCameraPreview() {
         }
         return;
     }
+
+    const track = cameraStream.getVideoTracks()[0];
+    if (!track || track.readyState !== "live") return;
+
+    // Edge desktop can capture real camera frames while its MediaStream-backed
+    // video elements remain at readyState 0. Draw those same frames to a canvas.
+    // Keep the existing video-element path on mobile and unsupported browsers.
+    const useCanvasPreview =
+        window.matchMedia("(min-width: 901px)").matches &&
+        typeof ImageCapture === "function";
+
+    if (useCanvasPreview) {
+        const active = localCameraCanvasPreview;
+        if (
+            active &&
+            active.track === track &&
+            active.canvas.isConnected &&
+            active.canvas.parentElement === callTile
+        ) {
+            callTile.classList.add("has-camera");
+            return;
+        }
+
+        stopLocalVoiceCameraCanvasPreview();
+        existing?.remove();
+
+        const canvas = document.createElement("canvas");
+        canvas.id = "local-voice-camera-preview";
+        canvas.className = "created-server-local-camera";
+        canvas.setAttribute("aria-label", "Your camera preview");
+        canvas.width = Math.max(1, Number(track.getSettings?.().width) || 640);
+        canvas.height = Math.max(1, Number(track.getSettings?.().height) || 480);
+
+        const context = canvas.getContext("2d", { alpha: false });
+        if (!context) {
+            console.warn("Local camera canvas could not create a 2D context.");
+            return;
+        }
+
+        const state = {
+            canvas,
+            context,
+            track,
+            capture: new ImageCapture(track),
+            rafId: 0,
+            stopped: false,
+            errorLogged: false
+        };
+
+        localCameraCanvasPreview = state;
+        callTile.append(canvas);
+        callTile.classList.add("has-camera");
+
+        const drawNextFrame = async () => {
+            if (state.stopped) return;
+
+            if (
+                !canvas.isConnected ||
+                canvas.parentElement !== callTile ||
+                track.readyState !== "live" ||
+                cameraStream?.getVideoTracks?.()[0] !== track
+            ) {
+                if (localCameraCanvasPreview === state) {
+                    stopLocalVoiceCameraCanvasPreview();
+                }
+                return;
+            }
+
+            try {
+                const frame = await state.capture.grabFrame();
+
+                if (state.stopped || !canvas.isConnected) {
+                    frame.close?.();
+                    return;
+                }
+
+                if (canvas.width !== frame.width || canvas.height !== frame.height) {
+                    canvas.width = frame.width;
+                    canvas.height = frame.height;
+                }
+
+                context.drawImage(frame, 0, 0, canvas.width, canvas.height);
+                frame.close?.();
+            } catch (error) {
+                if (!state.stopped && !state.errorLogged) {
+                    state.errorLogged = true;
+                    console.warn("Local camera canvas frame capture failed:", error);
+                }
+            }
+
+            if (!state.stopped) {
+                state.rafId = requestAnimationFrame(drawNextFrame);
+            }
+        };
+
+        state.rafId = requestAnimationFrame(drawNextFrame);
+        return;
+    }
+
+    stopLocalVoiceCameraCanvasPreview();
+    const current = callTile.querySelector("#local-voice-camera-preview");
+    current?.remove();
 
     const video = document.createElement("video");
     video.id = "local-voice-camera-preview";
