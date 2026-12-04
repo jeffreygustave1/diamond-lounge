@@ -8922,3 +8922,35 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     pointer-events: auto !important;
   }
 }
+
+
+/* Diamond Lounge member search — shared desktop/mobile autocomplete panel */
+.dm-search-wrap { position:relative!important; z-index:80!important; width:100%; overflow:visible!important; }
+#memberSearch { position:relative; z-index:81; width:100%; }
+#dmMemberSuggestions {
+  position:absolute!important; top:calc(100% + 7px)!important; left:0!important; right:0!important;
+  z-index:9999!important; display:flex; flex-direction:column; gap:5px;
+  max-height:min(55vh,420px); overflow-y:auto; margin:0!important; padding:8px!important;
+  list-style:none!important; border:1px solid rgba(142,190,220,.34); border-radius:14px;
+  background:rgba(10,24,39,.97); box-shadow:0 14px 38px rgba(0,0,0,.42), inset 0 1px rgba(255,255,255,.08);
+  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+}
+#dmMemberSuggestions[hidden] { display:none!important; }
+#dmMemberSuggestions > li { display:flex; align-items:center; gap:6px; min-width:0; }
+#dmMemberSuggestions .dm-member-suggestion {
+  display:flex; flex:1 1 auto; align-items:center; gap:10px; min-width:0; padding:9px 10px;
+  border:0; border-radius:10px; color:#edf7ff; background:rgba(255,255,255,.045); text-align:left;
+}
+#dmMemberSuggestions .dm-suggestion-copy { display:flex; flex-direction:column; min-width:0; }
+#dmMemberSuggestions .dm-suggestion-copy strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#dmMemberSuggestions .dm-suggestion-copy small { color:rgba(205,222,235,.68); }
+#dmMemberSuggestions .dm-suggestion-friend, #dmMemberSuggestions .dm-suggestion-options {
+  flex:0 0 auto; min-height:34px; padding:5px 9px; border:1px solid rgba(122,183,220,.28);
+  border-radius:9px; color:#d9efff; background:rgba(78,145,190,.16);
+}
+#dmMemberSuggestions button:disabled { opacity:.6; }
+#dmMemberSuggestions .dm-suggestion-empty { padding:12px; color:rgba(220,235,245,.75); }
+@media(max-width:900px) {
+  .dm-search-wrap { z-index:120!important; }
+  #dmMemberSuggestions { max-height:48dvh; }
+}
