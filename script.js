@@ -1830,9 +1830,42 @@ function renderMembers() {
         });
     });
 }
+let dmMemberSearchLookupTimer = null;
 memberSearch?.addEventListener("input", () => {
     renderDmMemberSuggestions();
     renderMembers();
+
+    // Debounced directory read keeps autocomplete working if the live listener
+    // has not initialized or has gone stale on this page.
+    clearTimeout(dmMemberSearchLookupTimer);
+    if (!currentUser) return;
+    dmMemberSearchLookupTimer = window.setTimeout(async () => {
+        try {
+            const snapshot = await getDocs(collection(db, "users"));
+            const directory = snapshot.docs.map(entry => {
+                const data = entry.data() || {};
+                const uid = String(data.uid || entry.id || "");
+                const displayName = String(data.displayName || data.fullName || data.username || data.name || "").trim();
+                return uid && displayName ? {
+                    uid, displayName,
+                    fullName: String(data.fullName || data.name || ""),
+                    username: String(data.username || data.handle || ""),
+                    email: String(data.email || "")
+                } : null;
+            }).filter(Boolean);
+            members = directory.filter(member => member.uid !== currentUser.uid);
+            const ownName = String(currentUser.displayName || "").trim();
+            if (ownName) members.push({
+                uid: currentUser.uid, displayName: ownName,
+                fullName: ownName, username: ownName,
+                email: String(currentUser.email || "")
+            });
+            renderDmMemberSuggestions();
+            renderMembers();
+        } catch (error) {
+            console.error("DM member autocomplete lookup failed:", error);
+        }
+    }, 250);
 });
 memberSearch?.addEventListener("keydown", event => {
     if (!dmMemberSuggestions || dmMemberSuggestions.hidden) return;
