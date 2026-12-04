@@ -2982,3 +2982,30 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         }
     };
 };
+
+
+// DESKTOP VOICE MEDIA EXPANSION — shared by the main lounge and created servers.
+// Mobile is deliberately excluded; the existing mobile call layout is unchanged.
+if (!window.__dlDesktopVoiceMediaExpansion) {
+  window.__dlDesktopVoiceMediaExpansion = true;
+  document.addEventListener("click", event => {
+    if (window.matchMedia("(max-width: 900px)").matches) return;
+    const stage = event.target.closest?.(".created-server-voice-stage:not(.created-server-voice-stage-mobile)");
+    if (!stage) return;
+    if (event.target.closest("button, a, input, select, textarea, [contenteditable='true']")) return;
+
+    const tile = event.target.closest(".created-server-voice-tile, .remote-video-screen");
+    if (!tile || tile.parentElement !== stage) return;
+
+    const wasExpanded = tile.classList.contains("dl-media-expanded");
+    stage.querySelectorAll(":scope > .dl-media-expanded").forEach(item => {
+      item.classList.remove("dl-media-expanded");
+      item.setAttribute("aria-expanded", "false");
+    });
+    stage.classList.toggle("dl-media-expanded-active", !wasExpanded);
+    if (!wasExpanded) {
+      tile.classList.add("dl-media-expanded");
+      tile.setAttribute("aria-expanded", "true");
+    }
+  });
+}
