@@ -9117,3 +9117,73 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     object-fit: contain !important;
   }
 }
+
+
+/* DESKTOP ONLY — unified expansion/switching for every voice media tile. */
+@media (min-width: 901px) {
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded,
+  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded {
+    order: -1 !important;
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 16 / 9 !important;
+    position: relative !important;
+    inset: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    display: block !important;
+  }
+
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded #screenShareStage,
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded #remoteScreenContainer,
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded #remoteScreenContainer .remote-video-screen,
+  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded #screenShareStage,
+  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded #remoteScreenContainer,
+  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded #remoteScreenContainer .remote-video-screen {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded video,
+  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded video {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+  }
+
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.dl-watch-voice-tile,
+  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.dl-watch-voice-tile,
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.created-server-voice-tile,
+  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.created-server-voice-tile {
+    flex-basis: 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 16 / 9 !important;
+  }
+
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.dl-watch-voice-tile .dl-watch-video-screen,
+  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.dl-watch-voice-tile .dl-watch-video-screen {
+    min-height: 0 !important;
+    height: 100% !important;
+  }
+}
