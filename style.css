@@ -9066,8 +9066,10 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     gap: 1% !important;
   }
 
-  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > :is(.created-server-voice-tile.dl-media-expanded, .remote-video-screen.dl-media-expanded, .created-server-screen-share-tile.dl-media-expanded),
-  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > :is(.created-server-voice-tile.dl-media-expanded, .remote-video-screen.dl-media-expanded, .created-server-screen-share-tile.dl-media-expanded) {
+  /* One expansion geometry for every direct stage tile: Watch, member,
+     camera/member card, and remote screen share. Never inherit fullscreen sizing. */
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded,
+  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded {
     order: -1 !important;
     flex: 0 0 100% !important;
     width: 100% !important;
@@ -9081,6 +9083,8 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     margin: 0 !important;
     transform: none !important;
     translate: none !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
   }
 
   #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.dl-watch-voice-tile,
@@ -9089,12 +9093,27 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     grid-template-rows: auto minmax(0, 1fr) !important;
   }
 
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.created-server-voice-tile:not(.dl-watch-voice-tile),
+  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.created-server-voice-tile:not(.dl-watch-voice-tile) {
+    display: grid !important;
+    place-items: center !important;
+  }
+
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.remote-video-screen,
+  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.remote-video-screen {
+    display: flex !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+  }
+
   #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.remote-video-screen video,
   #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.remote-video-screen iframe,
   #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.remote-video-screen video,
   #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.remote-video-screen iframe {
     width: 100% !important;
     height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
     object-fit: contain !important;
   }
 }
