@@ -9330,12 +9330,12 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   backdrop-filter: blur(18px) saturate(145%) !important;
   -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
 }
-.dl-guest-kick-card {
+#guestVoiceKickDialog .dl-guest-kick-card {
   position: relative !important;
   overflow: hidden !important;
-  border: 1px solid rgba(220,190,125,.72) !important;
+  border: 1px solid rgba(220,190,125,.76) !important;
   border-radius: 24px !important;
-  background: linear-gradient(145deg, rgba(14,31,49,.78), rgba(8,20,35,.64)) !important;
+  background: linear-gradient(145deg, rgba(14,31,49,.64), rgba(8,20,35,.48)) !important;
   color: rgba(247,250,255,.96) !important;
   text-align: center !important;
   box-shadow: 0 28px 90px rgba(0,0,0,.48), 0 0 34px rgba(210,174,103,.16), inset 0 1px 0 rgba(255,255,255,.2) !important;
@@ -9358,6 +9358,13 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 }
 .dl-guest-kick-ok span {
   border: 1px solid rgba(255,239,202,.5) !important;
+  background: rgba(14,29,46,.62) !important;
+  color: #f5dfb1 !important;
+}
+#guestVoiceKickDialog .dl-guest-kick-ok img {
+  opacity: .30 !important;
+}
+#guestVoiceKickDialog .dl-guest-kick-ok span {
   background: rgba(14,29,46,.62) !important;
   color: #f5dfb1 !important;
 }
