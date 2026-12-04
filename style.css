@@ -9297,34 +9297,36 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 }
 
 
-/* DESKTOP VOICE STAGE: keep Watch + three participant cards in a centered 2x2 grid.
-   Scoped above 900px so the mobile voice layout remains unchanged. */
+/* DESKTOP VOICE STAGE: four cards per centered row; additional cards wrap below.
+   Includes Watch, members, camera/video tiles, and local/remote screen shares.
+   Desktop-only: mobile voice layout remains unchanged. */
 @media (min-width: 901px) {
   #loungeVoiceStage.created-server-voice-stage,
   #createdServerVoiceStage.created-server-voice-stage,
   .created-server-voice-call .created-server-voice-stage {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 467px)) !important;
-    grid-template-rows: repeat(2, 293px) !important;
-    grid-auto-rows: 293px !important;
+    display: flex !important;
+    flex-flow: row wrap !important;
     justify-content: center !important;
     align-content: center !important;
     align-items: stretch !important;
-    justify-items: stretch !important;
-    gap: 18px !important;
+    gap: 1% !important;
     overflow-x: hidden !important;
   }
 
   #loungeVoiceStage.created-server-voice-stage > .created-server-voice-tile,
   #createdServerVoiceStage.created-server-voice-stage > .created-server-voice-tile,
-  .created-server-voice-call .created-server-voice-stage > .created-server-voice-tile {
-    width: 100% !important;
+  .created-server-voice-call .created-server-voice-stage > .created-server-voice-tile,
+  #loungeVoiceStage.created-server-voice-stage > .remote-video-screen,
+  #createdServerVoiceStage.created-server-voice-stage > .remote-video-screen,
+  .created-server-voice-call .created-server-voice-stage > .remote-video-screen {
+    flex: 0 0 24.25% !important;
+    width: 24.25% !important;
     min-width: 0 !important;
+    max-width: 24.25% !important;
     height: 293px !important;
     min-height: 0 !important;
     max-height: 293px !important;
     align-self: stretch !important;
-    justify-self: stretch !important;
     transform: none !important;
     translate: none !important;
     box-sizing: border-box !important;
@@ -9333,6 +9335,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   #loungeVoiceStage.created-server-voice-stage > .dl-watch-voice-tile,
   #createdServerVoiceStage.created-server-voice-stage > .dl-watch-voice-tile,
   .created-server-voice-call .created-server-voice-stage > .dl-watch-voice-tile {
+    display: grid !important;
     grid-template-rows: auto minmax(0, 1fr) !important;
     justify-items: stretch !important;
     align-content: stretch !important;
