@@ -9182,3 +9182,63 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   }
   .dl-dm-member-menu { min-width:180px !important; }
 }
+
+/* Read-only member profile opened from the DM directory autocomplete. */
+.dl-dm-profile-overlay {
+  position:fixed !important;inset:0 !important;z-index:10120 !important;
+  display:grid !important;place-items:center !important;padding:18px !important;
+  background:rgba(3,10,18,.66) !important;
+  backdrop-filter:blur(10px) !important;-webkit-backdrop-filter:blur(10px) !important;
+}
+.dl-dm-profile-card {
+  position:relative !important;display:flex !important;flex-direction:column !important;
+  align-items:center !important;width:min(390px,100%) !important;min-height:300px !important;
+  overflow:hidden !important;padding:0 22px 22px !important;
+  border:1px solid rgba(157,207,239,.32) !important;border-radius:22px !important;
+  background:linear-gradient(155deg,rgba(24,43,60,.98),rgba(10,22,34,.98)) !important;
+  color:#f4f8fc !important;text-align:center !important;
+  box-shadow:0 28px 90px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1) !important;
+}
+.dl-dm-profile-cover {
+  position:absolute !important;inset:0 0 auto !important;height:112px !important;
+  background:radial-gradient(ellipse at 50% 0%,rgba(111,190,235,.35),transparent 72%),linear-gradient(120deg,rgba(91,146,183,.2),rgba(255,255,255,.025)) !important;
+  pointer-events:none !important;
+}
+.dl-dm-profile-close {
+  position:absolute !important;top:12px !important;right:13px !important;z-index:2 !important;
+  width:34px !important;height:34px !important;border:1px solid rgba(255,255,255,.16) !important;
+  border-radius:50% !important;background:rgba(7,17,27,.42) !important;
+  color:#f4f8fc !important;font-size:23px !important;line-height:1 !important;cursor:pointer !important;
+}
+.dl-dm-profile-avatar {
+  position:relative !important;display:grid !important;place-items:center !important;
+  width:94px !important;height:94px !important;margin-top:62px !important;overflow:hidden !important;
+  border:3px solid rgba(210,237,252,.78) !important;border-radius:50% !important;
+  background:linear-gradient(145deg,#d9efff,#507b9b) !important;color:#123047 !important;
+  font-size:34px !important;font-weight:750 !important;
+  box-shadow:0 8px 28px rgba(0,0,0,.32),0 0 22px rgba(116,191,235,.18) !important;
+}
+.dl-dm-profile-avatar img {width:100% !important;height:100% !important;object-fit:cover !important;}
+.dl-dm-profile-card h2 {
+  max-width:100% !important;margin:13px 0 3px !important;color:#f7fbff !important;
+  font-size:20px !important;font-weight:750 !important;overflow-wrap:anywhere !important;
+}
+.dl-dm-profile-handle {margin:0 !important;color:rgba(206,228,243,.72) !important;font-size:12px !important;}
+.dl-dm-profile-badges {display:flex !important;flex-wrap:wrap !important;justify-content:center !important;gap:6px !important;margin-top:13px !important;}
+.dl-dm-profile-badges span {
+  padding:5px 9px !important;border:1px solid rgba(159,207,237,.2) !important;
+  border-radius:999px !important;background:rgba(128,185,220,.1) !important;
+  color:#e4f3fc !important;font-size:10px !important;
+}
+.dl-dm-profile-status {max-width:100% !important;margin:15px 0 0 !important;color:rgba(223,237,247,.82) !important;font-size:12px !important;overflow-wrap:anywhere !important;}
+.dl-dm-profile-actions {display:flex !important;justify-content:center !important;width:100% !important;margin-top:18px !important;}
+.dl-dm-profile-actions button {
+  min-width:130px !important;min-height:40px !important;padding:9px 18px !important;
+  border:1px solid rgba(151,202,235,.36) !important;border-radius:999px !important;
+  background:linear-gradient(135deg,rgba(104,174,220,.28),rgba(255,255,255,.08)) !important;
+  color:#f4f9fd !important;font-weight:700 !important;cursor:pointer !important;
+}
+@media(max-width:600px) {
+  .dl-dm-profile-overlay {padding:12px !important;}
+  .dl-dm-profile-card {width:min(360px,100%) !important;padding:0 18px 20px !important;}
+}
