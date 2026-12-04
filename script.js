@@ -921,9 +921,23 @@ async function consumeServerInviteFromUrl() {
     if (!inviteCode || !currentUser) return;
 
     let serverId = serverIdFromQuery;
+    let shortInviteData = null;
     if (!serverId) {
         const shortInvite = await getDoc(doc(db, "inviteCodes", inviteCode));
-        if (shortInvite.exists()) serverId = shortInvite.data().serverId || null;
+        if (shortInvite.exists()) {
+            shortInviteData = shortInvite.data();
+            serverId = shortInviteData.serverId || null;
+        }
+    }
+    if (serverId === "default" && shortInviteData) {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete("invite");
+        window.history.replaceState({}, "", cleanUrl.toString());
+        if (shortInviteData.channelType === "voice") {
+            alert("This invite is for " + (shortInviteData.channelName || "a voice channel") + ". Open that voice channel from VIP-LOUNGE to connect.");
+        }
+        openTextChannel(shortInviteData.channelType === "text" ? (shortInviteData.channelName || "general") : "general");
+        return;
     }
     if (!serverId) { alert("This invite is invalid or has expired."); return; }
 
@@ -3787,42 +3801,42 @@ function openDefaultVoiceChat(channelName) {
     field.focus();
 }
 
-function openDefaultVoiceInvite() {
+async function openDefaultVoiceInvite(channelName = "general", channelType = "text") {
     if (!currentUser || isGuestAccount()) {
         alert("Sign in with a member account to invite people to VIP-LOUNGE.");
         return;
     }
     defaultVoiceChatStop?.();
     defaultVoiceChatStop = null;
-
-    const content = serverFeatureDialog("Invite People to VIP-LOUNGE");
+    const content = serverFeatureDialog("Invite to " + (channelName || "VIP-LOUNGE"));
     content.className = "created-server-feature-content dl-default-voice-invite";
-    const description = sfNode("p", "VIP-LOUNGE is the public Diamond Lounge community. Share this link so someone can sign in and open the community.");
+    const description = sfNode("p", "This short invite opens directly to the selected VIP-LOUNGE channel.");
     const link = document.createElement("input");
-    link.type = "text";
-    link.readOnly = true;
-    link.setAttribute("aria-label", "VIP-LOUNGE invite link");
-    const url = new URL(window.location.href);
-    url.search = "";
-    url.hash = "";
-    link.value = url.toString();
+    link.type = "text"; link.readOnly = true;
+    link.setAttribute("aria-label", "Channel invite link");
     const copy = sfNode("button", "Copy Link");
-    copy.type = "button";
-    copy.className = "created-server-feature-action";
-    const status = sfNode("p", "");
+    copy.type = "button"; copy.className = "created-server-feature-action";
+    const status = sfNode("p", "Generating invite…");
     status.setAttribute("role", "status");
-    copy.addEventListener("click", async () => {
-        try {
-            await navigator.clipboard.writeText(link.value);
-            status.textContent = "Invite link copied.";
-            copy.textContent = "Copied!";
-        } catch (error) {
-            link.focus();
-            link.select();
-            status.textContent = "Copy is unavailable here. The link is selected so you can copy it.";
-        }
-    });
     content.append(description, link, copy, status);
+    try {
+        const code = (crypto.randomUUID?.() || (Date.now() + "-" + Math.random())).replace(/-/g, "").slice(0, 20);
+        await setDoc(doc(db, "inviteCodes", code), {
+            code, serverId: "default", channelName: String(channelName || "general"),
+            channelType: channelType === "voice" ? "voice" : "text",
+            createdBy: currentUser.uid, createdAt: serverTimestamp()
+        });
+        link.value = new URL("/invite/" + code, location.origin).href;
+        status.textContent = "Ready to share.";
+    } catch (error) {
+        console.error("Default channel invite failed:", error);
+        status.textContent = "Invite could not be created (" + (error.code || "error") + ").";
+        copy.disabled = true;
+    }
+    copy.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(link.value); status.textContent = "Invite link copied."; copy.textContent = "Copied!"; }
+        catch { link.focus(); link.select(); status.textContent = "The link is selected so you can copy it."; }
+    });
 }
 
 document.addEventListener("click", event => {
@@ -3833,7 +3847,11 @@ document.addEventListener("click", event => {
     event.preventDefault();
     event.stopPropagation();
     if (activeCreatedServerId) return;
-    if (button.dataset.defaultTextAction === "invite") openDefaultVoiceInvite();
+    if (button.dataset.defaultTextAction === "invite") {
+        const row = button.closest("li");
+        const channelButton = row?.querySelector(".text-channel");
+        openDefaultVoiceInvite(channelButton?.dataset.channel || "general", "text");
+    }
 }, true);
 
 document.addEventListener("click", event => {
@@ -3847,7 +3865,7 @@ document.addEventListener("click", event => {
     const action = button.dataset.defaultVoiceAction;
     const channelName = button.dataset.voiceName || "General Voice";
     if (action === "chat") openDefaultVoiceChat(channelName);
-    if (action === "invite") openDefaultVoiceInvite();
+    if (action === "invite") openDefaultVoiceInvite(channelName, "voice");
 }, true);
 
 function serverFeatureDialog(title){let o=document.getElementById("serverFeatureDialog");if(!o){o=document.createElement("div");o.id="serverFeatureDialog";o.className="created-server-feature-backdrop";o.innerHTML='<section class="created-server-feature-modal"><button type="button" class="created-server-feature-close">×</button><h2></h2><div class="created-server-feature-content"></div></section>';document.body.append(o);o.querySelector("button").onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove();};}o.querySelector("h2").textContent=title;const c=o.querySelector(".created-server-feature-content");c.replaceChildren();return c;}function sfNode(tag,t){const n=document.createElement(tag);n.textContent=t;return n;}
