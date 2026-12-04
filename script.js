@@ -1348,12 +1348,13 @@ function loadMembers() {
         snapshot.forEach(entry => {
             const data = entry.data() || {};
             const uid = String(data.uid || entry.id || "");
-            const displayName = String(data.displayName || data.username || data.name || "").trim();
+            const displayName = String(data.displayName || data.fullName || data.username || data.name || "").trim();
             if (uid && uid !== currentUser.uid && displayName) {
                 members.push({
-                    uid,
-                    displayName,
-                    username: String(data.username || data.name || "")
+                    uid, displayName,
+                    fullName: String(data.fullName || data.name || ""),
+                    username: String(data.username || data.handle || ""),
+                    email: String(data.email || "")
                 });
             }
         });
@@ -1544,12 +1545,18 @@ function renderDmMemberSuggestions() {
         return;
     }
 
+    const normalizeMemberSearch = value => String(value || "")
+        .normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+        .replace(/[^\\p{L}\\p{N}]+/gu, " ").trim().toLocaleLowerCase();
+    const terms = normalizeMemberSearch(searchText).split(/\\s+/).filter(Boolean);
     const matches = members
-        .filter(member => [
-            member.displayName,
-            member.username
-        ].some(value => String(value || "").toLocaleLowerCase().includes(searchText)))
-        .slice(0, 10);
+        .filter(member => {
+            const searchable = normalizeMemberSearch([
+                member.displayName, member.username, member.email, member.fullName
+            ].join(" "));
+            return terms.every(term => searchable.includes(term));
+        })
+        .slice(0, 12);
 
     if (!matches.length) {
         const empty = document.createElement("li");
@@ -1572,7 +1579,7 @@ function renderDmMemberSuggestions() {
             const name = document.createElement("strong");
             name.textContent = member.displayName || "Member";
             const hint = document.createElement("small");
-            hint.textContent = "Open private message";
+            hint.textContent = dmFriendUids.has(member.uid) ? "Friend · Open private message" : (dmOutgoingFriendUids.has(member.uid) ? "Friend request sent" : "Diamond Lounge member");
             copy.append(name, hint);
             button.append(avatar, copy);
             button.addEventListener("click", () => {
@@ -1582,6 +1589,41 @@ function renderDmMemberSuggestions() {
                 void openConversation(member);
             });
             item.appendChild(button);
+            const friendAction = document.createElement("button");
+            friendAction.type = "button";
+            friendAction.className = "dm-suggestion-friend";
+            friendAction.textContent = dmFriendUids.has(member.uid) ? "Friends" : (dmOutgoingFriendUids.has(member.uid) ? "Sent" : "Add friend");
+            friendAction.disabled = dmFriendUids.has(member.uid) || dmOutgoingFriendUids.has(member.uid);
+            friendAction.addEventListener("click", async event => {
+                event.preventDefault(); event.stopPropagation();
+                friendAction.disabled = true;
+                try {
+                    const pairId = getConversationId(currentUser.uid, member.uid);
+                    const requestRef = doc(db, "friendRequests", pairId);
+                    const existing = await getDoc(requestRef);
+                    if (existing.exists() && existing.data()?.senderUid === member.uid) {
+                        await setDoc(doc(db, "friendships", pairId), {
+                            participants: [currentUser.uid, member.uid].sort(),
+                            initiatedBy: member.uid, createdAt: serverTimestamp()
+                        });
+                        await deleteDoc(requestRef);
+                        if (dmStatus) dmStatus.textContent = "Friend request accepted.";
+                    } else if (!existing.exists()) {
+                        await setDoc(requestRef, {
+                            senderUid: currentUser.uid, recipientUid: member.uid,
+                            createdAt: serverTimestamp()
+                        });
+                        if (dmStatus) dmStatus.textContent = "Friend request sent.";
+                    }
+                    friendAction.textContent = "Sent";
+                } catch (error) {
+                    console.error("Friend request send failed:", error);
+                    friendAction.disabled = false;
+                    friendAction.textContent = "Try again";
+                    if (dmStatus) dmStatus.textContent = "Friend request failed (" + (error.code || "error") + ").";
+                }
+            });
+            item.appendChild(friendAction);
             const options = document.createElement("button");
             options.type = "button";
             options.className = "dm-suggestion-options";
