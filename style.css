@@ -9210,3 +9210,8 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     flex-shrink: 0 !important;
   }
 }
+
+/* A hidden chat composer must stay hidden even though its glass styling uses display:flex!important. */
+.message-box.dl-discord-composer[hidden] {
+    display: none !important;
+}
