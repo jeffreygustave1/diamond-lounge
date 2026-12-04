@@ -9215,3 +9215,131 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .message-box.dl-discord-composer[hidden] {
     display: none !important;
 }
+
+
+/* DESKTOP REPAIR — expanded voice media must occupy row one;
+   every other tile must flow below it. This targets all dynamically-created
+   server stages, not only the two legacy hard-coded stage IDs. */
+@media (min-width: 901px) {
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded {
+    display: flex !important;
+    flex-flow: row wrap !important;
+    justify-content: flex-start !important;
+    align-content: flex-start !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > * {
+    order: 0 !important;
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    translate: none !important;
+  }
+
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-media-expanded {
+    order: -2 !important;
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 16 / 9 !important;
+    align-self: flex-start !important;
+    display: flex !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 16px !important;
+    z-index: 2 !important;
+  }
+
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-media-expanded.dl-watch-voice-tile {
+    display: grid !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+  }
+
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded {
+    display: block !important;
+  }
+
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded #screenShareStage,
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded #remoteScreenContainer,
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded #remoteScreenContainer .remote-video-screen {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-media-expanded video,
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-media-expanded iframe {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+  }
+
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .created-server-voice-tile:not(.dl-media-expanded),
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-watch-voice-tile:not(.dl-media-expanded),
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .created-server-voice-remote-media:not(.dl-media-expanded) {
+    order: 0 !important;
+    flex: 0 0 24.25% !important;
+    width: 24.25% !important;
+    max-width: 24.25% !important;
+    height: 293px !important;
+    max-height: 293px !important;
+    z-index: 1 !important;
+  }
+}
+
+/* Guest timeout — Diamond Lounge crystal-blue glass treatment. */
+.dl-guest-kick-backdrop {
+  background: radial-gradient(ellipse at 50% 35%, rgba(68,151,220,.24), transparent 58%), rgba(5,13,25,.82) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+}
+.dl-guest-kick-card {
+  position: relative !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(113,190,245,.62) !important;
+  border-radius: 24px !important;
+  background: linear-gradient(150deg, rgba(255,255,255,.98), rgba(232,244,255,.97) 58%, rgba(215,235,253,.98)) !important;
+  color: #12324d !important;
+  box-shadow: 0 28px 90px rgba(0,0,0,.48), 0 0 36px rgba(72,166,235,.25), inset 0 1px 0 #fff !important;
+}
+.dl-guest-kick-card::before {
+  content: "◇  DIAMOND LOUNGE  ◇" !important;
+  display: block !important;
+  margin: 0 0 13px !important;
+  color: #397fb6 !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: .22em !important;
+}
+.dl-guest-kick-eyebrow { color: #397fb6 !important; }
+.dl-guest-kick-card h2 { color: #123b60 !important; }
+.dl-guest-kick-card p { color: #42627d !important; }
+.dl-guest-kick-ok {
+  border: 1px solid rgba(64,145,204,.58) !important;
+  background: linear-gradient(135deg, #d9efff, #83c4f2) !important;
+  box-shadow: 0 8px 24px rgba(48,126,185,.2) !important;
+}
+.dl-guest-kick-ok span {
+  border-color: rgba(255,255,255,.9) !important;
+  background: rgba(255,255,255,.9) !important;
+  color: #14517d !important;
+}
