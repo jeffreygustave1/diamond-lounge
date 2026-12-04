@@ -129,7 +129,6 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   // Watch tile so later stylesheet rules cannot restore the square card.
   const desktopWatchTileStyles = {
     "aspect-ratio": "auto",
-    "width": "100%",
     "height": "293px",
     "min-height": "0",
     "max-height": "293px",
