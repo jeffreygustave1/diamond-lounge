@@ -6117,20 +6117,44 @@ document.addEventListener("pointerdown", (event) => {
     ].join(", ");
     const sizedTiles = new Set();
     const sizedStages = new Set();
+    const originalStyles = new WeakMap();
 
     function setImportant(element, property, value) {
+        let saved = originalStyles.get(element);
+        if (!saved) {
+            saved = new Map();
+            originalStyles.set(element, saved);
+        }
+        if (!saved.has(property)) {
+            saved.set(property, {
+                value: element.style.getPropertyValue(property),
+                priority: element.style.getPropertyPriority(property)
+            });
+        }
         element.style.setProperty(property, value, "important");
+    }
+
+    function restoreProperty(element, property) {
+        const saved = originalStyles.get(element);
+        const original = saved?.get(property);
+        if (!original) return;
+        if (original.value) {
+            element.style.setProperty(property, original.value, original.priority);
+        } else {
+            element.style.removeProperty(property);
+        }
+        saved.delete(property);
     }
 
     function clearTileSizing(tile) {
         [
             "width", "height", "min-height", "max-height",
             "aspect-ratio", "align-self", "box-sizing"
-        ].forEach(property => tile.style.removeProperty(property));
+        ].forEach(property => restoreProperty(tile, property));
 
         const video = tile.querySelector("video");
         if (video) {
-            ["width", "height", "object-fit"].forEach(property => video.style.removeProperty(property));
+            ["width", "height", "object-fit"].forEach(property => restoreProperty(video, property));
         }
         sizedTiles.delete(tile);
     }
@@ -6138,7 +6162,7 @@ document.addEventListener("pointerdown", (event) => {
     function applyDesktopSizing() {
         if (window.innerWidth < DESKTOP_MIN_WIDTH) {
             sizedTiles.forEach(clearTileSizing);
-            sizedStages.forEach(stage => stage.style.removeProperty("align-items"));
+            sizedStages.forEach(stage => restoreProperty(stage, "align-items"));
             sizedStages.clear();
             return;
         }
@@ -6177,7 +6201,7 @@ document.addEventListener("pointerdown", (event) => {
 
         sizedStages.forEach(stage => {
             if (!stage.isConnected || !stage.querySelector(expandedSelector)) {
-                stage.style.removeProperty("align-items");
+                restoreProperty(stage, "align-items");
                 sizedStages.delete(stage);
             }
         });
@@ -6197,7 +6221,7 @@ document.addEventListener("pointerdown", (event) => {
         observer.disconnect();
         window.removeEventListener("resize", applyDesktopSizing);
         sizedTiles.forEach(clearTileSizing);
-        sizedStages.forEach(stage => stage.style.removeProperty("align-items"));
+        sizedStages.forEach(stage => restoreProperty(stage, "align-items"));
         sizedStages.clear();
         delete window.__dlDesktopExpandedMediaSizingCleanup;
     };
