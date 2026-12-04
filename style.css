@@ -9217,46 +9217,59 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 }
 
 
-/* DESKTOP REPAIR — expanded voice media must occupy row one;
-   every other tile must flow below it. This targets all dynamically-created
-   server stages, not only the two legacy hard-coded stage IDs. */
+/* DESKTOP VOICE EXPANSION — explicit first grid row.
+   Grid placement guarantees the selected media stays above every other card.
+   The unexpanded desktop row remains a four-card horizontal layout. */
 @media (min-width: 901px) {
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile) {
+    container-type: inline-size !important;
+  }
+
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded {
-    display: flex !important;
-    flex-flow: row wrap !important;
-    justify-content: flex-start !important;
-    align-content: flex-start !important;
-    align-items: flex-start !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-rows: 293px !important;
+    align-content: start !important;
+    align-items: stretch !important;
+    justify-items: stretch !important;
     gap: 12px !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
   }
 
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > * {
-    order: 0 !important;
     position: relative !important;
     inset: auto !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
     transform: none !important;
     translate: none !important;
+    z-index: 1 !important;
   }
 
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-media-expanded {
-    order: -2 !important;
-    flex: 0 0 100% !important;
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    order: -1 !important;
     width: 100% !important;
     max-width: 100% !important;
-    height: auto !important;
+    height: 56.25cqw !important;
     min-height: 0 !important;
     max-height: none !important;
-    aspect-ratio: 16 / 9 !important;
-    align-self: flex-start !important;
+    aspect-ratio: auto !important;
+    align-self: start !important;
+    justify-self: stretch !important;
     display: flex !important;
     overflow: hidden !important;
     box-sizing: border-box !important;
     margin: 0 !important;
     padding: 0 !important;
     border-radius: 16px !important;
-    z-index: 2 !important;
+    z-index: 3 !important;
   }
 
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-media-expanded.dl-watch-voice-tile {
@@ -9296,41 +9309,54 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .created-server-voice-tile:not(.dl-media-expanded),
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-watch-voice-tile:not(.dl-media-expanded),
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .created-server-voice-remote-media:not(.dl-media-expanded) {
-    order: 0 !important;
-    flex: 0 0 24.25% !important;
-    width: 24.25% !important;
-    max-width: 24.25% !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
     height: 293px !important;
+    min-height: 0 !important;
     max-height: 293px !important;
     z-index: 1 !important;
   }
 }
 
-/* Guest timeout — Diamond Lounge crystal-blue glass treatment. */
+/* GUEST TIMEOUT — translucent Diamond Lounge glass with champagne-gold trim. */
 .dl-guest-kick-backdrop {
-  background: radial-gradient(ellipse at 50% 35%, rgba(68,151,220,.24), transparent 58%), rgba(5,13,25,.82) !important;
-  backdrop-filter: blur(16px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+  background: radial-gradient(ellipse at 50% 34%, rgba(211,176,105,.18), transparent 56%), rgba(5,12,24,.78) !important;
+  backdrop-filter: blur(18px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
 }
 .dl-guest-kick-card {
   position: relative !important;
   overflow: hidden !important;
-  border: 1px solid rgba(113,190,245,.62) !important;
+  border: 1px solid rgba(220,190,125,.72) !important;
   border-radius: 24px !important;
-  background: linear-gradient(150deg, rgba(255,255,255,.98), rgba(232,244,255,.97) 58%, rgba(215,235,253,.98)) !important;
-  color: #12324d !important;
-  box-shadow: 0 28px 90px rgba(0,0,0,.48), 0 0 36px rgba(72,166,235,.25), inset 0 1px 0 #fff !important;
+  background: linear-gradient(145deg, rgba(14,31,49,.78), rgba(8,20,35,.64)) !important;
+  color: rgba(247,250,255,.96) !important;
+  text-align: center !important;
+  box-shadow: 0 28px 90px rgba(0,0,0,.48), 0 0 34px rgba(210,174,103,.16), inset 0 1px 0 rgba(255,255,255,.2) !important;
+  backdrop-filter: blur(24px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
 }
-.dl-guest-kick-eyebrow { color: #397fb6 !important; }
-.dl-guest-kick-card h2 { color: #123b60 !important; }
-.dl-guest-kick-card p { color: #42627d !important; }
+.dl-guest-kick-eyebrow {
+  color: #e4c98f !important;
+  text-shadow: 0 0 16px rgba(221,185,111,.22) !important;
+}
+.dl-guest-kick-card h2 { color: #fff8e9 !important; }
+.dl-guest-kick-card p { color: rgba(232,240,249,.86) !important; }
 .dl-guest-kick-ok {
-  border: 1px solid rgba(64,145,204,.58) !important;
-  background: linear-gradient(135deg, #d9efff, #83c4f2) !important;
-  box-shadow: 0 8px 24px rgba(48,126,185,.2) !important;
+  border: 1px solid rgba(224,192,125,.82) !important;
+  border-radius: 16px !important;
+  background: linear-gradient(145deg, rgba(207,171,100,.28), rgba(255,255,255,.1)) !important;
+  box-shadow: 0 8px 26px rgba(0,0,0,.25), 0 0 20px rgba(215,180,108,.13) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
 }
 .dl-guest-kick-ok span {
-  border-color: rgba(255,255,255,.9) !important;
-  background: rgba(255,255,255,.9) !important;
-  color: #14517d !important;
+  border: 1px solid rgba(255,239,202,.5) !important;
+  background: rgba(14,29,46,.62) !important;
+  color: #f5dfb1 !important;
+}
+.dl-guest-kick-ok:focus-visible {
+  outline: 3px solid rgba(224,192,125,.9) !important;
 }
