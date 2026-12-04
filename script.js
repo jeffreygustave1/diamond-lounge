@@ -6104,27 +6104,26 @@ document.addEventListener("pointerdown", (event) => {
     };
 })();
 
-/* Desktop expanded media sizing: keep member webcams and screen shares at the
-   same 16:9 footprint as Watch Lounge without changing Watch Lounge or mobile. */
+/* Unified desktop media sizing: collapsed tiles use the Watch Lounge footprint;
+   expanded member media uses the larger 16:9 footprint. Mobile and Watch Lounge are untouched. */
 (() => {
-    const DESKTOP_MIN_WIDTH = 901;
-    const TARGET_WIDTH = 946;
-    const TARGET_HEIGHT = 562;
+    const MIN_WIDTH = 901;
+    const COLLAPSED = { width: 467, height: 293 };
+    const EXPANDED = { width: 946, height: 562 };
     const stageSelector = ".created-server-voice-stage";
-    const expandedSelector = [
-        `${stageSelector} > .created-server-voice-tile.dl-media-expanded:not(.dl-watch-voice-tile)`,
-        `${stageSelector} > .remote-video-screen.dl-media-expanded`
+    const tileSelector = [
+        `${stageSelector} > .created-server-voice-tile:not(.dl-watch-voice-tile)`,
+        `${stageSelector} > .remote-video-screen`
     ].join(", ");
-    const sizedTiles = new Set();
-    const sizedStages = new Set();
-    const originalStyles = new WeakMap();
 
-    function setImportant(element, property, value) {
-        let saved = originalStyles.get(element);
-        if (!saved) {
-            saved = new Map();
-            originalStyles.set(element, saved);
-        }
+    const original = new WeakMap();
+    const controlled = new Set();
+    const stages = new Set();
+
+    function setStyle(element, property, value) {
+        let saved = original.get(element);
+        if (!saved) original.set(element, saved = new Map());
+
         if (!saved.has(property)) {
             saved.set(property, {
                 value: element.style.getPropertyValue(property),
@@ -6134,95 +6133,116 @@ document.addEventListener("pointerdown", (event) => {
         element.style.setProperty(property, value, "important");
     }
 
-    function restoreProperty(element, property) {
-        const saved = originalStyles.get(element);
-        const original = saved?.get(property);
-        if (!original) return;
-        if (original.value) {
-            element.style.setProperty(property, original.value, original.priority);
+    function restore(element, property) {
+        const saved = original.get(element);
+        const previous = saved?.get(property);
+        if (!previous) return;
+
+        if (previous.value) {
+            element.style.setProperty(property, previous.value, previous.priority);
         } else {
             element.style.removeProperty(property);
         }
         saved.delete(property);
     }
 
-    function clearTileSizing(tile) {
+    function clearTile(tile) {
         [
             "width", "height", "min-height", "max-height",
             "aspect-ratio", "align-self", "box-sizing"
-        ].forEach(property => restoreProperty(tile, property));
+        ].forEach(property => restore(tile, property));
 
         const video = tile.querySelector("video");
         if (video) {
-            ["width", "height", "object-fit"].forEach(property => restoreProperty(video, property));
+            ["width", "height", "object-fit"].forEach(property => restore(video, property));
         }
-        sizedTiles.delete(tile);
+        controlled.delete(tile);
     }
 
-    function applyDesktopSizing() {
-        if (window.innerWidth < DESKTOP_MIN_WIDTH) {
-            sizedTiles.forEach(clearTileSizing);
-            sizedStages.forEach(stage => restoreProperty(stage, "align-items"));
-            sizedStages.clear();
+    function apply() {
+        // No styles are applied to the mobile voice stage or at mobile widths.
+        if (window.innerWidth < MIN_WIDTH) {
+            controlled.forEach(clearTile);
+            stages.forEach(stage => restore(stage, "align-items"));
+            stages.clear();
             return;
         }
 
-        const expanded = new Set(document.querySelectorAll(expandedSelector));
+        const tiles = [...document.querySelectorAll(tileSelector)];
+        const active = new Set(tiles);
 
-        sizedTiles.forEach(tile => {
-            if (!expanded.has(tile) || !tile.isConnected) clearTileSizing(tile);
+        controlled.forEach(tile => {
+            if (!active.has(tile) || !tile.isConnected) clearTile(tile);
         });
 
-        expanded.forEach(tile => {
-            const stage = tile.closest(stageSelector);
-            if (!stage) return;
+        tiles.forEach(tile => {
+            const expanded = tile.classList.contains("dl-media-expanded");
+            const size = expanded ? EXPANDED : COLLAPSED;
 
-            setImportant(tile, "width", TARGET_WIDTH + "px");
-            setImportant(tile, "height", TARGET_HEIGHT + "px");
-            setImportant(tile, "min-height", TARGET_HEIGHT + "px");
-            setImportant(tile, "max-height", TARGET_HEIGHT + "px");
-            setImportant(tile, "aspect-ratio", TARGET_WIDTH + " / " + TARGET_HEIGHT);
-            setImportant(tile, "align-self", "start");
-            setImportant(tile, "box-sizing", "border-box");
+            setStyle(tile, "width", size.width + "px");
+            setStyle(tile, "height", size.height + "px");
+            setStyle(tile, "min-height", size.height + "px");
+            setStyle(tile, "max-height", size.height + "px");
+            setStyle(
+                tile,
+                "aspect-ratio",
+                expanded ? size.width + " / " + size.height : "auto"
+            );
+            setStyle(tile, "box-sizing", "border-box");
+
+            const stage = tile.closest(stageSelector);
+            if (expanded) {
+                setStyle(tile, "align-self", "start");
+                if (stage) {
+                    setStyle(stage, "align-items", "start");
+                    stages.add(stage);
+                }
+            } else {
+                restore(tile, "align-self");
+            }
 
             if (tile.matches(".remote-video-screen")) {
                 const video = tile.querySelector("video");
-                if (video) {
-                    setImportant(video, "width", "100%");
-                    setImportant(video, "height", "100%");
-                    setImportant(video, "object-fit", "contain");
+                if (video && expanded) {
+                    setStyle(video, "width", "100%");
+                    setStyle(video, "height", "100%");
+                    setStyle(video, "object-fit", "contain");
+                } else if (video) {
+                    ["width", "height", "object-fit"].forEach(property => restore(video, property));
                 }
             }
 
-            setImportant(stage, "align-items", "start");
-            sizedTiles.add(tile);
-            sizedStages.add(stage);
+            controlled.add(tile);
         });
 
-        sizedStages.forEach(stage => {
-            if (!stage.isConnected || !stage.querySelector(expandedSelector)) {
-                restoreProperty(stage, "align-items");
-                sizedStages.delete(stage);
+        stages.forEach(stage => {
+            if (
+                !stage.isConnected ||
+                !stage.querySelector(".dl-media-expanded:not(.dl-watch-voice-tile)")
+            ) {
+                restore(stage, "align-items");
+                stages.delete(stage);
             }
         });
     }
 
-    const observer = new MutationObserver(applyDesktopSizing);
+    const observer = new MutationObserver(apply);
     observer.observe(document.body, {
         subtree: true,
         childList: true,
         attributes: true,
         attributeFilter: ["class"]
     });
-    window.addEventListener("resize", applyDesktopSizing, { passive: true });
-    applyDesktopSizing();
 
-    window.__dlDesktopExpandedMediaSizingCleanup = () => {
+    window.addEventListener("resize", apply, { passive: true });
+    apply();
+
+    window.__dlUnifiedMediaSizingCleanup = () => {
         observer.disconnect();
-        window.removeEventListener("resize", applyDesktopSizing);
-        sizedTiles.forEach(clearTileSizing);
-        sizedStages.forEach(stage => restoreProperty(stage, "align-items"));
-        sizedStages.clear();
-        delete window.__dlDesktopExpandedMediaSizingCleanup;
+        window.removeEventListener("resize", apply);
+        controlled.forEach(clearTile);
+        stages.forEach(stage => restore(stage, "align-items"));
+        stages.clear();
+        delete window.__dlUnifiedMediaSizingCleanup;
     };
 })();
