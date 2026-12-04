@@ -1441,6 +1441,101 @@ let dmMemberMenu = null;
 let dmLongPressTimer = null;
 let suppressDmClick = false;
 
+function closeDmMemberProfile() {
+    document.getElementById("dlDmMemberProfile")?.remove();
+}
+async function openDmMemberProfile(member) {
+    if (!member?.uid) return;
+    closeDmMemberMenu();
+    closeDmMemberProfile();
+    const overlay = document.createElement("div");
+    overlay.id = "dlDmMemberProfile";
+    overlay.className = "dl-dm-profile-overlay";
+    overlay.setAttribute("role", "presentation");
+    const panel = document.createElement("section");
+    panel.className = "dl-dm-profile-card";
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.setAttribute("aria-label", "Member profile");
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "dl-dm-profile-close";
+    close.textContent = "×";
+    close.setAttribute("aria-label", "Close profile");
+    close.addEventListener("click", closeDmMemberProfile);
+    const cover = document.createElement("div");
+    cover.className = "dl-dm-profile-cover";
+    const avatar = document.createElement("div");
+    avatar.className = "dl-dm-profile-avatar";
+    const name = document.createElement("h2");
+    name.textContent = member.fullName || member.displayName || "Member";
+    const handle = document.createElement("p");
+    handle.className = "dl-dm-profile-handle";
+    handle.textContent = member.username ? "@" + member.username.replace(/^@/, "") : "Diamond Lounge member";
+    const status = document.createElement("p");
+    status.className = "dl-dm-profile-status";
+    status.textContent = "Loading profile…";
+    const badges = document.createElement("div");
+    badges.className = "dl-dm-profile-badges";
+    const actions = document.createElement("div");
+    actions.className = "dl-dm-profile-actions";
+    const message = document.createElement("button");
+    message.type = "button";
+    message.textContent = "Message";
+    message.addEventListener("click", () => {
+        closeDmMemberProfile();
+        if (member.uid !== currentUser?.uid) void openConversation(member);
+    });
+    if (member.uid === currentUser?.uid) message.hidden = true;
+    actions.appendChild(message);
+    panel.append(close, cover, avatar, name, handle, badges, status, actions);
+    overlay.appendChild(panel);
+    overlay.addEventListener("click", event => {
+        if (event.target === overlay) closeDmMemberProfile();
+    });
+    document.addEventListener("keydown", function onEscape(event) {
+        if (event.key === "Escape" && document.getElementById("dlDmMemberProfile") === overlay) {
+            closeDmMemberProfile();
+            document.removeEventListener("keydown", onEscape);
+        }
+    });
+    document.body.appendChild(overlay);
+    close.focus();
+
+    try {
+        let data = dmMemberProfileCache.get(member.uid);
+        if (!data) {
+            const snapshot = await getDoc(doc(db, "users", member.uid));
+            data = snapshot.exists() ? snapshot.data() : {};
+            dmMemberProfileCache.set(member.uid, data);
+        }
+        const photo = String(data.picture || data.photoURL || data.photoUrl || member.photoURL || "").trim();
+        if (photo) {
+            const image = document.createElement("img");
+            image.src = photo;
+            image.alt = "";
+            image.referrerPolicy = "no-referrer";
+            avatar.replaceChildren(image);
+        } else {
+            avatar.textContent = String(member.displayName || "M").trim().slice(0, 1).toUpperCase();
+        }
+        name.textContent = String(data.fullName || data.displayName || member.fullName || member.displayName || "Member");
+        const username = String(data.username || data.handle || member.username || "").trim();
+        handle.textContent = username ? "@" + username.replace(/^@/, "") : "Diamond Lounge member";
+        const profileBadges = Array.isArray(data.badges) ? data.badges : [];
+        profileBadges.slice(0, 4).forEach(value => {
+            const badge = document.createElement("span");
+            badge.textContent = String(value);
+            badges.appendChild(badge);
+        });
+        status.textContent = data.bio || data.aboutMe || data.about || "Member of Diamond Lounge";
+    } catch (error) {
+        console.error("Member profile could not be loaded:", error);
+        status.textContent = "Profile details are unavailable right now.";
+        avatar.textContent = String(member.displayName || "M").trim().slice(0, 1).toUpperCase();
+    }
+}
+
 function closeDmMemberMenu() {
     dmMemberMenu?.remove();
     dmMemberMenu = null;
@@ -1603,15 +1698,13 @@ function renderDmMemberSuggestions() {
             const hint = document.createElement("small");
             const isSelf = member.uid === currentUser?.uid;
             hint.textContent = isSelf ? "Your profile" : (dmFriendUids.has(member.uid) ? "Friend · Open private message" : (dmOutgoingFriendUids.has(member.uid) ? "Friend request sent" : "Diamond Lounge member"));
-            button.disabled = isSelf;
-            if (isSelf) button.setAttribute("aria-label", member.displayName + " — your profile");
+            button.setAttribute("aria-label", "View profile for " + (member.fullName || member.displayName));
             copy.append(name, hint);
             button.append(avatar, copy);
-            if (!isSelf) button.addEventListener("click", () => {
-                memberSearch.value = "";
-                renderDmMemberSuggestions();
-                renderMembers();
-                void openConversation(member);
+            button.addEventListener("click", event => {
+                event.preventDefault();
+                event.stopPropagation();
+                void openDmMemberProfile(member);
             });
             item.appendChild(button);
             if (!isSelf) {
