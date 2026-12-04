@@ -1568,8 +1568,7 @@ function renderDmMemberSuggestions() {
                 member.displayName, member.username, member.email, member.fullName
             ].join(" "));
             return terms.every(term => searchable.includes(term));
-        })
-        .slice(0, 12);
+        });
 
     if (!matches.length) {
         const empty = document.createElement("li");
