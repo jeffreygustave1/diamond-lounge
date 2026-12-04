@@ -9187,3 +9187,13 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     height: 100% !important;
   }
 }
+
+/* DESKTOP ONLY — preserve the expanded tile's 16:9 height instead of
+   letting the voice-stage flex container stretch it to its full height. */
+@media (min-width: 901px) {
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded,
+  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded {
+    align-self: flex-start !important;
+    flex-shrink: 0 !important;
+  }
+}
