@@ -1341,9 +1341,7 @@ function loadMembers() {
         renderMembers();
         if (memberSearch?.value.trim()) renderDmMemberSuggestions();
     };
-
-    // Read the full directory and normalize legacy records as well as current profiles.
-    stops.push(onSnapshot(collection(db, "users"), snapshot => {
+    const applyMemberDirectory = snapshot => {
         members = [];
         snapshot.forEach(entry => {
             const data = entry.data() || {};
@@ -1373,6 +1371,20 @@ function loadMembers() {
         }
         members.sort((a, b) => a.displayName.localeCompare(b.displayName, undefined, { sensitivity: "base" }));
         refresh();
+    };
+
+    // Seed autocomplete with a one-time read immediately; the live listener below
+    // then keeps the directory current. This also avoids an empty search cache while
+    // the realtime listener is still establishing its first snapshot.
+    let liveDirectoryReceived = false;
+    getDocs(collection(db, "users")).then(snapshot => {
+        if (!liveDirectoryReceived) applyMemberDirectory(snapshot);
+    }).catch(error => console.error("Initial member directory read failed:", error));
+
+    // Read the full directory and normalize legacy records as well as current profiles.
+    stops.push(onSnapshot(collection(db, "users"), snapshot => {
+        liveDirectoryReceived = true;
+        applyMemberDirectory(snapshot);
     }, error => {
         console.error("Member directory failed:", error);
         if (!members.length) {
@@ -1549,7 +1561,7 @@ function attachDmMemberMenu(item, member) {
 
 function renderDmMemberSuggestions() {
     if (!dmMemberSuggestions || !memberSearch) return;
-    const searchText = memberSearch.value.trim().toLocaleLowerCase();
+    const searchText = memberSearch.value.trim();
     dmMemberSuggestions.replaceChildren();
     dmSuggestionActiveIndex = -1;
     if (!searchText) {
@@ -1567,8 +1579,11 @@ function renderDmMemberSuggestions() {
             const searchable = normalizeMemberSearch([
                 member.displayName, member.username, member.email, member.fullName
             ].join(" "));
-            return terms.every(term => searchable.includes(term));
+            return terms.length > 0 && terms.every(term => searchable.includes(term));
         });
+
+    dmMemberSuggestions.hidden = false;
+    memberSearch.setAttribute("aria-expanded", "true");
 
     if (!matches.length) {
         const empty = document.createElement("li");
