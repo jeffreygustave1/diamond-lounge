@@ -8901,3 +8901,24 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     cursor: pointer !important;
   }
 }
+
+
+/* DESKTOP FIX: keep VIP-LOUNGE row action icons above their channel buttons.
+   Mobile touch layout is intentionally unchanged. */
+@media (min-width: 901px) {
+  .text-channels li > .dl-default-text-invite-action {
+    z-index: 30 !important;
+    pointer-events: auto !important;
+  }
+
+  .voice-channel-list .voice-row-head > .dl-default-voice-actions {
+    z-index: 30 !important;
+    pointer-events: auto !important;
+  }
+
+  .voice-channel-list .voice-row-head > .dl-default-voice-actions .dl-default-voice-action {
+    position: relative !important;
+    z-index: 31 !important;
+    pointer-events: auto !important;
+  }
+}
