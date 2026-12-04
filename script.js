@@ -636,7 +636,9 @@ document.addEventListener("click", (event) => {
         !dashboard?.classList.contains("mobile-nav-open")) return;
     const target = event.target instanceof Element ? event.target : event.target?.parentElement;
     // Watch is a body-level overlay; its controls must not close the mobile drawer.
-    if (target?.closest("#mobileSidebar, .dl-watch-overlay")) return;
+    // Member action menus are rendered at the document level; taps inside
+    // them must reach their own buttons instead of closing the mobile drawer.
+    if (target?.closest("#mobileSidebar, .dl-watch-overlay, .dl-dm-member-menu")) return;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
