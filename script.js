@@ -1572,8 +1572,8 @@ function openDmMemberMenu(member, x, y) {
                 const pairId = getConversationId(currentUser.uid, member.uid);
                 if (action === "add-friend") {
                     const result = await sendOrAcceptDmFriendRequest(member);
-                    if (dmStatus) dmStatus.textContent = result === "accepted"
-                        ? "Friend request accepted."
+                    if (dmStatus) dmStatus.textContent = result === "incoming-pending"
+                        ? "This member already sent you a request. Accept it in Friend Requests."
                         : result === "already-sent" ? "Friend request already sent." : "Friend request sent.";
                 } else if (action === "remove-friend") {
                     await deleteDoc(doc(db, "friendships", pairId));
@@ -1965,17 +1965,10 @@ async function sendOrAcceptDmFriendRequest(member) {
     const outgoing = outgoingSnapshot.docs.find(entry => entry.data()?.recipientUid === member.uid);
     const pairId = getConversationId(currentUser.uid, member.uid);
 
-    if (incoming) {
-        await setDoc(doc(db, "friendships", pairId), {
-            participants: [currentUser.uid, member.uid].sort(),
-            initiatedBy: currentUser.uid,
-            createdAt: serverTimestamp()
-        });
-        await deleteDoc(incoming.ref);
-        dmFriendUids.add(member.uid);
-        dmIncomingFriendRequests = dmIncomingFriendRequests.filter(item => item.id !== incoming.id);
-        return "accepted";
-    }
+    // Sending a request must never create a friendship. If this member has
+    // already requested you, acceptance must happen only through the explicit
+    // Accept button in the incoming-requests list.
+    if (incoming) return "incoming-pending";
     if (outgoing) {
         dmOutgoingFriendUids.add(member.uid);
         return "already-sent";
