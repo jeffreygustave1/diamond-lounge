@@ -9288,4 +9288,10 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   .created-server-voice-tile:not(.dl-watch-voice-tile):not(.is-self):not(.dl-media-expanded) {
     transform: translateX(192px) !important;
   }
+
+  /* The synthetic lounge bot belongs in its grid cell, not offset with remote tiles. */
+  #loungeVoiceStage > .created-server-voice-tile[data-uid="diamond-lounge-member-bot"] {
+    transform: none !important;
+    translate: none !important;
+  }
 }
