@@ -9228,6 +9228,10 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded {
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    /* Reserve a real 16:9 first track for the expanded tile.
+       Without this, grid-auto-rows:293px constrains row 1 and the
+       expanded tile overflows into row 2, making other cards appear over it. */
+    grid-template-rows: 56.25cqw !important;
     grid-auto-flow: row !important;
     grid-auto-rows: 293px !important;
     align-content: start !important;
