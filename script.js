@@ -6103,3 +6103,102 @@ document.addEventListener("pointerdown", (event) => {
         delete window.__dlMediaExpandCleanup;
     };
 })();
+
+/* Desktop expanded media sizing: keep member webcams and screen shares at the
+   same 16:9 footprint as Watch Lounge without changing Watch Lounge or mobile. */
+(() => {
+    const DESKTOP_MIN_WIDTH = 901;
+    const TARGET_WIDTH = 946;
+    const TARGET_HEIGHT = 562;
+    const stageSelector = ".created-server-voice-stage";
+    const expandedSelector = [
+        `${stageSelector} > .created-server-voice-tile.dl-media-expanded:not(.dl-watch-voice-tile)`,
+        `${stageSelector} > .remote-video-screen.dl-media-expanded`
+    ].join(", ");
+    const sizedTiles = new Set();
+    const sizedStages = new Set();
+
+    function setImportant(element, property, value) {
+        element.style.setProperty(property, value, "important");
+    }
+
+    function clearTileSizing(tile) {
+        [
+            "width", "height", "min-height", "max-height",
+            "aspect-ratio", "align-self", "box-sizing"
+        ].forEach(property => tile.style.removeProperty(property));
+
+        const video = tile.querySelector("video");
+        if (video) {
+            ["width", "height", "object-fit"].forEach(property => video.style.removeProperty(property));
+        }
+        sizedTiles.delete(tile);
+    }
+
+    function applyDesktopSizing() {
+        if (window.innerWidth < DESKTOP_MIN_WIDTH) {
+            sizedTiles.forEach(clearTileSizing);
+            sizedStages.forEach(stage => stage.style.removeProperty("align-items"));
+            sizedStages.clear();
+            return;
+        }
+
+        const expanded = new Set(document.querySelectorAll(expandedSelector));
+
+        sizedTiles.forEach(tile => {
+            if (!expanded.has(tile) || !tile.isConnected) clearTileSizing(tile);
+        });
+
+        expanded.forEach(tile => {
+            const stage = tile.closest(stageSelector);
+            if (!stage) return;
+
+            setImportant(tile, "width", TARGET_WIDTH + "px");
+            setImportant(tile, "height", TARGET_HEIGHT + "px");
+            setImportant(tile, "min-height", TARGET_HEIGHT + "px");
+            setImportant(tile, "max-height", TARGET_HEIGHT + "px");
+            setImportant(tile, "aspect-ratio", TARGET_WIDTH + " / " + TARGET_HEIGHT);
+            setImportant(tile, "align-self", "start");
+            setImportant(tile, "box-sizing", "border-box");
+
+            if (tile.matches(".remote-video-screen")) {
+                const video = tile.querySelector("video");
+                if (video) {
+                    setImportant(video, "width", "100%");
+                    setImportant(video, "height", "100%");
+                    setImportant(video, "object-fit", "contain");
+                }
+            }
+
+            setImportant(stage, "align-items", "start");
+            sizedTiles.add(tile);
+            sizedStages.add(stage);
+        });
+
+        sizedStages.forEach(stage => {
+            if (!stage.isConnected || !stage.querySelector(expandedSelector)) {
+                stage.style.removeProperty("align-items");
+                sizedStages.delete(stage);
+            }
+        });
+    }
+
+    const observer = new MutationObserver(applyDesktopSizing);
+    observer.observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["class"]
+    });
+    window.addEventListener("resize", applyDesktopSizing, { passive: true });
+    applyDesktopSizing();
+
+    window.__dlDesktopExpandedMediaSizingCleanup = () => {
+        observer.disconnect();
+        window.removeEventListener("resize", applyDesktopSizing);
+        sizedTiles.forEach(clearTileSizing);
+        sizedStages.forEach(stage => stage.style.removeProperty("align-items"));
+        sizedStages.clear();
+        delete window.__dlDesktopExpandedMediaSizingCleanup;
+    };
+})();
