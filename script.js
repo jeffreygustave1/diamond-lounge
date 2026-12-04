@@ -1472,27 +1472,10 @@ function openDmMemberMenu(member, x, y) {
             try {
                 const pairId = getConversationId(currentUser.uid, member.uid);
                 if (action === "add-friend") {
-                    const requestRef = doc(db, "friendRequests", pairId);
-                    const existing = await getDoc(requestRef);
-                    if (existing.exists()) {
-                        const request = existing.data() || {};
-                        if (request.senderUid === member.uid && request.recipientUid === currentUser.uid) {
-                            await setDoc(doc(db, "friendships", pairId), {
-                                participants: [currentUser.uid, member.uid].sort(),
-                                initiatedBy: request.senderUid, createdAt: serverTimestamp()
-                            });
-                            await deleteDoc(requestRef);
-                            if (dmStatus) dmStatus.textContent = "Friend request accepted.";
-                        } else if (request.senderUid === currentUser.uid) {
-                            if (dmStatus) dmStatus.textContent = "Friend request already sent.";
-                        }
-                    } else {
-                        await setDoc(requestRef, {
-                            senderUid: currentUser.uid, recipientUid: member.uid,
-                            createdAt: serverTimestamp()
-                        });
-                        if (dmStatus) dmStatus.textContent = "Friend request sent.";
-                    }
+                    const result = await sendOrAcceptDmFriendRequest(member);
+                    if (dmStatus) dmStatus.textContent = result === "accepted"
+                        ? "Friend request accepted."
+                        : result === "already-sent" ? "Friend request already sent." : "Friend request sent.";
                 } else if (action === "remove-friend") {
                     await deleteDoc(doc(db, "friendships", pairId));
                 } else if (action === "send-dm") {
@@ -1629,24 +1612,12 @@ function renderDmMemberSuggestions() {
                 event.preventDefault(); event.stopPropagation();
                 friendAction.disabled = true;
                 try {
-                    const pairId = getConversationId(currentUser.uid, member.uid);
-                    const requestRef = doc(db, "friendRequests", pairId);
-                    const existing = await getDoc(requestRef);
-                    if (existing.exists() && existing.data()?.senderUid === member.uid) {
-                        await setDoc(doc(db, "friendships", pairId), {
-                            participants: [currentUser.uid, member.uid].sort(),
-                            initiatedBy: member.uid, createdAt: serverTimestamp()
-                        });
-                        await deleteDoc(requestRef);
-                        if (dmStatus) dmStatus.textContent = "Friend request accepted.";
-                    } else if (!existing.exists()) {
-                        await setDoc(requestRef, {
-                            senderUid: currentUser.uid, recipientUid: member.uid,
-                            createdAt: serverTimestamp()
-                        });
-                        if (dmStatus) dmStatus.textContent = "Friend request sent.";
-                    }
-                    friendAction.textContent = "Sent";
+                    const result = await sendOrAcceptDmFriendRequest(member);
+                    friendAction.textContent = result === "accepted" ? "Friends" : "Sent";
+                    friendAction.disabled = true;
+                    if (dmStatus) dmStatus.textContent = result === "accepted"
+                        ? "Friend request accepted."
+                        : result === "already-sent" ? "Friend request already sent." : "Friend request sent.";
                 } catch (error) {
                     console.error("Friend request send failed:", error);
                     friendAction.disabled = false;
@@ -1701,7 +1672,7 @@ function renderIncomingFriendRequests() {
                 const pairId = request.id;
                 await setDoc(doc(db, "friendships", pairId), {
                     participants: [currentUser.uid, request.senderUid].sort(),
-                    initiatedBy: request.senderUid, createdAt: serverTimestamp()
+                    initiatedBy: currentUser.uid, createdAt: serverTimestamp()
                 });
                 await deleteDoc(doc(db, "friendRequests", pairId));
             } catch (error) {
@@ -1892,6 +1863,48 @@ document.addEventListener("pointerdown", event => {
         memberSearch?.setAttribute("aria-expanded", "false");
     }
 });
+
+async function sendOrAcceptDmFriendRequest(member) {
+    if (!currentUser || !member?.uid || member.uid === currentUser.uid) {
+        throw new Error("Choose another member.");
+    }
+    if (dmFriendUids.has(member.uid)) return "friends";
+
+    const requests = collection(db, "friendRequests");
+    // Query only documents the signed-in user is allowed to read. A getDoc()
+    // against a missing request document is denied by the current rules.
+    const [incomingSnapshot, outgoingSnapshot] = await Promise.all([
+        getDocs(query(requests, where("recipientUid", "==", currentUser.uid))),
+        getDocs(query(requests, where("senderUid", "==", currentUser.uid)))
+    ]);
+    const incoming = incomingSnapshot.docs.find(entry => entry.data()?.senderUid === member.uid);
+    const outgoing = outgoingSnapshot.docs.find(entry => entry.data()?.recipientUid === member.uid);
+    const pairId = getConversationId(currentUser.uid, member.uid);
+
+    if (incoming) {
+        await setDoc(doc(db, "friendships", pairId), {
+            participants: [currentUser.uid, member.uid].sort(),
+            initiatedBy: currentUser.uid,
+            createdAt: serverTimestamp()
+        });
+        await deleteDoc(incoming.ref);
+        dmFriendUids.add(member.uid);
+        dmIncomingFriendRequests = dmIncomingFriendRequests.filter(item => item.id !== incoming.id);
+        return "accepted";
+    }
+    if (outgoing) {
+        dmOutgoingFriendUids.add(member.uid);
+        return "already-sent";
+    }
+
+    await setDoc(doc(db, "friendRequests", pairId), {
+        senderUid: currentUser.uid,
+        recipientUid: member.uid,
+        createdAt: serverTimestamp()
+    });
+    dmOutgoingFriendUids.add(member.uid);
+    return "sent";
+}
 
 function getConversationId(firstUid, secondUid) {
     return [firstUid, secondUid].sort().join("_");
@@ -4041,7 +4054,8 @@ function cropServerImage(file) {
         const objectUrl = URL.createObjectURL(file);
         image.onload = () => {
             const overlay = document.createElement("div");
-            overlay.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.78);display:grid;place-items:center;padding:18px;";
+            overlay.className = "dl-server-image-crop-overlay";
+            overlay.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(8,12,18,.76);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:grid;place-items:center;padding:18px;";
             const panel = document.createElement("div");
             panel.style.cssText = "width:min(440px,100%);background:#17181c;border:1px solid rgba(199,169,107,.35);border-radius:20px;padding:20px;box-shadow:0 24px 80px #000;display:grid;gap:14px;";
             const title = sfNode("h2","Crop server picture"); title.style.margin="0";
@@ -5922,6 +5936,10 @@ document.addEventListener("contextmenu", function(event) {
 
 // Dismiss voice/activity popups when tapping outside their dialog surface.
 document.addEventListener("pointerdown", (event) => {
+    const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+    // The cropper is a deliberate child workflow above Server Settings. Interacting
+    // with it must not be treated as an outside tap that dismisses the parent modal.
+    if (target?.closest(".dl-server-image-crop-overlay")) return;
     const backdrop = document.getElementById("serverFeatureDialog");
     if (backdrop && !backdrop.querySelector(".created-server-feature-modal")?.contains(event.target)) backdrop.remove();
 }, true);
