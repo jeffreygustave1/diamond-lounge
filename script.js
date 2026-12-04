@@ -9,7 +9,6 @@ import {
     addDoc,
     arrayUnion,
     collection,
-    collectionGroup,
     deleteDoc,
     doc,
     getDoc,
@@ -923,9 +922,8 @@ async function consumeServerInviteFromUrl() {
 
     let serverId = serverIdFromQuery;
     if (!serverId) {
-        // Short links resolve the server ID from the invite record.
-        const matches = await getDocs(query(collectionGroup(db, "invites"), where("code", "==", inviteCode), limit(1)));
-        if (!matches.empty) serverId = matches.docs[0].ref.parent.parent?.id || null;
+        const shortInvite = await getDoc(doc(db, "inviteCodes", inviteCode));
+        if (shortInvite.exists()) serverId = shortInvite.data().serverId || null;
     }
     if (!serverId) { alert("This invite is invalid or has expired."); return; }
 
@@ -3870,10 +3868,12 @@ async function serverInviteDialog(channel=null){
         const code=(crypto.randomUUID?.()||Date.now()+"-"+Math.random())
             .replace(/-/g,"").slice(0,20);
         await setDoc(doc(db,"servers",serverId,"invites",code),{
-            code,
-            createdBy:currentUser.uid,
-            createdAt:serverTimestamp(),
+            code, createdBy:currentUser.uid, createdAt:serverTimestamp(),
             channelId:channel?.id||null
+        });
+        await setDoc(doc(db,"inviteCodes",code),{
+            code, serverId, channelId:channel?.id||null,
+            createdBy:currentUser.uid, createdAt:serverTimestamp()
         });
         if(activeCreatedServerId!==serverId)return;
         const url=new URL("/invite/"+code, location.origin);
