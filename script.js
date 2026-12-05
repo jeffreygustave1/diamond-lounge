@@ -167,6 +167,8 @@ let lastCreatedServerTextChannel = null;
 let primaryVoiceChannelName = null;
 let primaryVoiceRoomId = null;
 let primaryVoicePresenceStop = null;
+let voiceReturnTarget = null;
+let pendingVoiceReturnTarget = null;
 let createdServerRemoteMediaLayer = null;
 let remoteVideoGridHomeParent = null;
 let remoteScreenStageHomeParent = null;
@@ -2452,6 +2454,17 @@ function loadCreatedServerChannels(serverId) {
 
             renderCreatedServerChannels();
 
+            if (pendingVoiceReturnTarget?.serverId === serverId) {
+                const returnChannel = createdServerChannels.find(channel =>
+                    channel.id === pendingVoiceReturnTarget.channelId && channel.type === "voice"
+                );
+                if (returnChannel) {
+                    pendingVoiceReturnTarget = null;
+                    openCreatedServerVoiceChannel(returnChannel);
+                    return;
+                }
+            }
+
             if (pendingInviteChannelId) {
                 const invitedChannel = createdServerChannels.find(channel => channel.id === pendingInviteChannelId);
                 pendingInviteChannelId = null;
@@ -3183,6 +3196,23 @@ function placeProfileCardInVisibleSidebar(serverViewActive = false) {
     }
 }
 
+function returnToActiveVoiceChat() {
+    const state = window.diamondVoiceControls?.getState?.() || {};
+    if (!state.connected && !state.joining) return;
+    const target = voiceReturnTarget;
+    if (!target) return;
+
+    if (target.type === "primary") {
+        window.diamondOpenPrimaryVoiceCall?.(target.channelName, target.roomId);
+        return;
+    }
+
+    if (target.type === "created" && target.server?.id && target.channelId) {
+        pendingVoiceReturnTarget = { serverId: target.server.id, channelId: target.channelId };
+        openServer(target.server);
+    }
+}
+
 function updateCreatedServerVoiceUI(state = window.diamondVoiceControls?.getState?.() || {}) {
     const panel = document.getElementById("mainVoiceConnectionPanel");
     const panelState = document.getElementById("mainVoiceConnectionState");
@@ -3194,6 +3224,8 @@ function updateCreatedServerVoiceUI(state = window.diamondVoiceControls?.getStat
     if (profileCard) profileCard.classList.toggle("voice-expanded", connectedOrJoining);
     if (panelState) panelState.textContent = state.joining && !state.connected ? "Connecting..." : "Voice Connected";
     if (panelRoom) {
+        panelRoom.setAttribute("aria-label", "Return to " + (state.selectedChannel || "voice chat"));
+        panelRoom.title = "Return to voice chat";
         const room = state.selectedChannel ||
             (activeCreatedServerId ? activeCreatedServerVoiceChannel?.name : primaryVoiceChannelName) ||
             "VOICE CHANNEL";
@@ -3259,6 +3291,10 @@ function updateCreatedServerVoiceUI(state = window.diamondVoiceControls?.getStat
 window.addEventListener("diamond-voice-state", event => {
     updateCreatedServerVoiceUI(event.detail || {});
 });
+
+const mainVoiceConnectionRoom = document.getElementById("mainVoiceConnectionRoom");
+mainVoiceConnectionRoom?.addEventListener("click", returnToActiveVoiceChat);
+
 
 function makeCreatedServerVoiceButton(action, icon, label, className = "") {
     const button = document.createElement("button");
@@ -3460,6 +3496,7 @@ function addMobileVoiceChrome(call, channelName) {
 
 function openPrimaryVoiceCall(channelName, roomId) {
     if (!channelName || !roomId) return;
+    voiceReturnTarget = { type: "primary", channelName, roomId };
     createdServerVoicePresenceStop?.();
     createdServerVoicePresenceStop = null;
     activeCreatedServerVoiceChannel = null;
@@ -3684,6 +3721,11 @@ async function leaveCreatedServerVoiceAndReturn() {
 
 function openCreatedServerVoiceChannel(channel) {
     if (!channel?.id || !activeCreatedServerId) return;
+    voiceReturnTarget = {
+        type: "created",
+        server: activeCreatedServerRecord,
+        channelId: channel.id
+    };
     setMobileSidebar(false);
     stopCreatedServerMessages();
     createdServerVoicePresenceStop?.();
