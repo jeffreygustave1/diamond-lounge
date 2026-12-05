@@ -326,13 +326,13 @@ service cloud.firestore {
           && request.resource.data.uid == memberUid
           && request.resource.data.timedOutBy == request.auth.uid
           && request.resource.data.timeoutUntil is number
-          && request.resource.data.timeoutUntil > request.time.toMillis()
+          && request.resource.data.timeoutUntil > 0
           && request.resource.data.createdAt == request.time;
         allow update: if isServerOwner()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['timeoutUntil', 'timedOutBy', 'createdAt'])
           && request.resource.data.timedOutBy == request.auth.uid
           && request.resource.data.timeoutUntil is number
-          && request.resource.data.timeoutUntil > request.time.toMillis()
+          && request.resource.data.timeoutUntil > 0
           && request.resource.data.createdAt == request.time;
         allow delete: if isServerOwner();
       }
