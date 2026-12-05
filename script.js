@@ -5492,6 +5492,7 @@ async function serverRolesDialog() {
 async function serverEventsDialog() {
     if (!activeCreatedServerId || !currentUser) return;
     const serverId = activeCreatedServerId;
+    const canManageEvents = activeCreatedServerOwnerUid === currentUser.uid || await currentServerHasPermission("manageEvents");
     const content = serverFeatureDialog("Server Events");
     content.append(sfNode("p", "Create and view community events."));
     const title = document.createElement("input");
@@ -5522,6 +5523,7 @@ async function serverEventsDialog() {
     content.append(sfNode("h3", "Upcoming / recent events"), eventSearch, eventSummary, exportEvents, list);
     const eventRef = collection(db, "servers", serverId, "events");
     let eventRecords = [];
+    let editingEventId = null;
     const renderEvents = () => {
         const term = eventSearch.value.trim().toLowerCase();
         const filtered = eventRecords.filter(data =>
@@ -5541,6 +5543,41 @@ async function serverEventsDialog() {
             card.style.backdropFilter = "blur(16px)";
             card.style.borderRadius = "12px";
             card.append(sfNode("strong", data.title || "Event"), sfNode("p", data.startsAt || "Time not set"), sfNode("p", data.details || ""));
+            if (canManageEvents && data.id) {
+                const actions = document.createElement("div");
+                actions.style.display = "flex";
+                actions.style.flexWrap = "wrap";
+                actions.style.gap = "8px";
+                const edit = sfNode("button", "Edit event");
+                edit.className = "created-server-feature-action";
+                edit.onclick = () => {
+                    editingEventId = data.id;
+                    title.value = data.title || "";
+                    date.value = data.startsAt && data.startsAt !== "Time not set" ? data.startsAt : "";
+                    details.value = data.details || "";
+                    create.textContent = "Save event";
+                    title.focus();
+                };
+                const remove = sfNode("button", "Delete event");
+                remove.className = "created-server-feature-action";
+                remove.onclick = async () => {
+                    if (!confirm("Delete this server event?")) return;
+                    remove.disabled = true;
+                    try {
+                        await deleteDoc(doc(db, "servers", serverId, "events", data.id));
+                        if (editingEventId === data.id) {
+                            editingEventId = null;
+                            title.value = ""; date.value = ""; details.value = "";
+                            create.textContent = "Create event";
+                        }
+                    } catch (error) {
+                        console.error("Event deletion failed:", error);
+                        alert("Event could not be deleted. Check Firebase permissions.");
+                    } finally { remove.disabled = false; }
+                };
+                actions.append(edit, remove);
+                card.append(actions);
+            }
             list.append(card);
         });
     };
@@ -5563,19 +5600,26 @@ async function serverEventsDialog() {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
     const unsub = onSnapshot(query(eventRef, orderBy("createdAt", "desc"), limit(20)), snap => {
-        eventRecords = snap.docs.map(entry => entry.data());
+        eventRecords = snap.docs.map(entry => ({ id: entry.id, ...entry.data() }));
         renderEvents();
     }, error => { console.error("Event listener failed:", error); eventSummary.textContent = "Events unavailable."; list.textContent = "Firebase permissions may need updating."; });
     create.onclick = async () => {
-        if (!(await currentServerHasPermission("manageEvents"))) {
-            alert("You need the Manage Events role permission to create events.");
+        if (!canManageEvents) {
+            alert("You need the Manage Events role permission to manage events.");
             return;
         }
         const eventName = title.value.trim();
         if (!eventName) { title.focus(); return; }
         create.disabled = true;
         try {
-            await addDoc(eventRef, { title: eventName, startsAt: date.value || "Time not set", details: details.value.trim(), createdBy: currentUser.uid, createdAt: serverTimestamp() });
+            const eventData = { title: eventName, startsAt: date.value || "Time not set", details: details.value.trim() };
+            if (editingEventId) {
+                await updateDoc(doc(db, "servers", serverId, "events", editingEventId), eventData);
+                editingEventId = null;
+                create.textContent = "Create event";
+            } else {
+                await addDoc(eventRef, { ...eventData, createdBy: currentUser.uid, createdAt: serverTimestamp() });
+            }
             title.value = ""; date.value = ""; details.value = "";
         } catch (error) { console.error("Event creation failed:", error); alert("Event creation failed. Firebase permissions may need updating."); }
         finally { create.disabled = false; }
