@@ -9519,3 +9519,82 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   top: 10px !important;
   right: 10px !important;
 }
+
+
+/* VOICE MEDIA CARD CHROME — keep names and playback controls quiet until hover/focus. */
+@media (hover: hover) and (pointer: fine) {
+  .created-server-voice-stage .created-server-voice-tile-footer,
+  .created-server-voice-stage-mobile .created-server-voice-tile-footer {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    transition: opacity .16s ease, visibility .16s ease !important;
+    pointer-events: none !important;
+  }
+  .created-server-voice-stage .created-server-voice-tile:hover > .created-server-voice-tile-footer,
+  .created-server-voice-stage .created-server-voice-tile:focus-within > .created-server-voice-tile-footer,
+  .created-server-voice-stage-mobile .created-server-voice-tile:hover > .created-server-voice-tile-footer,
+  .created-server-voice-stage-mobile .created-server-voice-tile:focus-within > .created-server-voice-tile-footer {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  .created-server-screen-share-tile > figcaption,
+  .dl-watch-voice-tile > .dl-watch-voice-title {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    transition: opacity .16s ease, visibility .16s ease !important;
+    pointer-events: none !important;
+  }
+  .created-server-screen-share-tile:hover > figcaption,
+  .created-server-screen-share-tile:focus-within > figcaption,
+  .dl-watch-voice-tile:hover > .dl-watch-voice-title,
+  .dl-watch-voice-tile:focus-within > .dl-watch-voice-title {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+  .created-server-voice-tile > .dl-member-video-mute,
+  .created-server-screen-share-tile > .dl-member-video-mute,
+  .dl-watch-voice-tile > .dl-watch-card-mute {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: opacity .16s ease, visibility .16s ease !important;
+  }
+  .created-server-voice-tile:hover > .dl-member-video-mute:not([hidden]),
+  .created-server-voice-tile:focus-within > .dl-member-video-mute:not([hidden]),
+  .created-server-screen-share-tile:hover > .dl-member-video-mute:not([hidden]),
+  .created-server-screen-share-tile:focus-within > .dl-member-video-mute:not([hidden]),
+  .dl-watch-voice-tile:hover > .dl-watch-card-mute,
+  .dl-watch-voice-tile:focus-within > .dl-watch-card-mute {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .created-server-voice-tile:active > .created-server-voice-tile-footer,
+  .created-server-voice-tile:focus-within > .created-server-voice-tile-footer,
+  .created-server-screen-share-tile:active > figcaption,
+  .created-server-screen-share-tile:focus-within > figcaption,
+  .dl-watch-voice-tile:active > .dl-watch-voice-title,
+  .dl-watch-voice-tile:focus-within > .dl-watch-voice-title {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+  .created-server-voice-tile > .dl-member-video-mute:not([hidden]),
+  .created-server-screen-share-tile > .dl-member-video-mute:not([hidden]),
+  .dl-watch-voice-tile > .dl-watch-card-mute {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+}
+.created-server-screen-share-tile { position: relative !important; }
+.created-server-screen-share-tile > .dl-member-video-mute {
+  z-index: 90 !important;
+  display: grid !important;
+  top: 10px !important;
+  right: 10px !important;
+}
+.dl-watch-voice-tile { position: relative !important; }
+.dl-watch-voice-tile > .dl-watch-card-mute { z-index: 90 !important; }
