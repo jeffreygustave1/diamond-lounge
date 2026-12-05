@@ -27,6 +27,8 @@
     {id:"calculator",name:"Calculator",desc:"A handy calculator for quick sums.",icon:"＋",category:"tools",tag:"Utility"},
     {id:"timer",name:"Timer & stopwatch",desc:"Run a countdown or stopwatch.",icon:"◷",category:"tools",tag:"Utility"},
     {id:"picker",name:"Random picker",desc:"Pick a name or item from a list.",icon:"◇",category:"games",tag:"Party"},
+    {id:"livepoll",name:"Live Room Poll",desc:"Publish a poll and collect votes live in voice.",icon:"☷",category:"games",tag:"Shared activity"},
+    {id:"whiteboard",name:"Shared Whiteboard",desc:"Draw together with everyone in your voice room.",icon:"▱",category:"games",tag:"Shared activity"},
     {id:"poll",name:"Quick poll",desc:"Create a poll and vote on this device.",icon:"☷",category:"games",tag:"Local poll"},
     {id:"soundboard",name:"Soundboard",desc:"Play simple built-in sound effects.",icon:"♫",category:"media",tag:"Audio"},
     {id:"watch",name:"Watch together",desc:"Open YouTube video and music search in Watch.",icon:"▶",category:"media",tag:"Voice activity"}
@@ -38,11 +40,12 @@
     content.innerHTML = `<div class="dl-apps-grid">${catalog.filter(app=>activeCategory==="all"||app.category===activeCategory).map(app=>`
       <button class="dl-app-card" type="button" data-open-app="${app.id}">
         <span class="dl-app-icon">${app.icon}</span><span class="dl-app-card-copy"><strong>${app.name}</strong><small>${app.desc}</small><em>${app.tag}</em></span><span class="dl-app-arrow">↗</span>
-      </button>`).join("")}</div><p class="dl-apps-footnote">Personal tools run in your browser. Shared multiplayer apps need a secure shared-session service and will be added as those connections are ready.</p>`;
+      </button>`).join("")}</div><p class="dl-apps-footnote">Shared activities sync with members currently connected to the same voice room. Join voice and sign in to use them.</p>`;
   };
   const backButton = title => `<div class="dl-app-view-head"><button type="button" data-app-back>← All apps</button><h3>${title}</h3></div>`;
   const openApp = id => {
     const app = catalog.find(item=>item.id===id); if (!app) return;
+    if(id==="whiteboard"||id==="livepoll"){window.dispatchEvent(new CustomEvent("diamond-open-shared-app",{detail:id}));return;}
     if (id==="watch") {
       overlay.hidden = true;
       const watch = document.querySelector("[data-watch-launch]");
