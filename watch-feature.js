@@ -119,14 +119,8 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     heading.append(icon, title, sub);
     const screen = document.createElement("div");
     screen.className = "dl-watch-video-screen";
-    const mute = document.createElement("button");
-    mute.type = "button";
-    mute.className = "dl-watch-card-mute";
-    mute.textContent = "🔇";
-    mute.setAttribute("aria-label", "Unmute this video for me");
-    mute.setAttribute("aria-pressed", "true");
-    tile.append(heading, screen, mute);
-    return { tile, screen, title, mute };
+    tile.append(heading, screen);
+    return { tile, screen, title, mute: null };
   }
 
   function postYouTubeCommand(frame, func, args = []) {
@@ -138,28 +132,29 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     } catch {}
   }
 
-  function bindCardMute(card, getPlayer) {
-    if (!card?.mute || card.mute.dataset.bound === "true") return;
-    card.mute.dataset.bound = "true";
-    let muted = true;
-    card.mute.addEventListener("click", event => {
-      event.preventDefault();
-      event.stopPropagation();
-      const player = getPlayer?.();
-      if (!player) return;
-      muted = !muted;
-      try {
-        if (muted) player.mute();
-        else player.unMute();
-      } catch (error) {
-        console.warn("Watch card audio could not be changed:", error);
-        muted = !muted;
-        return;
+  function attachWatchCardMenu(card, getPlayer, personal = false) {
+    if (!card?.tile || typeof window.diamondAttachCardMenu !== "function") return;
+    card.muted = card.muted ?? true;
+    card.volume = card.volume ?? 100;
+    window.diamondAttachCardMenu(card.tile, {
+      brightnessTargets: () => [card.screen?.querySelector("iframe"), card.screen].filter(Boolean),
+      getMuted: () => Boolean(card.muted),
+      onMuteChange: nextMuted => {
+        card.muted = nextMuted;
+        const player = getPlayer?.();
+        try {
+          if (nextMuted) player?.mute?.();
+          else player?.unMute?.();
+        } catch (error) {
+          console.warn("Watch card audio could not be changed:", error);
+        }
+      },
+      volume: card.volume,
+      onVolumeChange: value => {
+        card.volume = value;
+        const player = getPlayer?.();
+        try { player?.setVolume?.(value); } catch {}
       }
-      card.mute.textContent = muted ? "🔇" : "🔊";
-      card.mute.setAttribute("aria-label", muted ? "Unmute this video for me" : "Mute this video for me");
-      card.mute.setAttribute("aria-pressed", String(muted));
-      card.mute.title = muted ? "Unmute video audio" : "Mute video audio";
     });
   }
 
@@ -207,10 +202,14 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     if (!ownTile) {
       ownTile = makeTile("Your Watch", !ownShared);
       ownTile.tile.dataset.dlWatchUid = user?.uid || "self";
-      // Your own Watch tile is controlled by the main player; it must not show a per-card mute button.
-      ownTile.mute?.remove();
-      ownTile.mute = null;
       ownTile.screen.append(player);
+      ownTile.muted = true;
+      ownTile.volume = 100;
+      attachWatchCardMenu(ownTile, () => ownPlayer ? {
+        mute: () => ownPlayer.mute(),
+        unMute: () => ownPlayer.unMute(),
+        setVolume: value => ownPlayer.setVolume(value)
+      } : null, true);
       ownControls = document.createElement("div");
       ownControls.className = "dl-watch-member-controls";
       ownControls.hidden = true;
@@ -382,10 +381,11 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
         stage.append(card.tile);
         applyResponsiveWatchTileSizing(card.tile);
       }
-      entry = { ...card, frame:null, videoId:null, data:null };
-      bindCardMute(entry, () => entry.frame ? {
+      entry = { ...card, frame:null, videoId:null, data:null, muted:true, volume:100 };
+      attachWatchCardMenu(entry, () => entry.frame ? {
         mute: () => postYouTubeCommand(entry.frame, "mute"),
-        unMute: () => postYouTubeCommand(entry.frame, "unMute")
+        unMute: () => postYouTubeCommand(entry.frame, "unMute"),
+        setVolume: value => postYouTubeCommand(entry.frame, "setVolume", [value])
       } : null);
       remoteCards.set(uid, entry);
     }
