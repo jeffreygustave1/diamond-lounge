@@ -26,3 +26,14 @@
 .dl-picker-result{margin-top:18px;padding:20px;border-radius:14px;background:#edf6ff;color:#1c5b95;text-align:center;font-size:20px;font-weight:800;overflow-wrap:anywhere}
 .dl-app-label{display:block;font-size:12px;font-weight:700}.dl-app-label input{display:block;margin-top:7px}.dl-poll-option{margin-top:8px}.dl-poll-result{display:grid;gap:8px;margin-top:16px}.dl-poll-vote{display:flex;justify-content:space-between;gap:10px;padding:12px;border:1px solid rgba(106,157,208,.28);border-radius:12px;background:#f5faff;color:#285b8c;text-align:left;cursor:pointer}.dl-poll-vote span{font-size:11px;color:#7791aa}.dl-sound-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.dl-sound-grid button{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:82px}.dl-sound-grid button span{font-size:12px}
 @media(max-width:620px){.dl-apps-overlay{padding:8px;align-items:end}.dl-apps-window{max-height:94dvh;border-radius:22px 22px 14px 14px}.dl-apps-header{padding:18px}.dl-apps-header h2{font-size:21px}.dl-apps-body{flex-direction:column;min-height:0}.dl-apps-nav{width:auto;flex:0 0 auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid rgba(91,145,205,.16);padding:9px}.dl-apps-nav button{white-space:nowrap;padding:9px 12px}.dl-apps-content{padding:13px;min-height:300px}.dl-apps-grid{grid-template-columns:1fr;gap:9px}.dl-app-card{padding:12px}.dl-app-icon{width:40px;height:40px;flex-basis:40px}.dl-sound-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dl-timer-readout{font-size:44px}}
+
+.dl-shared-app{max-width:760px}
+.dl-whiteboard-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}
+.dl-whiteboard-toolbar label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700}
+.dl-whiteboard-toolbar input{width:42px;height:34px;border:0;background:transparent}
+.dl-whiteboard-toolbar button{border:1px solid rgba(104,159,213,.3);border-radius:10px;background:#edf6ff;color:#285b8c;padding:9px 13px;font-weight:700}
+#dlSharedBoard{display:block;width:100%;height:auto;aspect-ratio:1200/650;border:1px solid rgba(106,157,208,.35);border-radius:12px;background:#fff;touch-action:none;cursor:crosshair}
+#dlLivePollCurrent{gap:9px}
+#dlLivePollCurrent>strong{font-size:16px;color:#1d456b;margin-bottom:4px}
+#dlLivePollCurrent>small{font-size:11px;color:#718aa2}
+.dl-poll-vote:disabled{opacity:.78;cursor:default}
