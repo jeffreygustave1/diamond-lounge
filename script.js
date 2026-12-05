@@ -4662,6 +4662,14 @@ async function serverMembersDialog() {
         list.style.display = "flex";
         list.style.flexDirection = "column";
         list.style.gap = "10px";
+        const removeMemberFromList = (uid, row) => {
+            const uidIndex = memberUids.indexOf(uid);
+            if (uidIndex >= 0) memberUids.splice(uidIndex, 1);
+            const exportIndex = exportRows.findIndex(item => item.uid === uid);
+            if (exportIndex >= 0) exportRows.splice(exportIndex, 1);
+            row.remove();
+            filterMembers();
+        };
 
         for (const uid of memberUids) {
             try {
@@ -4770,7 +4778,7 @@ async function serverMembersDialog() {
                             } catch (auditError) {
                                 console.error("Member-removal audit entry could not be saved:", auditError);
                             }
-                            row.remove();
+                            removeMemberFromList(uid, row);
                         } catch (error) {
                             console.error("Member removal failed:", error);
                             status.textContent = error.code === "permission-denied" ? "Firebase denied member removal." : "Member could not be removed.";
@@ -4825,7 +4833,7 @@ async function serverMembersDialog() {
                                 action: "member_banned", targetUid: uid, targetName: memberName,
                                 actorUid: currentUser.uid, actorName: currentUser.displayName || currentUser.email || "Server owner", createdAt: serverTimestamp()
                             });
-                            row.remove();
+                            removeMemberFromList(uid, row);
                         } catch (error) {
                             console.error("Member ban failed:", error);
                             status.textContent = error.code === "permission-denied"
