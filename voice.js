@@ -699,8 +699,6 @@ function syncLocalScreenPreview() {
     }
     const destination = getVoiceScreenTileHost();
     if (!destination) return;
-    // The local screen preview is self-owned: never attach a per-member mute control.
-    tile.querySelectorAll(".dl-member-video-mute").forEach(button => button.remove());
     if (!tile) {
         tile = document.createElement("figure");
         tile.id = "local-screen-share-preview";
@@ -714,6 +712,8 @@ function syncLocalScreenPreview() {
         caption.textContent = "Your screen";
         tile.append(video, caption);
     }
+    // The local screen preview is self-owned: never attach a per-member mute control.
+    tile.querySelectorAll(".dl-member-video-mute").forEach(button => button.remove());
     if (tile.parentElement !== destination) destination.appendChild(tile);
     const video = tile.querySelector("video");
     if (video && video.srcObject !== screenStream) {
