@@ -27,6 +27,18 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
         <aside class="dl-watch-side">
           <h3>WATCH CONTROLS</h3>
           <div class="dl-watch-live-chat-control"><span class="dl-watch-live-pill"><i></i> LIVE</span><button type="button" class="dl-watch-chat-launch">▤ Watch chat</button></div>
+          <section class="dl-watch-search" aria-label="Search YouTube">
+            <div class="dl-watch-search-tabs" role="tablist" aria-label="Search type">
+              <button type="button" class="is-active" data-watch-search-type="music" role="tab" aria-selected="true">♫ YouTube Music</button>
+              <button type="button" data-watch-search-type="video" role="tab" aria-selected="false">▶ YouTube</button>
+            </div>
+            <form class="dl-watch-search-form" id="dlWatchSearchForm">
+              <input id="dlWatchSearchInput" type="search" maxlength="160" placeholder="Search songs, artists or albums…" autocomplete="off" aria-label="Search YouTube Music">
+              <button type="submit" id="dlWatchSearchButton">Search</button>
+            </form>
+            <div class="dl-watch-search-hint" id="dlWatchSearchHint">Search a song and choose a result to play it in your Watch lounge.</div>
+            <div class="dl-watch-search-results" id="dlWatchSearchResults" aria-live="polite"></div>
+          </section>
           <label class="dl-watch-field-label" for="dlWatchUrl">VIDEO LINK</label>
           <input class="dl-watch-url" id="dlWatchUrl" type="url" placeholder="Paste a YouTube link…">
           <button class="dl-watch-load" id="dlWatchLoad" type="button">▶ Load video for everyone</button>
@@ -51,6 +63,28 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   const $ = s => overlay.querySelector(s.startsWith("#") || s.startsWith(".") ? s : "#" + s);
   const close = $(".dl-watch-close"), input = $("dlWatchUrl"), player = $("dlWatchPlayer");
   const status = $("dlWatchStatus"), messages = $("dlWatchChatMessages");
+  const watchSearchStyle = document.createElement("style");
+  watchSearchStyle.textContent = `
+    .dl-watch-search{margin:12px 0 16px;padding:12px;border:1px solid rgba(150,190,255,.2);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(115,160,235,.055));}
+    .dl-watch-search-tabs{display:flex;gap:7px;margin-bottom:10px}
+    .dl-watch-search-tabs button{flex:1;border:1px solid rgba(160,195,255,.2);border-radius:10px;padding:9px 7px;background:rgba(255,255,255,.045);color:inherit;font:inherit;cursor:pointer}
+    .dl-watch-search-tabs button.is-active{background:rgba(100,155,255,.19);border-color:rgba(130,180,255,.55);color:#fff}
+    .dl-watch-search-form{display:flex;gap:7px}
+    .dl-watch-search-form input{min-width:0;flex:1;border:1px solid rgba(160,195,255,.24);border-radius:10px;padding:11px;background:rgba(5,12,24,.42);color:inherit;font:inherit}
+    .dl-watch-search-form button,.dl-watch-result{border:1px solid rgba(160,195,255,.22);border-radius:10px;background:rgba(105,155,245,.15);color:inherit;cursor:pointer}
+    .dl-watch-search-form button{padding:0 14px;font:inherit}
+    .dl-watch-search-hint{margin:8px 2px;color:rgba(220,232,250,.7);font-size:12px;line-height:1.45}
+    .dl-watch-search-results{display:grid;gap:7px;max-height:250px;overflow:auto}
+    .dl-watch-result{display:flex;align-items:center;gap:9px;padding:7px;text-align:left;width:100%;background:rgba(255,255,255,.045)}
+    .dl-watch-result img{width:66px;height:46px;object-fit:cover;border-radius:7px;background:rgba(255,255,255,.08);flex:none}
+    .dl-watch-result-copy{display:grid;gap:3px;min-width:0}
+    .dl-watch-result-copy strong{font-size:12px;line-height:1.35;white-space:normal}
+    .dl-watch-result-copy small{font-size:11px;opacity:.68}
+    .dl-watch-result:disabled{opacity:.55;cursor:wait}
+    @media(max-width:900px){.dl-watch-search-results{max-height:210px}}
+  `;
+  document.head.append(watchSearchStyle);
+
   const chatPanel = $("dlWatchChat");
   chatPanel.hidden = true;
   $(".dl-watch-live-chat-control").after(chatPanel);
@@ -638,6 +672,125 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     box.value="";
     try { await addDoc(chatRoom,{uid:user.uid,name:user.displayName||user.email||"Member",text,createdAt:serverTimestamp()}); }
     catch(error) { setStatus("Chat message could not be sent."); console.error(error); }
+  });
+
+  let watchSearchType = "music";
+  const searchInput = $("dlWatchSearchInput");
+  const searchResults = $("dlWatchSearchResults");
+  const searchHint = $("dlWatchSearchHint");
+  const searchButton = $("dlWatchSearchButton");
+  const searchInstances = ["https://pipedapi.adminforge.de", "https://pipedapi.kavin.rocks"];
+  function setWatchSearchType(type) {
+    watchSearchType = type === "video" ? "video" : "music";
+    overlay.querySelectorAll("[data-watch-search-type]").forEach(button => {
+      const active = button.dataset.watchSearchType === watchSearchType;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-selected", String(active));
+    });
+    searchInput.placeholder = watchSearchType === "music"
+      ? "Search songs, artists or albums…"
+      : "Search YouTube videos…";
+    searchInput.setAttribute("aria-label", watchSearchType === "music" ? "Search YouTube Music" : "Search YouTube videos");
+    searchHint.textContent = watchSearchType === "music"
+      ? "Search a song and choose a result to play it in your Watch lounge."
+      : "Search YouTube videos and play a result without leaving Diamond Lounge.";
+    searchResults.replaceChildren();
+  }
+  overlay.querySelectorAll("[data-watch-search-type]").forEach(button =>
+    button.addEventListener("click", () => setWatchSearchType(button.dataset.watchSearchType))
+  );
+  function renderWatchSearchResults(items) {
+    searchResults.replaceChildren();
+    if (!items.length) {
+      searchHint.textContent = "No results found. Try a different title or artist.";
+      return;
+    }
+    items.slice(0, 12).forEach(item => {
+      if (!/^[A-Za-z0-9_-]{11}$/.test(item.videoId || "")) return;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "dl-watch-result";
+      const image = document.createElement("img");
+      image.loading = "lazy";
+      image.alt = "";
+      image.src = item.thumbnail || "https://i.ytimg.com/vi/" + item.videoId + "/mqdefault.jpg";
+      const copy = document.createElement("span");
+      copy.className = "dl-watch-result-copy";
+      const title = document.createElement("strong");
+      title.textContent = item.title || "YouTube video";
+      const meta = document.createElement("small");
+      meta.textContent = [item.uploaderName || item.uploader || (watchSearchType === "music" ? "YouTube Music" : "YouTube"), item.duration ? String(item.duration) : ""].filter(Boolean).join(" · ");
+      copy.append(title, meta);
+      const play = document.createElement("span");
+      play.textContent = "▶";
+      button.append(image, copy, play);
+      button.addEventListener("click", async () => {
+        if (!voice.connected || !voice.roomId || !user) {
+          setStatus("Join a voice channel first to play Watch activities.");
+          return;
+        }
+        searchResults.querySelectorAll("button").forEach(result => { result.disabled = true; });
+        input.value = "https://www.youtube.com/watch?v=" + item.videoId;
+        searchHint.textContent = "Loading " + (item.title || "your selection") + "…";
+        try {
+          await loadFromInput(true);
+          searchHint.textContent = "Playing in your voice room. Everyone can join the Watch lounge.";
+        } finally {
+          searchResults.querySelectorAll("button").forEach(result => { result.disabled = false; });
+        }
+      });
+      searchResults.append(button);
+    });
+  }
+  async function searchWatchCatalog(term) {
+    const filter = watchSearchType === "music" ? "music_songs" : "videos";
+    const queryText = encodeURIComponent(term);
+    let lastError = null;
+    for (const base of searchInstances) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 9000);
+      try {
+        const response = await fetch(base + "/search?q=" + queryText + "&filter=" + filter, {
+          signal: controller.signal,
+          headers: { "Accept": "application/json" }
+        });
+        if (!response.ok) throw new Error("Search provider returned " + response.status);
+        const data = await response.json();
+        const items = (Array.isArray(data) ? data : data.items || [])
+          .filter(item => item && item.type !== "channel" && item.type !== "playlist" && item.videoId)
+          .map(item => ({
+            videoId: item.videoId,
+            title: item.title,
+            uploader: item.uploader,
+            uploaderName: item.uploaderName,
+            duration: item.duration,
+            thumbnail: item.thumbnail || item.thumbnails?.[0]?.url
+          }));
+        if (items.length) return items;
+      } catch (error) { lastError = error; }
+      finally { clearTimeout(timeout); }
+    }
+    throw lastError || new Error("The YouTube search service did not return any results.");
+  }
+  $("dlWatchSearchForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const term = searchInput.value.trim();
+    if (!term) { searchInput.focus(); return; }
+    searchButton.disabled = true;
+    searchButton.textContent = "Searching…";
+    searchResults.replaceChildren();
+    searchHint.textContent = "Searching " + (watchSearchType === "music" ? "YouTube Music" : "YouTube") + "…";
+    try {
+      const items = await searchWatchCatalog(term);
+      renderWatchSearchResults(items);
+      if (items.length) searchHint.textContent = "Choose a result to start playback for everyone in your voice room.";
+    } catch (error) {
+      console.warn("Watch search failed:", error);
+      searchHint.textContent = "Search is temporarily unavailable. You can still paste a YouTube link below.";
+    } finally {
+      searchButton.disabled = false;
+      searchButton.textContent = "Search";
+    }
   });
 
   async function loadFromInput(shared) {
