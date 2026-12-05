@@ -778,6 +778,7 @@ function attachRemoteVideo(uid, label, stream, kind = "camera") {
     if (!tile) {
         tile = document.createElement("figure");
         tile.id = tileId;
+        tile.dataset.peerUid = uid;
         tile.className = kind === "screen"
             ? "remote-video-tile remote-video-screen created-server-screen-share-tile"
             : "remote-video-tile remote-video-camera created-server-embedded-video";
@@ -2960,11 +2961,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
                 const remoteAudio = peers.get(member.uid)?.audio;
                 if (remoteAudio) remoteAudio.muted = deafened || nextMuted;
                 tile.querySelector(".dl-card-menu")?.refreshMute?.();
-                document.querySelectorAll(".created-server-screen-share-tile").forEach(screenTile => {
-                    if (screenTile.querySelector("video")?.dataset.peerUid === member.uid) {
-                        screenTile.querySelector(".dl-card-menu")?.refreshMute?.();
-                    }
-                });
+                document.getElementById("tile-screen-" + member.uid)?.querySelector(".dl-card-menu")?.refreshMute?.();
             },
             volume: Math.round((localPeerAudioVolumes.get(member.uid) ?? 1) * 100),
             onVolumeChange: value => {
