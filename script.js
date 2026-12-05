@@ -2664,6 +2664,9 @@ function renderCreatedServerChannels() {
 
         const collapseState = window.__dlCategoryCollapseState ||= new Map();
         const collapseKey = `${activeCreatedServerId}:${category.id}`;
+        // New categories start collapsed after refresh; explicit user choices
+        // remain in memory while the current page session is active.
+        if (!collapseState.has(collapseKey)) collapseState.set(collapseKey, true);
 
         const arrow = document.createElement("span");
         arrow.className = "dl-category-collapse-arrow";
@@ -2733,7 +2736,7 @@ function renderCreatedServerChannels() {
             });
         };
 
-        const initiallyCollapsed = collapseState.get(collapseKey) === true;
+        const initiallyCollapsed = collapseState.get(collapseKey) !== false;
         heading.dataset.dlCollapsed = String(initiallyCollapsed);
         arrow.classList.toggle("expanded", !initiallyCollapsed);
 
