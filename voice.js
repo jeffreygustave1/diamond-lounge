@@ -715,7 +715,7 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
         document.querySelectorAll(".dl-card-menu.is-open").forEach(menu => {
             if (menu !== root) {
                 menu.classList.remove("is-open");
-                const menuPanel = menu.querySelector(".dl-card-menu-panel");
+                const menuPanel = menu._panel || menu.querySelector(".dl-card-menu-panel");
                 if (menuPanel) menuPanel.hidden = true;
                 menu.querySelector(".dl-card-menu-trigger")?.setAttribute("aria-expanded", "false");
             }
@@ -741,7 +741,7 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
                 if (event.target.closest?.(".dl-card-menu") || event.target.closest?.(".dl-card-menu-panel")) return;
             document.querySelectorAll(".dl-card-menu.is-open").forEach(menu => {
                 menu.classList.remove("is-open");
-                const menuPanel = menu.querySelector(".dl-card-menu-panel");
+                const menuPanel = menu._panel || menu.querySelector(".dl-card-menu-panel");
                 if (menuPanel) menuPanel.hidden = true;
                 menu.querySelector(".dl-card-menu-trigger")?.setAttribute("aria-expanded", "false");
             });
@@ -750,7 +750,7 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
             if (event.key !== "Escape") return;
             document.querySelectorAll(".dl-card-menu.is-open").forEach(menu => {
                 menu.classList.remove("is-open");
-                const menuPanel = menu.querySelector(".dl-card-menu-panel");
+                const menuPanel = menu._panel || menu.querySelector(".dl-card-menu-panel");
                 if (menuPanel) menuPanel.hidden = true;
                 menu.querySelector(".dl-card-menu-trigger")?.setAttribute("aria-expanded", "false");
             });
