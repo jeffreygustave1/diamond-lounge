@@ -4696,7 +4696,37 @@ async function serverMembersDialog() {
                             save.disabled = false;
                         }
                     };
-                    const kick = sfNode("button", "Remove Member");\n                    kick.className = "created-server-feature-action";\n                    kick.style.marginLeft = "8px";\n                    kick.onclick = async () => {\n                        const memberName = userData.displayName || userData.name || "this member";\n                        if (!confirm(`Remove ${memberName} from this server?`)) return;\n                        kick.disabled = true;\n                        try {\n                            const serverRef = doc(db, "servers", serverId);\n                            const latest = await getDoc(serverRef);\n                            const nextUids = (latest.data()?.memberUids || []).filter(memberUid => memberUid !== uid);\n                            await updateDoc(serverRef, { memberUids: nextUids });\n                            await deleteDoc(doc(db, "servers", serverId, "members", uid));\n                            row.remove();\n                        } catch (error) {\n                            console.error("Member removal failed:", error);\n                            status.textContent = error.code === "permission-denied" ? "Firebase denied member removal." : "Member could not be removed.";\n                            kick.disabled = false;\n                        }\n                    };\n                    row.append(roleWrap, save, status, kick);
+                    const kick = sfNode("button", "Remove Member");\n                    kick.className = "created-server-feature-action";\n                    kick.style.marginLeft = "8px";\n                    kick.onclick = async () => {\n                        const memberName = userData.displayName || userData.name || "this member";\n                        if (!confirm(`Remove ${memberName} from this server?`)) return;\n                        kick.disabled = true;\n                        try {\n                            const serverRef = doc(db, "servers", serverId);\n                            const latest = await getDoc(serverRef);\n                            const nextUids = (latest.data()?.memberUids || []).filter(memberUid => memberUid !== uid);\n                            await updateDoc(serverRef, { memberUids: nextUids });\n                            await deleteDoc(doc(db, "servers", serverId, "members", uid));\n                            row.remove();\n                        } catch (error) {\n                            console.error("Member removal failed:", error);\n                            status.textContent = error.code === "permission-denied" ? "Firebase denied member removal." : "Member could not be removed.";\n                            kick.disabled = false;\n                        }\n                    };\n                    const ban = sfNode("button", "Ban Member");
+                    ban.className = "created-server-feature-action";
+                    ban.style.marginLeft = "8px";
+                    ban.onclick = async () => {
+                        const memberName = userData.displayName || userData.name || "this member";
+                        if (!confirm(`Ban ${memberName} from this server? They will be removed and blocked from rejoining.`)) return;
+                        ban.disabled = true;
+                        try {
+                            await setDoc(doc(db, "servers", serverId, "bans", uid), {
+                                uid, displayName: memberName, bannedBy: currentUser.uid,
+                                createdAt: serverTimestamp()
+                            });
+                            const serverRef = doc(db, "servers", serverId);
+                            const latest = await getDoc(serverRef);
+                            const nextUids = (latest.data()?.memberUids || []).filter(memberUid => memberUid !== uid);
+                            await updateDoc(serverRef, { memberUids: nextUids });
+                            await deleteDoc(doc(db, "servers", serverId, "members", uid));
+                            await addDoc(collection(db, "servers", serverId, "auditLogs"), {
+                                action: "member_banned", targetUid: uid, targetName: memberName,
+                                actorUid: currentUser.uid, createdAt: serverTimestamp()
+                            });
+                            row.remove();
+                        } catch (error) {
+                            console.error("Member ban failed:", error);
+                            status.textContent = error.code === "permission-denied"
+                                ? "Ban denied. Publish the latest Firestore rules."
+                                : "Member could not be banned.";
+                            ban.disabled = false;
+                        }
+                    };
+                    row.append(roleWrap, save, status, kick, ban);
                 } else if (uid !== activeCreatedServerOwnerUid) {
                     const assigned = (memberData.roleIds || [])
                         .map(id => roles.find(role => role.id === id)?.name || id);
