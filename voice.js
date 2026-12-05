@@ -147,6 +147,7 @@ const participants = new Map();
 const peers = new Map();
 // Per-listener playback mute preferences for each remote member; never changes their microphone.
 const localPeerAudioMuted = new Map();
+const localPeerAudioVolumes = new Map();
 const activeRemoteScreenUids = new Set();
 const outgoingCalls = new Map();
 const incomingCalls = new Map();
@@ -622,7 +623,7 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
         panel.append(button);
         return button;
     };
-    const addSlider = (label, initial, onChange, suffix = "%") => {
+    const addSlider = (label, initial, onChange, suffix = "%", max = 150) => {
         const wrap = document.createElement("label");
         wrap.className = "dl-card-menu-slider";
         const heading = document.createElement("span");
@@ -634,9 +635,9 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
         const input = document.createElement("input");
         input.type = "range";
         input.min = "0";
-        input.max = "150";
+        input.max = String(max);
         input.step = "1";
-        input.value = String(Math.max(0, Math.min(150, Number(initial) || 0)));
+        input.value = String(Math.max(0, Math.min(max, Number(initial) || 0)));
         input.addEventListener("input", () => {
             value.textContent = input.value + suffix;
             onChange?.(Number(input.value));
@@ -673,7 +674,7 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
         tile.dataset.dlCardBrightness = String(value);
     });
     if (options.onVolumeChange) {
-        addSlider("Member volume", options.volume ?? 100, value => options.onVolumeChange(value), "%");
+        addSlider("Member volume", options.volume ?? 100, value => options.onVolumeChange(value), "%", 100);
     } else if (options.volumeUnavailable) {
         const note = document.createElement("p");
         note.className = "dl-card-menu-note";
@@ -709,15 +710,44 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
         panel.hidden = !opening;
         root.classList.toggle("is-open", opening);
         trigger.setAttribute("aria-expanded", String(opening));
+        if (opening) {
+            const rect = trigger.getBoundingClientRect();
+            const panelHeight = Math.min(panel.scrollHeight || 260, window.innerHeight - 16);
+            const left = Math.max(8, Math.min(window.innerWidth - 232, rect.right - 224));
+            const top = Math.max(8, Math.min(window.innerHeight - panelHeight - 8, rect.top - panelHeight - 8));
+            panel.style.left = left + "px";
+            panel.style.top = top + "px";
+        }
     });
     panel.addEventListener("click", event => event.stopPropagation());
+    if (!window.__diamondCardMenuDismissBound) {
+        window.__diamondCardMenuDismissBound = true;
+        document.addEventListener("pointerdown", event => {
+            if (event.target.closest?.(".dl-card-menu")) return;
+            document.querySelectorAll(".dl-card-menu.is-open").forEach(menu => {
+                menu.classList.remove("is-open");
+                const menuPanel = menu.querySelector(".dl-card-menu-panel");
+                if (menuPanel) menuPanel.hidden = true;
+                menu.querySelector(".dl-card-menu-trigger")?.setAttribute("aria-expanded", "false");
+            });
+        });
+        document.addEventListener("keydown", event => {
+            if (event.key !== "Escape") return;
+            document.querySelectorAll(".dl-card-menu.is-open").forEach(menu => {
+                menu.classList.remove("is-open");
+                const menuPanel = menu.querySelector(".dl-card-menu-panel");
+                if (menuPanel) menuPanel.hidden = true;
+                menu.querySelector(".dl-card-menu-trigger")?.setAttribute("aria-expanded", "false");
+            });
+        });
+    }
     root.append(trigger, panel);
     tile.append(root);
     return { root, panel, trigger, close };
 };
 
 function ensureLocalMediaMuteControl(tile, uid) {
-    if (!tile || !uid || uid === user?.uid) return;
+    if (!tile || !uid || uid === user?.uid || tile.querySelector(":scope > .dl-card-menu")) return;
     window.diamondAttachCardMenu?.(tile, {
         brightnessTargets: () => [tile.querySelector("video")],
         getMuted: () => Boolean(localPeerAudioMuted.get(uid)),
@@ -727,10 +757,11 @@ function ensureLocalMediaMuteControl(tile, uid) {
             if (remoteAudio) remoteAudio.muted = deafened || nextMuted;
             document.querySelectorAll(`.created-server-voice-tile[data-uid="${CSS.escape(uid)}"] .dl-card-menu`).forEach(menu => menu.refreshMute?.());
         },
-        volume: Math.round((peers.get(uid)?.audio?.volume ?? 1) * 100),
+        volume: Math.round((localPeerAudioVolumes.get(uid) ?? 1) * 100),
         onVolumeChange: value => {
+            localPeerAudioVolumes.set(uid, value / 100);
             const audio = peers.get(uid)?.audio;
-            if (audio) audio.volume = value / 100;
+            if (audio) audio.volume = outputVolume * (value / 100);
         }
     });
 }
@@ -1241,7 +1272,7 @@ function makePeer(person, callRef, isOfferer = true) {
             peer.audio.playsInline = true;
             peer.audio.dataset.peer = person.uid;
             peer.audio.muted = deafened || Boolean(localPeerAudioMuted.get(person.uid));
-            peer.audio.volume = outputVolume;
+            peer.audio.volume = outputVolume * (localPeerAudioVolumes.get(person.uid) ?? 1);
             if (speakerOutputDeviceId && typeof peer.audio.setSinkId === "function") {
                 void peer.audio.setSinkId(speakerOutputDeviceId).catch(error => console.warn("Speaker output could not be applied to a new voice stream:", error));
             }
@@ -2455,8 +2486,8 @@ function toggleRaiseHand() {
 
 function setOutputVolume(value) {
     outputVolume = Math.max(0, Math.min(1, Number(value) || 0));
-    peers.forEach(peer => {
-        if (peer.audio) peer.audio.volume = outputVolume;
+    peers.forEach((peer, uid) => {
+        if (peer.audio) peer.audio.volume = outputVolume * (localPeerAudioVolumes.get(uid) ?? 1);
     });
     audioContainer?.querySelectorAll("audio").forEach(audio => {
         audio.volume = outputVolume;
@@ -2927,10 +2958,11 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
                     }
                 });
             },
-            volume: Math.round((peers.get(member.uid)?.audio?.volume ?? 1) * 100),
+            volume: Math.round((localPeerAudioVolumes.get(member.uid) ?? 1) * 100),
             onVolumeChange: value => {
+                localPeerAudioVolumes.set(member.uid, value / 100);
                 const audio = peers.get(member.uid)?.audio;
-                if (audio) audio.volume = value / 100;
+                if (audio) audio.volume = outputVolume * (value / 100);
             }
         });
         tileCache.set(member.uid, { tile, avatar, name, badges, indicators });
