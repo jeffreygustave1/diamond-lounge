@@ -55,3 +55,12 @@
 .dl-dice-roll>span b{display:grid;place-items:center;min-width:34px;height:34px;border-radius:9px;background:#e8f3ff;color:#285b8c;border:1px solid rgba(104,159,213,.25)}
 .dl-dice-roll small{color:#718aa2}
 @media(max-width:520px){.dl-shared-add-row{flex-direction:column}.dl-shared-add-row button{width:100%}.dl-dice-controls{align-items:stretch}.dl-dice-controls label{flex:1}}
+
+.dl-wordchain-current{display:grid;justify-items:center;gap:5px;margin:16px 0;padding:20px;border:1px solid rgba(104,159,213,.25);border-radius:16px;background:linear-gradient(145deg,rgba(235,246,255,.9),rgba(255,255,255,.82));text-align:center}
+.dl-wordchain-current small,.dl-wordchain-current span{font-size:11px;color:#718aa2}
+.dl-wordchain-current strong{font-size:36px;line-height:1.1;color:#2b70ad}
+.dl-wordchain-history{display:grid;gap:7px;margin-top:12px;max-height:270px;overflow:auto}
+.dl-wordchain-item{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 12px;border:1px solid rgba(111,160,205,.2);border-radius:11px;background:rgba(255,255,255,.68)}
+.dl-wordchain-item>b{color:#85a1bb;font-size:11px}
+.dl-wordchain-item>span{font-weight:800;color:#285b8c;overflow-wrap:anywhere}
+.dl-wordchain-item>small{color:#8198ae;font-size:10px}
