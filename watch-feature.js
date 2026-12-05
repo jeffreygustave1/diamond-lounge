@@ -207,7 +207,9 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     if (!ownTile) {
       ownTile = makeTile("Your Watch", !ownShared);
       ownTile.tile.dataset.dlWatchUid = user?.uid || "self";
-      bindCardMute(ownTile, () => ownPlayer);
+      // Your own Watch tile is controlled by the main player; it must not show a per-card mute button.
+      ownTile.mute?.remove();
+      ownTile.mute = null;
       ownTile.screen.append(player);
       ownControls = document.createElement("div");
       ownControls.className = "dl-watch-member-controls";
