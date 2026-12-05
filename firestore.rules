@@ -764,23 +764,21 @@ service cloud.firestore {
         allow update, delete: if false;
       }
       match /timer/{timerId} {
-        match /state {
-          function isVoiceParticipant() {
-            return request.auth != null
-              && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
-          }
-          allow read: if isVoiceParticipant() && appId == 'roomtimer' && timerId == 'timer';
-          allow create, update: if isVoiceParticipant() && appId == 'roomtimer' && timerId == 'timer'
-            && request.resource.data.keys().hasOnly(['label','endsAt','createdBy','updatedAt','status'])
-            && request.resource.data.label is string
-            && request.resource.data.label.size() > 0
-            && request.resource.data.label.size() <= 70
-            && request.resource.data.endsAt is number
-            && request.resource.data.createdBy == request.auth.uid
-            && request.resource.data.updatedAt is number
-            && request.resource.data.status in ['running','cancelled'];
-          allow delete: if false;
+        function isVoiceParticipant() {
+          return request.auth != null
+            && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
         }
+        allow read: if isVoiceParticipant() && appId == 'roomtimer' && timerId == 'state';
+        allow create, update: if isVoiceParticipant() && appId == 'roomtimer' && timerId == 'state'
+          && request.resource.data.keys().hasOnly(['label','endsAt','createdBy','updatedAt','status'])
+          && request.resource.data.label is string
+          && request.resource.data.label.size() > 0
+          && request.resource.data.label.size() <= 70
+          && request.resource.data.endsAt is number
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.updatedAt is number
+          && request.resource.data.status in ['running','cancelled'];
+        allow delete: if false;
       }
       match /words/{wordId} {
         function isVoiceParticipant() {
