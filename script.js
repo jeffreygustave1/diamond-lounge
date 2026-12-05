@@ -978,10 +978,13 @@ async function consumeServerInviteFromUrl() {
         const cleanUrl = new URL(window.location.href);
         cleanUrl.searchParams.delete("invite");
         window.history.replaceState({}, "", cleanUrl.toString());
+        const channelName = shortInviteData.channelName || "general";
         if (shortInviteData.channelType === "voice") {
-            alert("This invite is for " + (shortInviteData.channelName || "a voice channel") + ". Open that voice channel from VIP-LOUNGE to connect.");
+            const roomId = channelName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+            openPrimaryVoiceCall(channelName, roomId);
+        } else {
+            openTextChannel(channelName);
         }
-        openTextChannel(shortInviteData.channelType === "text" ? (shortInviteData.channelName || "general") : "general");
         return;
     }
     if (!serverId) { alert("This invite is invalid or has expired."); return; }
@@ -4118,23 +4121,30 @@ async function openDefaultVoiceInvite(channelName = "general", channelType = "te
     defaultVoiceChatStop = null;
     const content = serverFeatureDialog("Invite to " + (channelName || "VIP-LOUNGE"));
     content.className = "created-server-feature-content dl-default-voice-invite";
-    const description = sfNode("p", "This short invite opens directly to the selected VIP-LOUNGE channel.");
+    const description = sfNode("p", "This short link opens directly to " + (channelType === "voice" ? "voice channel " : "text channel ") + (channelName || "general") + ".");
     const link = document.createElement("input");
-    link.type = "text"; link.readOnly = true;
-    link.setAttribute("aria-label", "Channel invite link");
-    const copy = sfNode("button", "Copy Link");
-    copy.type = "button"; copy.className = "created-server-feature-action";
-    const status = sfNode("p", "Generating invite…");
+    link.type = "text";
+    link.readOnly = true;
+    link.setAttribute("aria-label", "Short channel invite link");
+    const copy = sfNode("button", "Copy short link");
+    copy.type = "button";
+    copy.className = "created-server-feature-action";
+    const status = sfNode("p", "Generating short invite…");
     status.setAttribute("role", "status");
     content.append(description, link, copy, status);
     try {
-        const code = (crypto.randomUUID?.() || (Date.now() + "-" + Math.random())).replace(/-/g, "").slice(0, 20);
+        const bytes = new Uint8Array(8);
+        crypto.getRandomValues(bytes);
+        const code = Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
         await setDoc(doc(db, "inviteCodes", code), {
-            code, serverId: "default", channelName: String(channelName || "general"),
+            code,
+            serverId: "default",
+            channelName: String(channelName || "general"),
             channelType: channelType === "voice" ? "voice" : "text",
-            createdBy: currentUser.uid, createdAt: serverTimestamp()
+            createdBy: currentUser.uid,
+            createdAt: serverTimestamp()
         });
-        link.value = new URL("/invite/" + code, location.origin).href;
+        link.value = new URL("/i/" + code, location.origin).href;
         status.textContent = "Ready to share.";
     } catch (error) {
         console.error("Default channel invite failed:", error);
@@ -4142,11 +4152,17 @@ async function openDefaultVoiceInvite(channelName = "general", channelType = "te
         copy.disabled = true;
     }
     copy.addEventListener("click", async () => {
-        try { await navigator.clipboard.writeText(link.value); status.textContent = "Invite link copied."; copy.textContent = "Copied!"; }
-        catch { link.focus(); link.select(); status.textContent = "The link is selected so you can copy it."; }
+        try {
+            await navigator.clipboard.writeText(link.value);
+            status.textContent = "Short invite link copied.";
+            copy.textContent = "Copied!";
+        } catch {
+            link.focus();
+            link.select();
+            status.textContent = "The link is selected so you can copy it.";
+        }
     });
 }
-
 document.addEventListener("click", event => {
     const button = event.target instanceof Element
         ? event.target.closest("[data-default-text-action]")
