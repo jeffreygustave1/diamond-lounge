@@ -1595,6 +1595,9 @@ function openDmMemberMenu(member, x, y) {
     const hasConversation = dmConversationUids.has(member.uid);
     const isBlocked = dmBlockedUids.has(member.uid);
     const actions = [
+        ["View Profile", "view-profile"],
+        ["Copy Username", "copy-username"],
+        ["Copy User ID", "copy-user-id"],
         [isFriend ? "Remove friend" : (dmOutgoingFriendUids.has(member.uid) ? "Request sent" : "Add friend"), isFriend ? "remove-friend" : "add-friend"],
         ["Send DMs", "send-dm"]
     ];
@@ -1611,7 +1614,13 @@ function openDmMemberMenu(member, x, y) {
             closeDmMemberMenu();
             try {
                 const pairId = getConversationId(currentUser.uid, member.uid);
-                if (action === "add-friend") {
+                if (action === "view-profile") {
+                    await openDmMemberProfile(member);
+                } else if (action === "copy-username") {
+                    await navigator.clipboard?.writeText(String(member.displayName || member.username || member.fullName || ""));
+                } else if (action === "copy-user-id") {
+                    await navigator.clipboard?.writeText(String(member.uid || ""));
+                } else if (action === "add-friend") {
                     const result = await sendOrAcceptDmFriendRequest(member);
                     if (dmStatus) dmStatus.textContent = result === "incoming-pending"
                         ? "This member already sent you a request. Accept it in Friend Requests."
