@@ -5748,6 +5748,28 @@ function showServerContextMenu(event, server) {
 
     addItem("Mark as Read", () => openServer(server));
     addItem("Invite People", () => void serverInviteDialog(server));
+    addItem("Server Members", () => {
+        openServer(server);
+        setTimeout(() => void serverMembersDialog(), 150);
+    });
+    addItem("Server Events", () => {
+        openServer(server);
+        setTimeout(() => void serverEventsDialog(), 150);
+    });
+    if (server.ownerUid === currentUser.uid) {
+        addItem("Server Roles & Permissions", () => {
+            openServer(server);
+            setTimeout(() => void serverRolesDialog(), 150);
+        });
+        addItem("Server Settings", () => {
+            openServer(server);
+            setTimeout(() => void serverSettingsDialog(), 150);
+        });
+        addItem("Moderation Log", () => {
+            openServer(server);
+            setTimeout(() => void serverModerationLogDialog(), 150);
+        });
+    }
     if (server.ownerUid === currentUser.uid || currentServerHasPermission("manageChannels")) {
         addItem("Create Text Channel", () => {
             openServer(server);
