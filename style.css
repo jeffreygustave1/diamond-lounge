@@ -9021,7 +9021,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   #createdServerVoiceStage.created-server-voice-stage > .dl-watch-voice-tile {
     order: -1 !important;
     display: grid !important;
-    grid-template-rows: auto minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
     justify-items: stretch !important;
     align-content: stretch !important;
   }
@@ -9090,7 +9090,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.dl-watch-voice-tile,
   #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.dl-watch-voice-tile {
     display: grid !important;
-    grid-template-rows: auto minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
   }
 
   #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.created-server-voice-tile:not(.dl-watch-voice-tile),
@@ -9250,7 +9250,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-media-expanded.dl-watch-voice-tile {
     display: grid !important;
-    grid-template-rows: auto minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
   }
 
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded {
