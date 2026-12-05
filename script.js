@@ -6246,53 +6246,127 @@ document.querySelectorAll(".created-server-channel-heading-unified").forEach(hea
     });
 });
 
-/* Native context-menu suppression and channel menu fallback.
-   Category context menus are handled directly by the owner-only category renderer. */
-document.addEventListener("contextmenu", function(event) {
-  const serverIcon = event.target.closest(".server-icon.created-server");
-  const channelRow = event.target.closest(".created-server-channel-item");
-  const category = event.target.closest(".created-server-category-heading");
-
-  // Let the direct category handler decide whether the current user is the owner.
-  if (category) return;
-  if (!serverIcon && !channelRow) return;
-
-  event.preventDefault();
-  if (serverIcon) return;
-
+/* Channel context menus: desktop right-click and mobile long-press. */
+function showCreatedServerChannelMenu(event, channelRow) {
+  const id = channelRow?.dataset.channelId;
+  const type = channelRow?.dataset.channelType;
+  const channel = (createdServerChannels || []).find(item => String(item.id) === String(id));
+  if (!channel) return;
   closeServerContextMenu();
   const menu = document.createElement("div");
   menu.className = "dl-context-menu";
   menu.setAttribute("role", "menu");
-
   const add = (label, fn, danger = false) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "dl-context-item" + (danger ? " danger" : "");
     button.textContent = label;
+    button.setAttribute("role", "menuitem");
     button.onclick = () => { menu.remove(); fn(); };
     menu.appendChild(button);
   };
-
-  if (channelRow) {
-    const id = channelRow.dataset.channelId;
-    const type = channelRow.dataset.channelType;
-    const channelName = channelRow.querySelector(".created-server-channel-name")?.textContent || "Channel";
-    add("Copy Channel ID", () => void navigator.clipboard?.writeText(String(id || "")));
-    add(type === "voice" ? "Open Voice Channel" : "Open Channel", () =>
-      channelRow.querySelector(".created-server-channel-button")?.click()
-    );
-    const channel = (createdServerChannels || []).find(item => String(item.id) === String(id));
-    if (channel && activeCreatedServerOwnerUid === currentUser?.uid) {
-      add("Delete Channel", () => void deleteCreatedServerChannel(channel), true);
+  const copyText = value => {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(String(value || "")).catch(() => alert("Couldn't copy to clipboard."));
+    } else {
+      alert("Clipboard access is unavailable in this browser.");
     }
+  };
+  add("Copy Channel Name", () => copyText(channel.name));
+  add("Copy Channel ID", () => copyText(channel.id));
+  add(type === "voice" ? "Open Voice Channel" : "Open Channel", () =>
+    channelRow.querySelector(".created-server-channel-button")?.click()
+  );
+  const canManage = Boolean(currentUser?.uid &&
+    (activeCreatedServerOwnerUid === currentUser.uid || currentServerCanManageChannels));
+  if (canManage) {
+    add("Rename Channel", async () => {
+      const proposed = prompt("Enter a new channel name:", channel.name);
+      if (proposed === null) return;
+      const name = proposed.trim();
+      if (!name || name.length > 40) {
+        alert("Channel names must be between 1 and 40 characters.");
+        return;
+      }
+      if (createdServerChannels.some(item => item.id !== channel.id &&
+        item.type === channel.type && String(item.name || "").trim().toLowerCase() === name.toLowerCase())) {
+        alert("A channel with that name already exists.");
+        return;
+      }
+      try {
+        await updateDoc(doc(db, "servers", activeCreatedServerId, "channels", channel.id), {
+          name, nameLower: name.toLowerCase()
+        });
+        channel.name = name;
+        renderCreatedServerChannels();
+        if (activeCreatedServerChannelId === channel.id && type === "text" && createdServerActiveChannel) {
+          createdServerActiveChannel.textContent = name;
+        }
+      } catch (error) {
+        console.error("Channel rename failed:", error);
+        alert(error.code === "permission-denied"
+          ? "You don't have permission to rename this channel."
+          : "The channel could not be renamed. Please try again.");
+      }
+    });
+    add("Delete Channel", () => void deleteCreatedServerChannel(channel), true);
   }
-
-  menu.style.left = Math.max(8, Math.min(event.clientX, window.innerWidth - 220)) + "px";
-  menu.style.top = Math.max(8, Math.min(event.clientY, window.innerHeight - 180)) + "px";
   document.body.appendChild(menu);
+  menu.style.left = Math.max(8, Math.min(event.clientX, window.innerWidth - menu.offsetWidth - 8)) + "px";
+  menu.style.top = Math.max(8, Math.min(event.clientY, window.innerHeight - menu.offsetHeight - 8)) + "px";
   serverContextMenu = menu;
-  setTimeout(() => document.addEventListener("click", closeServerContextMenu, { once: true }), 0);
+  setTimeout(() => {
+    document.addEventListener("pointerdown", function dismiss(e) {
+      if (!menu.contains(e.target)) {
+        menu.remove();
+        if (serverContextMenu === menu) serverContextMenu = null;
+        document.removeEventListener("pointerdown", dismiss, true);
+      }
+    }, true);
+    document.addEventListener("keydown", function escape(e) {
+      if (e.key === "Escape") {
+        menu.remove();
+        if (serverContextMenu === menu) serverContextMenu = null;
+        document.removeEventListener("keydown", escape, true);
+      }
+    }, true);
+  }, 0);
+}
+let createdChannelLongPressTimer = null;
+let suppressCreatedChannelClick = false;
+document.addEventListener("contextmenu", event => {
+  const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+  const serverIcon = target?.closest(".server-icon.created-server");
+  const channelRow = target?.closest(".created-server-channel-item");
+  const category = target?.closest(".created-server-category-heading");
+  if (category) return;
+  if (!serverIcon && !channelRow) return;
+  event.preventDefault();
+  if (serverIcon || !channelRow) return;
+  showCreatedServerChannelMenu(event, channelRow);
+}, true);
+document.addEventListener("pointerdown", event => {
+  if (event.pointerType !== "touch") return;
+  const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+  const row = target?.closest(".created-server-channel-item");
+  if (!row) return;
+  clearTimeout(createdChannelLongPressTimer);
+  createdChannelLongPressTimer = setTimeout(() => {
+    suppressCreatedChannelClick = true;
+    showCreatedServerChannelMenu({ clientX: event.clientX, clientY: event.clientY }, row);
+  }, 600);
+}, true);
+["pointerup", "pointercancel", "pointermove"].forEach(type => document.addEventListener(type, () => {
+  clearTimeout(createdChannelLongPressTimer);
+}, true));
+document.addEventListener("click", event => {
+  if (!suppressCreatedChannelClick) return;
+  const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+  if (target?.closest(".created-server-channel-item")) {
+    event.preventDefault();
+    event.stopPropagation();
+    suppressCreatedChannelClick = false;
+  }
 }, true);
 
 // Dismiss voice/activity popups when tapping outside their dialog surface.
