@@ -793,13 +793,17 @@ service cloud.firestore {
           && request.resource.data.name.size() > 0
           && request.resource.data.name.size() <= 80
           && request.resource.data.word is string
-          && request.resource.data.word.matches('^[a-zA-Z]{2,24}
+          && request.resource.data.word.matches('^[a-zA-Z]{2,24}$')
+          && request.resource.data.createdAt is number;
+        allow update, delete: if false;
+      }
+      match /rounds/{roundId} {
         function isVoiceParticipant() {
           return request.auth != null
             && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
         }
-        allow read: if isVoiceParticipant();
-        allow create: if isVoiceParticipant()
+        allow read: if isVoiceParticipant() && appId == 'trivia';
+        allow create: if isVoiceParticipant() && appId == 'trivia'
           && request.resource.data.keys().hasOnly(['question','options','correctIndex','createdBy','createdAt'])
           && request.resource.data.question is string
           && request.resource.data.question.size() > 0
@@ -817,8 +821,8 @@ service cloud.firestore {
             return request.auth != null
               && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
           }
-          allow read: if isVoiceParticipant();
-          allow create: if isVoiceParticipant()
+          allow read: if isVoiceParticipant() && appId == 'trivia';
+          allow create: if isVoiceParticipant() && appId == 'trivia'
             && request.auth.uid == memberUid
             && request.resource.data.keys().hasOnly(['uid','optionIndex','createdAt'])
             && request.resource.data.uid == request.auth.uid
