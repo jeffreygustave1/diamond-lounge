@@ -695,6 +695,49 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
         panel.append(note);
     }
     addAction("Focus this card", () => tile.classList.toggle("dl-card-focused"));
+    addAction(() => tile.classList.contains("dl-card-pinned") ? "Unpin card" : "Pin card to top", () => {
+        const pinned = tile.classList.toggle("dl-card-pinned");
+        tile.style.order = pinned ? "-1" : "";
+        tile.dataset.dlCardPinned = String(pinned);
+    });
+    const memberId = tile.dataset.peerUid || tile.dataset.uid || tile.dataset.memberUid;
+    if (memberId) {
+        addAction("Copy member ID", () => {
+            if (navigator.clipboard?.writeText) navigator.clipboard.writeText(memberId).catch(() => {});
+            else {
+                const field = document.createElement("textarea");
+                field.value = memberId;
+                field.style.position = "fixed";
+                field.style.opacity = "0";
+                document.body.append(field);
+                field.select();
+                try { document.execCommand("copy"); } catch (_) {}
+                field.remove();
+            }
+        });
+    }
+    const cardVideo = () => tile.querySelector("video:not([hidden])");
+    if (document.fullscreenEnabled) {
+        addAction("Open fullscreen", () => {
+            if (document.fullscreenElement === tile) document.exitFullscreen?.();
+            else tile.requestFullscreen?.().catch?.(() => {});
+        });
+    }
+    if (document.pictureInPictureEnabled && cardVideo()) {
+        addAction("Pop out video", () => {
+            const video = cardVideo();
+            if (!video) return;
+            if (document.pictureInPictureElement === video) document.exitPictureInPicture?.();
+            else video.requestPictureInPicture?.().catch?.(() => {});
+        });
+    }
+    addAction(() => tile.classList.contains("dl-card-video-hidden") ? "Show video" : "Hide video locally", () => {
+        const hidden = tile.classList.toggle("dl-card-video-hidden");
+        tile.querySelectorAll("video, iframe").forEach(media => {
+            if (media.closest(".dl-card-menu-panel")) return;
+            media.style.visibility = hidden ? "hidden" : "";
+        });
+    });
     addAction("Reset adjustments", () => {
         targets().forEach(element => element.style.removeProperty("filter"));
         tile.dataset.dlCardBrightness = "100";
