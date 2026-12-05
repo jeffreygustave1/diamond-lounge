@@ -5769,6 +5769,14 @@ function showServerContextMenu(event, server) {
             openServer(server);
             setTimeout(() => void serverModerationLogDialog(), 150);
         });
+        addItem("Server Ban List", () => {
+            openServer(server);
+            setTimeout(() => void serverBanListDialog(), 150);
+        });
+        addItem("Active Timeouts", () => {
+            openServer(server);
+            setTimeout(() => void serverTimeoutListDialog(), 150);
+        });
     }
     if (server.ownerUid === currentUser.uid || currentServerHasPermission("manageChannels")) {
         addItem("Create Text Channel", () => {
