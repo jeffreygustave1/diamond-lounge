@@ -596,7 +596,9 @@ function ensureScreenShareExpandControl(tile) {
 // Shared transparent per-card controls used by voice, camera, screen-share and Watch cards.
 window.diamondAttachCardMenu = function(tile, options = {}) {
     if (!tile) return null;
-    tile.querySelector(":scope > .dl-card-menu")?.remove();
+    const previousMenu = tile.querySelector(":scope > .dl-card-menu");
+    previousMenu?._panel?.remove();
+    previousMenu?.remove();
     const root = document.createElement("div");
     root.className = "dl-card-menu";
     const trigger = document.createElement("button");
@@ -608,6 +610,8 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
     const panel = document.createElement("div");
     panel.className = "dl-card-menu-panel";
     panel.hidden = true;
+    panel.setAttribute("role", "menu");
+    root._panel = panel;
     const close = () => { panel.hidden = true; root.classList.remove("is-open"); trigger.setAttribute("aria-expanded", "false"); };
     const addAction = (label, handler, className = "") => {
         const button = document.createElement("button");
@@ -734,7 +738,7 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
     if (!window.__diamondCardMenuDismissBound) {
         window.__diamondCardMenuDismissBound = true;
         document.addEventListener("pointerdown", event => {
-            if (event.target.closest?.(".dl-card-menu")) return;
+                if (event.target.closest?.(".dl-card-menu") || event.target.closest?.(".dl-card-menu-panel")) return;
             document.querySelectorAll(".dl-card-menu.is-open").forEach(menu => {
                 menu.classList.remove("is-open");
                 const menuPanel = menu.querySelector(".dl-card-menu-panel");
@@ -752,8 +756,11 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
             });
         });
     }
-    root.append(trigger, panel);
+    root.append(trigger);
     tile.append(root);
+    // Render the popup at document level so card transforms, overflow and stacking
+    // contexts can never paint over it (including while reopening a muted member menu).
+    document.body.append(panel);
     return { root, panel, trigger, close };
 };
 
