@@ -960,7 +960,7 @@ onAuthStateChanged(auth, async (user) => {
 
 async function consumeServerInviteFromUrl() {
     const params = new URLSearchParams(window.location.search);
-    const routeMatch = window.location.pathname.match(/^\/invite\/([A-Za-z0-9_-]+)\/?$/);
+    const routeMatch = window.location.pathname.match(/^\/(?:i|invite)\/([A-Za-z0-9_-]+)\/?$/);
     const inviteCode = routeMatch?.[1] || params.get("invite");
     const serverIdFromQuery = params.get("serverInvite");
     if (!inviteCode || !currentUser) return;
@@ -4180,52 +4180,74 @@ function serverFeatureDialog(title){let o=document.getElementById("serverFeature
 async function serverInviteDialog(channel=null){
     if(!currentUser||!activeCreatedServerId)return;
     const serverId=activeCreatedServerId;
-    const dialog=serverFeatureDialog("Invite Friends");
+    const channelId=channel?.id||null;
+    const channelName=String(channel?.name||"").trim();
+    const channelType=channel?.type==="voice"?"voice":"text";
+    const dialog=serverFeatureDialog(channel
+        ? "Invite to #"+channelName
+        : "Invite Friends");
     const description=sfNode("p",channel
-        ?"This invite opens directly into the selected voice channel."
-        :"This invite opens the server.");
+        ? "This short link takes members directly to #"+channelName+" in this server."
+        : "This short link opens this server.");
     dialog.append(description);
     const area=document.createElement("div");
     area.className="created-server-invite-link-area";
-    area.textContent="Generating invite link…";
+    area.textContent="Generating your short invite…";
     dialog.append(area);
 
     try{
-        const code=(crypto.randomUUID?.()||Date.now()+"-"+Math.random())
-            .replace(/-/g,"").slice(0,20);
-        await setDoc(doc(db,"servers",serverId,"invites",code),{
-            code, createdBy:currentUser.uid, createdAt:serverTimestamp(),
-            channelId:channel?.id||null
-        });
+        // 16 hex characters keep the shared URL compact while providing 64 bits of randomness.
+        const bytes=new Uint8Array(8);
+        crypto.getRandomValues(bytes);
+        const code=Array.from(bytes,value=>value.toString(16).padStart(2,"0")).join("");
+        const inviteData={
+            code,
+            createdBy:currentUser.uid,
+            createdAt:serverTimestamp(),
+            channelId
+        };
+        await setDoc(doc(db,"servers",serverId,"invites",code),inviteData);
         await setDoc(doc(db,"inviteCodes",code),{
-            code, serverId, channelId:channel?.id||null,
-            createdBy:currentUser.uid, createdAt:serverTimestamp()
+            code,
+            serverId,
+            channelId,
+            channelName:channelName||null,
+            channelType,
+            createdBy:currentUser.uid,
+            createdAt:serverTimestamp()
         });
         if(activeCreatedServerId!==serverId)return;
-        const url=new URL("/invite/"+code, location.origin);
-        // Server and selected channel are resolved from the invite document.
+
+        // /i/ is the compact route; /invite/ remains supported for older shared links.
+        const fullUrl=new URL("/i/"+code,location.origin).href;
+        const displayUrl=fullUrl.replace(/^https?:\/\//,"");
         area.replaceChildren();
         const input=document.createElement("input");
         input.readOnly=true;
-        input.value=url.href;
-        input.setAttribute("aria-label","Invite link");
-        const copy=sfNode("button","Copy");
+        input.value=fullUrl;
+        input.setAttribute("aria-label","Short channel invite link");
+        input.title=fullUrl;
+        const copy=sfNode("button","Copy short link");
         copy.className="created-server-feature-action";
+        const status=sfNode("span",displayUrl);
+        status.className="created-server-invite-short-url";
+        status.title=fullUrl;
+        area.append(status,input,copy);
         copy.onclick=async()=>{
             try{
-                await navigator.clipboard.writeText(input.value);
+                await navigator.clipboard.writeText(fullUrl);
                 copy.textContent="Copied!";
             }catch{
+                input.focus();
                 input.select();
                 try{
                     document.execCommand("copy");
                     copy.textContent="Copied!";
                 }catch{
-                    copy.textContent="Copy failed";
+                    copy.textContent="Select link to copy";
                 }
             }
         };
-        area.append(input,copy);
     }catch(error){
         console.error("Invite creation failed:",error);
         area.replaceChildren();
