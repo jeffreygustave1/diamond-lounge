@@ -4631,6 +4631,13 @@ async function serverMembersDialog() {
             .map(entry => ({ id: entry.id, ...entry.data() }))
             .filter(role => role.id !== "owner");
         content.replaceChildren();
+        if (canManageMembers) {
+            const banListButton = sfNode("button", "View Ban List");
+            banListButton.className = "created-server-feature-action";
+            banListButton.style.marginBottom = "12px";
+            banListButton.onclick = () => serverBanListDialog();
+            content.append(banListButton);
+        }
         if (!memberUids.length) {
             content.append(sfNode("p", "No members found."));
             return;
@@ -4789,6 +4796,68 @@ async function serverMembersDialog() {
     } catch (error) {
         console.error("Server member list failed:", error);
         content.textContent = "Members could not be loaded. Firebase permissions may need updating.";
+    }
+}
+
+async function serverBanListDialog() {
+    if (!activeCreatedServerId || !currentUser) return;
+    if (activeCreatedServerOwnerUid !== currentUser.uid) {
+        alert("Only the server owner can manage bans.");
+        return;
+    }
+    const serverId = activeCreatedServerId;
+    const content = serverFeatureDialog("Server Ban List");
+    content.append(sfNode("p", "Banned members cannot rejoin this server until they are unbanned."));
+    const list = document.createElement("div");
+    list.style.display = "flex";
+    list.style.flexDirection = "column";
+    list.style.gap = "10px";
+    content.append(list);
+    try {
+        const snapshot = await getDocs(collection(db, "servers", serverId, "bans"));
+        if (activeCreatedServerId !== serverId || !content.isConnected) return;
+        list.replaceChildren();
+        if (snapshot.empty) {
+            list.append(sfNode("p", "No members are currently banned."));
+            return;
+        }
+        snapshot.forEach(entry => {
+            const data = entry.data();
+            const row = document.createElement("section");
+            row.style.padding = "12px";
+            row.style.borderRadius = "12px";
+            row.style.border = "1px solid rgba(190,220,255,.2)";
+            row.style.background = "linear-gradient(135deg,rgba(255,255,255,.12),rgba(125,177,220,.06))";
+            const name = sfNode("strong", data.displayName || "Banned member");
+            const uid = sfNode("small", "ID: " + entry.id);
+            uid.style.display = "block";
+            uid.style.opacity = ".75";
+            const unban = sfNode("button", "Unban Member");
+            unban.className = "created-server-feature-action";
+            unban.style.marginTop = "9px";
+            unban.onclick = async () => {
+                if (!confirm("Unban " + (data.displayName || "this member") + "? They will be allowed to rejoin.")) return;
+                unban.disabled = true;
+                try {
+                    await deleteDoc(doc(db, "servers", serverId, "bans", entry.id));
+                    row.remove();
+                    if (!list.children.length) list.append(sfNode("p", "No members are currently banned."));
+                } catch (error) {
+                    console.error("Member unban failed:", error);
+                    unban.disabled = false;
+                    alert(error.code === "permission-denied"
+                        ? "Unban denied. Publish the latest Firestore rules."
+                        : "Member could not be unbanned.");
+                }
+            };
+            row.append(name, uid, unban);
+            list.append(row);
+        });
+    } catch (error) {
+        console.error("Ban list load failed:", error);
+        list.textContent = error.code === "permission-denied"
+            ? "Access denied. Publish the latest Firestore rules."
+            : "Ban list could not be loaded.";
     }
 }
 
