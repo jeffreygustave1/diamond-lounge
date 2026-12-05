@@ -5356,7 +5356,7 @@ async function serverRolesDialog() {
             }
             await refreshServerMemberPermissions(serverId);
             resetForm();
-            await renderRoles();
+            await loadRoles();
         } catch (error) {
             console.error("Role save failed:", error);
             status.textContent = error.code === "permission-denied"
@@ -5386,11 +5386,15 @@ async function serverRolesDialog() {
     content.append(roleSearch, roleSummary, exportRoles, list);
     let roleEntries = [];
 
-    async function renderRoles() {
+    async function loadRoles() {
         const snapshot = await getDocs(collection(db, "servers", serverId, "roles"));
         roleEntries = snapshot.docs
             .map(entry => ({ id: entry.id, ...entry.data() }))
             .sort((a, b) => (b.position || 0) - (a.position || 0));
+        renderRoles();
+    }
+
+    function renderRoles() {
         const term = roleSearch.value.trim().toLowerCase();
         const entries = roleEntries.filter(role => !term || [role.name, role.id, ...(role.permissions || [])].join(" ").toLowerCase().includes(term));
         roleSummary.textContent = entries.length + " of " + roleEntries.length + " roles shown.";
@@ -5448,7 +5452,7 @@ async function serverRolesDialog() {
                         await deleteDoc(doc(db, "servers", serverId, "roles", role.id));
                         await refreshServerMemberPermissions(serverId);
                         if (editingRoleId === role.id) resetForm();
-                        await renderRoles();
+                        await loadRoles();
                     } catch (error) {
                         console.error("Role delete failed:", error);
                         alert("Role could not be deleted. Check the latest Firebase rules.");
@@ -5482,7 +5486,7 @@ async function serverRolesDialog() {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
 
-    await renderRoles();
+    await loadRoles();
 }
 
 async function serverEventsDialog() {
