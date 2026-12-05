@@ -3486,17 +3486,52 @@ function openCreatedServerVoiceSettings() {
 }
 
 function openCreatedServerVoiceActivities() {
-    const content = serverFeatureDialog("Voice Activities");
-    content.append(sfNode("p", "Quick actions while you're hanging out in voice."));
-    const chat = sfNode("button", "Open voice channel chat");
-    chat.className = "created-server-feature-action";
-    chat.onclick = () => {
-        document.getElementById("serverFeatureDialog")?.remove();
+    const content = serverFeatureDialog("Apps & Activities");
+    content.append(sfNode("p", "Launch the built-in activities that are available in this voice room."));
+
+    const grid = document.createElement("div");
+    grid.className = "created-server-feature-app-grid";
+
+    const addApp = (icon, title, description, action) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "created-server-feature-app";
+        button.innerHTML = '<span class="created-server-feature-app-icon" aria-hidden="true"></span><span class="created-server-feature-app-copy"><strong></strong><small></small></span><span class="created-server-feature-app-arrow" aria-hidden="true">↗</span>';
+        button.querySelector(".created-server-feature-app-icon").textContent = icon;
+        button.querySelector("strong").textContent = title;
+        button.querySelector("small").textContent = description;
+        button.addEventListener("click", action);
+        grid.append(button);
+    };
+
+    const close = () => document.getElementById("serverFeatureDialog")?.remove();
+    addApp("▶", "Watch together", "Search YouTube videos and music or paste a link", () => {
+        close();
+        const launch = document.querySelector("[data-watch-launch]");
+        if (launch) launch.click();
+        else window.dispatchEvent(new CustomEvent("diamond-watch-launch"));
+    });
+    addApp("▤", "Voice channel chat", "Send messages while staying connected", () => {
+        close();
         if (activeCreatedServerVoiceChannel) {
             void openCreatedServerVoiceChat(activeCreatedServerVoiceChannel);
         }
-    };
-    content.append(chat);
+    });
+    addApp("▣", "Camera", "Turn your camera on or off", () => {
+        void window.diamondVoiceControls?.toggleCamera?.();
+    });
+    addApp("▱", "Screen share", "Share your screen with people in this room", () => {
+        void window.diamondVoiceControls?.toggleScreen?.();
+    });
+    addApp("⚙", "Voice settings", "Adjust your output volume", () => {
+        openCreatedServerVoiceSettings();
+    });
+    addApp("＋", "Invite people", "Create an invite link for this server", () => {
+        if (activeCreatedServerId) serverInviteDialog();
+        else if (activeCreatedServerVoiceChannel) openDefaultVoiceInvite(activeCreatedServerVoiceChannel.name, "voice");
+    });
+
+    content.append(grid);
 }
 
 function closePrimaryVoiceCallView() {
