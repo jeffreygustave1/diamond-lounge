@@ -9615,3 +9615,33 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   visibility: hidden !important;
   pointer-events: none !important;
 }
+
+
+/* The connected room label is the persistent return-to-voice control. */
+#mainVoiceConnectionPanel .created-server-voice-connection-room {
+    display: block;
+    width: calc(100% - 34px);
+    margin: 0;
+    padding: 1px 0 8px 34px;
+    border: 0;
+    background: transparent;
+    color: #b5bac1;
+    font: inherit;
+    font-size: 10px;
+    line-height: 1.4;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+    cursor: pointer;
+}
+#mainVoiceConnectionPanel .created-server-voice-connection-room:hover {
+    color: #e8f5ff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+#mainVoiceConnectionPanel .created-server-voice-connection-room:focus-visible {
+    outline: 2px solid rgba(111, 190, 255, .85);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
