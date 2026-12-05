@@ -9645,3 +9645,51 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     outline-offset: 2px;
     border-radius: 4px;
 }
+
+
+
+/* Diamond Lounge per-card menu — transparent three-dot trigger, local controls. */
+.created-server-voice-tile,
+.created-server-screen-share-tile,
+.dl-watch-voice-tile { position:relative; }
+.dl-card-menu { position:absolute!important; right:7px!important; bottom:7px!important; z-index:120!important; width:32px!important; height:32px!important; pointer-events:auto!important; }
+.dl-card-menu-trigger {
+  display:grid!important; place-items:center!important; width:32px!important; height:32px!important;
+  padding:0!important; margin:0!important; border:0!important; border-radius:0!important;
+  background:transparent!important; box-shadow:none!important; color:rgba(255,255,255,.9)!important;
+  font:700 25px/1 Arial,sans-serif!important; letter-spacing:1px!important; cursor:pointer!important;
+  opacity:.78!important; text-shadow:0 1px 5px rgba(0,0,0,.8)!important;
+  transition:opacity .15s ease,color .15s ease,transform .15s ease!important;
+}
+.dl-card-menu-trigger:hover,.dl-card-menu-trigger:focus-visible {
+  opacity:1!important; color:#b9dcff!important; background:transparent!important;
+  transform:scale(1.08)!important; outline:2px solid rgba(185,220,255,.85)!important; outline-offset:1px!important;
+}
+.dl-card-menu-panel {
+  position:fixed!important; z-index:2147483000!important; width:224px!important;
+  max-width:calc(100vw - 16px)!important; max-height:calc(100vh - 16px)!important;
+  overflow:auto!important; display:flex!important; flex-direction:column!important; gap:8px!important;
+  padding:12px!important; border:1px solid rgba(190,220,255,.28)!important; border-radius:14px!important;
+  background:linear-gradient(145deg,rgba(24,39,57,.96),rgba(10,17,28,.96))!important;
+  color:#f4f8ff!important; box-shadow:0 14px 42px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.12)!important;
+  backdrop-filter:blur(22px) saturate(155%)!important; -webkit-backdrop-filter:blur(22px) saturate(155%)!important;
+}
+.dl-card-menu-panel[hidden] { display:none!important; }
+.dl-card-menu-action {
+  width:100%!important; min-height:36px!important; padding:8px 10px!important; text-align:left!important;
+  border:1px solid rgba(255,255,255,.1)!important; border-radius:9px!important;
+  background:rgba(255,255,255,.055)!important; color:#f2f7ff!important;
+  font-size:12px!important; font-weight:600!important; cursor:pointer!important;
+}
+.dl-card-menu-action:hover { background:rgba(115,174,235,.18)!important; border-color:rgba(174,213,255,.35)!important; }
+.dl-card-menu-slider { display:flex!important; flex-direction:column!important; gap:7px!important; padding:7px 2px!important; color:#edf5ff!important; font-size:11px!important; }
+.dl-card-menu-slider>span { display:flex!important; justify-content:space-between!important; gap:8px!important; }
+.dl-card-menu-slider output { color:#b9dcff!important; font-variant-numeric:tabular-nums!important; }
+.dl-card-menu-slider input[type=range] { width:100%!important; accent-color:#8fc5ff!important; cursor:pointer!important; }
+.dl-card-menu-note { margin:0!important; color:rgba(229,239,252,.68)!important; font-size:10px!important; line-height:1.4!important; }
+.dl-card-focused { grid-column:1/-1!important; z-index:8!important; min-height:260px!important; }
+.dl-card-focused.dl-watch-voice-tile { width:100%!important; max-width:none!important; }
+@media(max-width:900px) {
+  .dl-card-menu { right:6px!important; bottom:6px!important; }
+  .dl-card-menu-trigger { width:34px!important; height:34px!important; font-size:27px!important; opacity:1!important; }
+}
