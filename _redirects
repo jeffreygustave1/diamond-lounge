@@ -1,2 +1,2 @@
-/i/*  /dashboard?invite=:splat  200
-/invite/*  /dashboard?invite=:splat  200
+/i/*  /dashboard.html  200
+/invite/*  /dashboard.html  200
