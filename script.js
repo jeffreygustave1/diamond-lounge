@@ -4657,6 +4657,7 @@ async function serverMembersDialog() {
             return;
         }
 
+        const exportRows = [];
         const list = document.createElement("div");
         list.style.display = "flex";
         list.style.flexDirection = "column";
@@ -4682,6 +4683,7 @@ async function serverMembersDialog() {
                     (uid === activeCreatedServerOwnerUid ? "Server Owner" : "Member"));
                 if (uid === activeCreatedServerOwnerUid) heading.textContent += " · Owner";
                 const searchableRoleNames = (Array.isArray(memberData.roleIds) ? memberData.roleIds : []).map(id => roles.find(role => role.id === id)?.name || id);
+                exportRows.push({ name: userData.displayName || userData.name || (uid === activeCreatedServerOwnerUid ? "Server Owner" : "Member"), uid, roles: uid === activeCreatedServerOwnerUid ? "Owner" : (searchableRoleNames.join("; ") || "Member"), joinedAt: memberData.joinedAt?.toDate ? memberData.joinedAt.toDate().toISOString() : "" });
                 row.dataset.memberSearch = [userData.displayName, userData.name, uid, ...searchableRoleNames].filter(Boolean).join(" ").toLowerCase();
                 row.append(heading);
 
@@ -4844,6 +4846,30 @@ async function serverMembersDialog() {
             }
         }
         content.append(list);
+        if (canManageMembers) {
+            const exportButton = sfNode("button", "Export Filtered Members (CSV)");
+            exportButton.className = "created-server-feature-action";
+            exportButton.style.margin = "10px 0";
+            exportButton.onclick = () => {
+                const visibleRows = exportRows.filter(item => {
+                    const row = [...list.children].find(node => node.dataset.memberSearch?.includes(item.uid.toLowerCase()));
+                    return row ? !row.hidden : true;
+                });
+                const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+                const rows = [["Member name", "Member UID", "Roles", "Joined at"]];
+                visibleRows.forEach(item => rows.push([item.name, item.uid, item.roles, item.joinedAt]));
+                const csv = rows.map(row => row.map(quote).join(",")).join("\r\n");
+                const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = "diamond-lounge-server-members-" + serverId + ".csv";
+                document.body.append(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            };
+            content.append(exportButton);
+        }
         const filterMembers = () => {
             const term = memberSearch.value.trim().toLowerCase();
             let visible = 0;
