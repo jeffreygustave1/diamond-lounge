@@ -5026,8 +5026,28 @@ async function serverModerationLogDialog() {
     }
     const serverId = activeCreatedServerId;
     const content = serverFeatureDialog("Moderation Log");
-    content.append(sfNode("p", "Recent moderation actions for this server."));
-    const exportButton = sfNode("button", "Export Moderation Log (CSV)");
+    content.append(sfNode("p", "Review, search, and export this server's recent moderation actions."));
+    const controls = document.createElement("div");
+    controls.style.display = "grid";
+    controls.style.gridTemplateColumns = "minmax(0,1fr) minmax(150px,.55fr)";
+    controls.style.gap = "8px";
+    const searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.placeholder = "Search member or moderator…";
+    searchInput.setAttribute("aria-label", "Search moderation log");
+    const actionFilter = document.createElement("select");
+    actionFilter.setAttribute("aria-label", "Filter moderation actions");
+    [["all","All actions"],["member_banned","Bans"],["member_unbanned","Unbans"],["member_timed_out","Timeouts"],["member_timeout_ended","Ended timeouts"]].forEach(([value,label]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        actionFilter.append(option);
+    });
+    controls.append(searchInput, actionFilter);
+    content.append(controls);
+    const summary = sfNode("small", "Loading moderation history…");
+    content.append(summary);
+    const exportButton = sfNode("button", "Export Filtered Log (CSV)");
     exportButton.className = "created-server-feature-action";
     exportButton.disabled = true;
     content.append(exportButton);
@@ -5043,20 +5063,57 @@ async function serverModerationLogDialog() {
             limit(50)
         ));
         if (activeCreatedServerId !== serverId || !content.isConnected) return;
-        list.replaceChildren();
-        exportButton.disabled = entries.empty;
+        const records = entries.docs.map(entry => ({ id: entry.id, ...entry.data() }));
+        const actionLabel = data => data.action === "member_banned" ? "Banned member"
+            : data.action === "member_unbanned" ? "Unbanned member"
+            : data.action === "member_timeout_ended" ? "Ended member timeout early"
+            : data.action === "member_timed_out" ? "Timed out member (10 minutes)"
+            : String(data.action || "Moderation action");
+        const render = () => {
+            const term = searchInput.value.trim().toLowerCase();
+            const action = actionFilter.value;
+            const filtered = records.filter(data => {
+                if (action !== "all" && data.action !== action) return false;
+                const haystack = [data.targetName, data.targetUid, data.actorName, data.actorUid, actionLabel(data)].join(" ").toLowerCase();
+                return !term || haystack.includes(term);
+            });
+            summary.textContent = filtered.length + " of " + records.length + " recent actions shown (maximum 50 loaded).";
+            exportButton.disabled = filtered.length === 0;
+            list.replaceChildren();
+            if (!filtered.length) {
+                list.append(sfNode("p", records.length ? "No moderation actions match this filter." : "No moderation actions recorded yet."));
+                return;
+            }
+            filtered.forEach(data => {
+                const card = document.createElement("article");
+                card.style.padding = "12px";
+                card.style.borderRadius = "12px";
+                card.style.border = "1px solid rgba(190,220,255,.2)";
+                card.style.background = "linear-gradient(135deg,rgba(255,255,255,.12),rgba(125,177,220,.06))";
+                const target = data.targetName || data.targetUid || "Unknown member";
+                const when = data.createdAt?.toDate ? data.createdAt.toDate().toLocaleString() : "Time unavailable";
+                card.append(
+                    sfNode("strong", actionLabel(data) + " · " + target),
+                    sfNode("p", "By: " + (data.actorName || data.actorUid || "Unknown moderator") + (data.actorName && data.actorUid ? " · " + data.actorUid : "")),
+                    sfNode("small", when)
+                );
+                list.append(card);
+            });
+        };
+        searchInput.addEventListener("input", render);
+        actionFilter.addEventListener("change", render);
         exportButton.onclick = () => {
+            const term = searchInput.value.trim().toLowerCase();
+            const action = actionFilter.value;
+            const filtered = records.filter(data => {
+                if (action !== "all" && data.action !== action) return false;
+                return !term || [data.targetName, data.targetUid, data.actorName, data.actorUid, actionLabel(data)].join(" ").toLowerCase().includes(term);
+            });
             const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
             const rows = [["Action", "Target name", "Target UID", "Moderator name", "Moderator UID", "Timestamp"]];
-            entries.forEach(entry => {
-                const data = entry.data();
-                const actionName = data.action === "member_banned" ? "Banned member"
-                    : data.action === "member_unbanned" ? "Unbanned member"
-                    : data.action === "member_timeout_ended" ? "Ended member timeout early"
-                    : data.action === "member_timed_out" ? "Timed out member (10 minutes)"
-                    : String(data.action || "Moderation action");
+            filtered.forEach(data => {
                 const timestamp = data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : "";
-                rows.push([actionName, data.targetName || "", data.targetUid || "", data.actorName || "", data.actorUid || "", timestamp]);
+                rows.push([actionLabel(data), data.targetName || "", data.targetUid || "", data.actorName || "", data.actorUid || "", timestamp]);
             });
             const csv = rows.map(row => row.map(quote).join(",")).join("\r\n");
             const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
@@ -5066,31 +5123,12 @@ async function serverModerationLogDialog() {
             document.body.append(link);
             link.click();
             link.remove();
-            URL.revokeObjectURL(url);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         };
-        if (entries.empty) {
-            list.append(sfNode("p", "No moderation actions recorded yet."));
-            return;
-        }
-        entries.forEach(entry => {
-            const data = entry.data();
-            const card = document.createElement("article");
-            card.style.padding = "12px";
-            card.style.borderRadius = "12px";
-            card.style.border = "1px solid rgba(190,220,255,.2)";
-            card.style.background = "linear-gradient(135deg,rgba(255,255,255,.12),rgba(125,177,220,.06))";
-            const action = data.action === "member_banned" ? "Banned member" : data.action === "member_unbanned" ? "Unbanned member" : data.action === "member_timeout_ended" ? "Ended member timeout early" : data.action === "member_timed_out" ? "Timed out member (10 minutes)" : String(data.action || "Moderation action");
-            const target = data.targetName || data.targetUid || "Unknown member";
-            const when = data.createdAt?.toDate ? data.createdAt.toDate().toLocaleString() : "Time unavailable";
-            card.append(
-                sfNode("strong", action + " · " + target),
-                sfNode("p", "By: " + (data.actorName || data.actorUid || "Unknown moderator") + (data.actorName && data.actorUid ? " · " + data.actorUid : "")),
-                sfNode("small", when)
-            );
-            list.append(card);
-        });
+        render();
     } catch (error) {
         console.error("Moderation log load failed:", error);
+        summary.textContent = "";
         list.textContent = error.code === "permission-denied"
             ? "Access denied. Publish the latest Firestore rules to enable owner-only moderation logs."
             : "Moderation log could not be loaded. Please try again.";
