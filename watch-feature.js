@@ -487,7 +487,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
   muteButton.addEventListener("click",()=>{ window.diamondVoiceControls?.toggleMute?.(); refreshVoiceButtons(); });
   deafenButton.addEventListener("click",()=>{ window.diamondVoiceControls?.toggleDeafen?.(); refreshVoiceButtons(); });
   window.addEventListener("diamond-voice-state",refreshVoiceButtons);
-  refreshVoiceButtons(); refreshSoundButtons();
+  refreshVoiceButtons();
 
   function show() {
     overlay.hidden = false; overlay.classList.add("dl-watch-compact-open");
