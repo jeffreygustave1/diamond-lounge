@@ -380,6 +380,11 @@ service cloud.firestore {
               'uid', 'username', 'displayName', 'text', 'timestamp'
             ])
             && request.resource.data.uid == request.auth.uid
+            // Enforce server timeouts at the database layer so clients cannot bypass them.
+            && (
+              !exists(/databases/$(database)/documents/servers/$(serverId)/timeouts/$(request.auth.uid))
+              || get(/databases/$(database)/documents/servers/$(serverId)/timeouts/$(request.auth.uid)).data.timeoutUntil <= request.time.toMillis()
+            )
             && (
               ('username' in request.resource.data
                 && request.resource.data.username is string
