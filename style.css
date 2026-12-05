@@ -9600,12 +9600,8 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .dl-watch-voice-tile > .dl-watch-card-mute { z-index: 90 !important; }
 
 
-/* FIX: keep the remote screen-share playback control visible at all times.
-   The general hover-only media rule must not hide this control. */
-.created-server-screen-share-tile > .dl-member-video-mute:not([hidden]) {
-  display: grid !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
-  z-index: 2147483001 !important;
+/* Local screen-share preview is self-owned and must never show a
+   per-member mute control. Remote share controls use the hover/focus rules above. */
+.created-server-screen-share-tile#local-screen-share-preview > .dl-member-video-mute {
+  display: none !important;
 }
