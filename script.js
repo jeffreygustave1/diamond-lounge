@@ -169,6 +169,47 @@ let primaryVoiceRoomId = null;
 let primaryVoicePresenceStop = null;
 let voiceReturnTarget = null;
 let pendingVoiceReturnTarget = null;
+let voiceMediaParkingLot = null;
+let parkedCreatedServerVoiceCall = null;
+
+function getVoiceMediaParkingLot() {
+    if (voiceMediaParkingLot?.isConnected) return voiceMediaParkingLot;
+    voiceMediaParkingLot = document.getElementById("diamondVoiceMediaParking");
+    if (!voiceMediaParkingLot) {
+        voiceMediaParkingLot = document.createElement("div");
+        voiceMediaParkingLot.id = "diamondVoiceMediaParking";
+        voiceMediaParkingLot.style.cssText = "position:fixed!important;left:-12000px!important;top:0!important;width:1280px!important;height:720px!important;opacity:.001!important;pointer-events:none!important;z-index:-1!important;overflow:visible!important;";
+        document.body.append(voiceMediaParkingLot);
+    }
+    return voiceMediaParkingLot;
+}
+
+function parkVoiceMediaNode(node) {
+    if (!node) return;
+    const lot = getVoiceMediaParkingLot();
+    node.dataset.dlVoiceMediaParked = "true";
+    node.style.setProperty("width", "1280px", "important");
+    node.style.setProperty("height", "720px", "important");
+    node.style.setProperty("min-width", "1280px", "important");
+    node.style.setProperty("min-height", "720px", "important");
+    lot.append(node);
+}
+
+function restoreVoiceMediaNode(node, parent) {
+    if (!node || !parent) return;
+    parent.append(node);
+    delete node.dataset.dlVoiceMediaParked;
+    ["width", "height", "min-width", "min-height"].forEach(property => node.style.removeProperty(property));
+}
+
+function parkCreatedServerVoiceCall() {
+    const state = window.diamondVoiceControls?.getState?.() || {};
+    if (!state.connected || voiceReturnTarget?.type !== "created") return;
+    const call = createdServerMessages?.querySelector(".created-server-voice-call");
+    if (!call) return;
+    parkedCreatedServerVoiceCall = call;
+    parkVoiceMediaNode(call);
+}
 let createdServerRemoteMediaLayer = null;
 let remoteVideoGridHomeParent = null;
 let remoteScreenStageHomeParent = null;
@@ -2942,6 +2983,7 @@ function openCreatedServerChannel(channel) {
 
     if (channel.type !== "text") return;
 
+    parkCreatedServerVoiceCall();
     activeCreatedServerVoiceChannel = null;
     restoreCreatedServerVoiceMedia();
     createdServerMessages?.classList.remove("is-voice-call-view");
@@ -3170,6 +3212,9 @@ createdServerMessageForm?.addEventListener("submit", (event) => {
 // ==================================================
 
 function restoreCreatedServerVoiceMedia() {
+    const voiceState = window.diamondVoiceControls?.getState?.() || {};
+    // Keep active call media mounted while the member browses other views.
+    if (voiceState.connected && voiceReturnTarget) return;
     const main = document.querySelector("main");
     const remoteVideoGrid = document.getElementById("remoteVideoGrid");
     const screenShareStage = document.getElementById("screenShareStage");
@@ -3338,12 +3383,11 @@ function openCreatedServerVoiceActivities() {
 }
 
 function closePrimaryVoiceCallView() {
-    primaryVoicePresenceStop?.();
-    primaryVoicePresenceStop = null;
     const callView = document.getElementById("loungeVoiceCallView");
-    if (callView) {
-        callView.replaceChildren();
-        callView.hidden = true;
+    if (callView?.querySelector(".created-server-voice-call")) {
+        // Park the live call DOM off-screen instead of detaching its YouTube/WebRTC
+        // players. Detaching an iframe reloads the shared video on return.
+        parkVoiceMediaNode(callView);
     }
     loungeView?.classList.remove("is-voice-call");
     const messages = document.getElementById("messages");
@@ -3355,9 +3399,6 @@ function closePrimaryVoiceCallView() {
     const title = document.querySelector("#loungeView .channel-title");
     if (title?.firstChild?.nodeType === 3) title.firstChild.textContent = "# ";
     document.querySelector("#loungeView .chat-header")?.classList.remove("is-voice-header");
-    restoreCreatedServerVoiceMedia();
-    primaryVoiceChannelName = null;
-    primaryVoiceRoomId = null;
     updateCreatedServerVoiceUI();
 }
 
@@ -3496,13 +3537,19 @@ function addMobileVoiceChrome(call, channelName) {
 
 function openPrimaryVoiceCall(channelName, roomId) {
     if (!channelName || !roomId) return;
+    const callView = document.getElementById("loungeVoiceCallView");
+    const reusablePrimaryCall = callView?.querySelector(
+        ".created-server-voice-call[data-channel-id='" + CSS.escape(roomId) + "']"
+    );
     voiceReturnTarget = { type: "primary", channelName, roomId };
     createdServerVoicePresenceStop?.();
     createdServerVoicePresenceStop = null;
     activeCreatedServerVoiceChannel = null;
-    primaryVoicePresenceStop?.();
-    primaryVoicePresenceStop = null;
-    restoreCreatedServerVoiceMedia();
+    if (!reusablePrimaryCall) {
+        primaryVoicePresenceStop?.();
+        primaryVoicePresenceStop = null;
+        restoreCreatedServerVoiceMedia();
+    }
     primaryVoiceChannelName = channelName;
     primaryVoiceRoomId = roomId;
 
@@ -3532,8 +3579,15 @@ function openPrimaryVoiceCall(channelName, roomId) {
     if (title?.firstChild?.nodeType === 3) title.firstChild.textContent = "◖ ";
     document.querySelector("#loungeView .chat-header")?.classList.add("is-voice-header");
 
-    const callView = document.getElementById("loungeVoiceCallView");
     if (!callView) return;
+    if (reusablePrimaryCall) {
+        if (callView.parentElement !== loungeView) restoreVoiceMediaNode(callView, loungeView);
+        callView.hidden = false;
+        loungeView?.classList.add("is-voice-call");
+        updateCreatedServerVoiceUI();
+        return;
+    }
+    if (callView.parentElement !== loungeView) restoreVoiceMediaNode(callView, loungeView);
     callView.replaceChildren();
     callView.hidden = false;
     loungeView?.classList.add("is-voice-call");
@@ -3755,10 +3809,21 @@ function openCreatedServerVoiceChannel(channel) {
 
     renderCreatedServerChannels();
 
+    let reusableCreatedCall = createdServerMessages?.querySelector(
+        ".created-server-voice-call[data-channel-id='" + CSS.escape(channel.id) + "']"
+    );
+    if (!reusableCreatedCall && parkedCreatedServerVoiceCall?.dataset.channelId === channel.id) {
+        reusableCreatedCall = parkedCreatedServerVoiceCall;
+        restoreVoiceMediaNode(reusableCreatedCall, createdServerMessages);
+        parkedCreatedServerVoiceCall = null;
+    }
     if (createdServerMessages) {
-        createdServerMessages.replaceChildren();
+        if (!reusableCreatedCall) {
+            createdServerMessages.replaceChildren();
+        }
         createdServerMessages.classList.add("is-voice-call-view");
 
+        if (!reusableCreatedCall) {
         const call = document.createElement("div");
         call.className = "created-server-voice-call";
         call.dataset.channelId = channel.id;
@@ -3799,6 +3864,7 @@ function openCreatedServerVoiceChannel(channel) {
         addMobileVoiceChrome(call, channel.name);
         createdServerMessages.append(call);
         syncDiscordScreenShareLayout();
+        }
     }
 
     createdServerVoicePresenceStop = window.diamondWatchCreatedVoiceRoom?.(
@@ -4690,6 +4756,7 @@ function openServer(server) {
     // while the created-server channel panel is moved into it.
     if (channelsSidebar) channelsSidebar.hidden = !window.matchMedia("(max-width: 900px)").matches;
     placeProfileCardInVisibleSidebar(true);
+    parkCreatedServerVoiceCall();
     restoreCreatedServerVoiceMedia();
 
     stopPublicMessages();
