@@ -4980,6 +4980,10 @@ async function serverModerationLogDialog() {
     const serverId = activeCreatedServerId;
     const content = serverFeatureDialog("Moderation Log");
     content.append(sfNode("p", "Recent moderation actions for this server."));
+    const exportButton = sfNode("button", "Export Moderation Log (CSV)");
+    exportButton.className = "created-server-feature-action";
+    exportButton.disabled = true;
+    content.append(exportButton);
     const list = document.createElement("div");
     list.style.display = "flex";
     list.style.flexDirection = "column";
@@ -4993,6 +4997,30 @@ async function serverModerationLogDialog() {
         ));
         if (activeCreatedServerId !== serverId || !content.isConnected) return;
         list.replaceChildren();
+        exportButton.disabled = entries.empty;
+        exportButton.onclick = () => {
+            const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+            const rows = [["Action", "Target name", "Target UID", "Moderator UID", "Timestamp"]];
+            entries.forEach(entry => {
+                const data = entry.data();
+                const actionName = data.action === "member_banned" ? "Banned member"
+                    : data.action === "member_unbanned" ? "Unbanned member"
+                    : data.action === "member_timeout_ended" ? "Ended member timeout early"
+                    : data.action === "member_timed_out" ? "Timed out member (10 minutes)"
+                    : String(data.action || "Moderation action");
+                const timestamp = data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : "";
+                rows.push([actionName, data.targetName || "", data.targetUid || "", data.actorUid || "", timestamp]);
+            });
+            const csv = rows.map(row => row.map(quote).join(",")).join("\\r\\n");
+            const url = URL.createObjectURL(new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "diamond-lounge-moderation-log-" + serverId + ".csv";
+            document.body.append(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        };
         if (entries.empty) {
             list.append(sfNode("p", "No moderation actions recorded yet."));
             return;
