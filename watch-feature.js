@@ -733,8 +733,10 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
         input.value = "https://www.youtube.com/watch?v=" + item.videoId;
         searchHint.textContent = "Loading " + (item.title || "your selection") + "…";
         try {
-          await loadFromInput(true);
-          searchHint.textContent = "Playing in your voice room. Everyone can join the Watch lounge.";
+          const loaded = await loadFromInput(true);
+          searchHint.textContent = loaded
+            ? "Playing in your voice room. Everyone can join the Watch lounge."
+            : (status.textContent || "This selection could not be played. Choose another result.");
         } finally {
           searchResults.querySelectorAll("button").forEach(result => { result.disabled = false; });
         }
@@ -824,9 +826,11 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
         setStatus("Your personal video is playing and visible only to you.");
       }
       updateOwnControlLabels();
+      return true;
     } catch(error) {
       console.error("Watch video load failed:", error);
       setStatus(error?.message || "The video could not be loaded. Please try another YouTube link.");
+      return false;
     } finally {
       loadButtons.forEach(button => { button.disabled = false; button.removeAttribute("aria-busy"); });
     }
