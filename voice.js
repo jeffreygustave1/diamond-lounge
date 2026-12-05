@@ -2325,11 +2325,8 @@ function toggleMute() {
 function toggleDeafen() {
     if (!localStream) return;
     deafened = !deafened;
-    peers.forEach(peer => {
-        if (peer.audio) peer.audio.muted = deafened;
-    });
-    audioContainer?.querySelectorAll("audio").forEach(audio => {
-        audio.muted = deafened;
+    peers.forEach((peer, uid) => {
+        if (peer.audio) peer.audio.muted = deafened || Boolean(localPeerAudioMuted.get(uid));
     });
     setStatus(deafened ? "Audio muted for you" : "Voice connected to " + selectedChannel);
     void refreshPresenceFlags();
