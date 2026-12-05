@@ -153,6 +153,8 @@ let stopDirectMessagesListener = null;
 // ==================================================
 
 let stopServerChannelsListener = null;
+let stopJoinRequestsListener = null;
+let pendingServerJoinRequests = [];
 let stopCreatedServerMessagesListener = null;
 
 let activeCreatedServerChannelId = null;
@@ -760,6 +762,9 @@ function stopCreatedServerChannels() {
     createdServerSidebarVoiceStops.clear();
     stopServerChannelsListener?.();
     stopServerChannelsListener = null;
+    stopJoinRequestsListener?.();
+    stopJoinRequestsListener = null;
+    pendingServerJoinRequests = [];
 
     stopCreatedServerMessagesListener?.();
     stopCreatedServerMessagesListener = null;
@@ -1008,43 +1013,33 @@ async function consumeServerInviteFromUrl() {
 
         const serverData = serverSnapshot.data();
         const memberUids = serverData.memberUids || [];
-        if (!memberUids.includes(currentUser.uid)) {
-            // Firestore rules validate this request against the invite document.
+        const url = new URL(window.location.href);
+        ["serverInvite", "invite", "inviteChannel", "serverInvite"].forEach(key => url.searchParams.delete(key));
+        window.history.replaceState({}, "", url.toString());
+
+        if (memberUids.includes(currentUser.uid)) {
+            pendingInviteServer = {
+                id: serverId,
+                name: serverData.name || "Server",
+                visibility: serverData.visibility || "private",
+                ownerUid: serverData.ownerUid || ""
+            };
+            pendingInviteChannelId = shortInviteData?.channelId || inviteSnapshot.data()?.channelId || params.get("inviteChannel") || null;
+            alert("You're already a member of " + (serverData.name || "this server") + ".");
+            return;
+        }
+
+        const existingRequest = await getDoc(joinRequestRef);
+        if (!existingRequest.exists()) {
             await setDoc(joinRequestRef, {
                 uid: currentUser.uid,
                 inviteCode,
+                displayName: (currentUser.displayName || currentUser.email?.split("@")[0] || "Member").slice(0, 80),
                 createdAt: serverTimestamp()
             });
-            await updateDoc(serverRef, {
-                memberUids: arrayUnion(currentUser.uid)
-            });
-            await deleteDoc(joinRequestRef);
         }
 
-        const memberRef = doc(db, "servers", serverId, "members", currentUser.uid);
-        const memberSnapshot = await getDoc(memberRef);
-        if (!memberSnapshot.exists() && currentUser.uid !== serverData.ownerUid) {
-            await setDoc(memberRef, {
-                uid: currentUser.uid,
-                displayName: currentUser.displayName || currentUser.email?.split("@")[0] || "Member",
-                roleIds: ["member"],
-                permissions: ["viewChannels", "sendMessages", "connectVoice", "speak"],
-                joinedAt: serverTimestamp()
-            });
-        }
-
-        const url = new URL(window.location.href);
-        ["serverInvite", "invite", "inviteChannel"].forEach(key => url.searchParams.delete(key));
-        window.history.replaceState({}, "", url.toString());
-        await loadServerIcons();
-        pendingInviteServer = {
-            id: serverId,
-            name: serverData.name || "Server",
-            visibility: serverData.visibility || "private",
-            ownerUid: serverData.ownerUid || ""
-        };
-        pendingInviteChannelId = shortInviteData?.channelId || inviteSnapshot.data()?.channelId || params.get("inviteChannel") || null;
-        alert("You joined " + (serverData.name || "the server") + "!");
+        alert("Your request to join " + (serverData.name || "this server") + " has been sent. The server owner must approve it before you can enter.");
     } catch (error) {
         console.error("Invite join flow failed:", error);
         try { await deleteDoc(joinRequestRef); } catch {}
@@ -4214,6 +4209,115 @@ document.addEventListener("click", event => {
     if (action === "invite") openDefaultVoiceInvite(channelName, "voice");
 }, true);
 
+function startServerJoinRequestsListener(serverId) {
+    stopJoinRequestsListener?.();
+    stopJoinRequestsListener = null;
+    pendingServerJoinRequests = [];
+    const button = document.getElementById("serverJoinRequestsButton");
+    const isOwner = Boolean(currentUser && activeCreatedServerOwnerUid === currentUser.uid);
+    if (button) {
+        button.hidden = !isOwner;
+        button.textContent = "Join requests";
+    }
+    if (!isOwner) return;
+
+    const requestsRef = collection(db, "servers", serverId, "joinRequests");
+    stopJoinRequestsListener = onSnapshot(requestsRef, snapshot => {
+        if (activeCreatedServerId !== serverId) return;
+        pendingServerJoinRequests = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+        if (button) {
+            button.textContent = pendingServerJoinRequests.length
+                ? "Join requests (" + pendingServerJoinRequests.length + ")"
+                : "Join requests";
+        }
+        if (document.getElementById("serverJoinRequestsDialog")) renderServerJoinRequestsDialog();
+    }, error => {
+        console.error("Join request listener failed:", error);
+        if (button) button.textContent = "Join requests unavailable";
+    });
+}
+
+function renderServerJoinRequestsDialog() {
+    const serverId = activeCreatedServerId;
+    if (!serverId || activeCreatedServerOwnerUid !== currentUser?.uid) return;
+    const content = serverFeatureDialog("Server join requests");
+    const modal = document.getElementById("serverFeatureDialog");
+    if (modal) modal.id = "serverJoinRequestsDialog";
+    const intro = sfNode("p", "Approve a request to add that member to your server. Until approval, they cannot view its channels.");
+    content.append(intro);
+    if (!pendingServerJoinRequests.length) {
+        content.append(sfNode("p", "No pending requests."));
+        return;
+    }
+    pendingServerJoinRequests.forEach(request => {
+        const row = document.createElement("div");
+        row.className = "created-server-invite-link-area";
+        const identity = sfNode("p", request.displayName || ("Member · " + request.uid));
+        identity.title = request.uid;
+        const approve = sfNode("button", "Approve");
+        approve.type = "button";
+        approve.className = "created-server-feature-action";
+        const decline = sfNode("button", "Decline");
+        decline.type = "button";
+        decline.className = "created-server-feature-action";
+        row.append(identity, approve, decline);
+        content.append(row);
+        approve.addEventListener("click", async () => {
+            approve.disabled = decline.disabled = true;
+            try {
+                const serverRef = doc(db, "servers", serverId);
+                const requestRef = doc(db, "servers", serverId, "joinRequests", request.uid);
+                const memberRef = doc(db, "servers", serverId, "members", request.uid);
+                await runTransaction(db, async transaction => {
+                    const [serverSnapshot, requestSnapshot] = await Promise.all([
+                        transaction.get(serverRef),
+                        transaction.get(requestRef)
+                    ]);
+                    if (!serverSnapshot.exists() || !requestSnapshot.exists()) {
+                        throw new Error("This request is no longer pending.");
+                    }
+                    const serverData = serverSnapshot.data();
+                    if (serverData.ownerUid !== currentUser.uid) {
+                        throw new Error("Only the server owner can approve requests.");
+                    }
+                    const memberUids = Array.isArray(serverData.memberUids) ? serverData.memberUids : [];
+                    if (!memberUids.includes(request.uid)) {
+                        transaction.update(serverRef, { memberUids: arrayUnion(request.uid) });
+                    }
+                    transaction.set(memberRef, {
+                        uid: request.uid,
+                        displayName: request.displayName || "Member",
+                        roleIds: ["member"],
+                        permissions: ["viewChannels", "sendMessages", "connectVoice", "speak"],
+                        joinedAt: serverTimestamp()
+                    });
+                    transaction.delete(requestRef);
+                });
+            } catch (error) {
+                console.error("Join request approval failed:", error);
+                alert(error.code === "permission-denied"
+                    ? "Approval was blocked by Firestore rules. Publish the updated rules and try again."
+                    : (error.message || "Could not approve this request."));
+                approve.disabled = decline.disabled = false;
+            }
+        });
+        decline.addEventListener("click", async () => {
+            decline.disabled = approve.disabled = true;
+            try {
+                await deleteDoc(doc(db, "servers", serverId, "joinRequests", request.uid));
+            } catch (error) {
+                console.error("Join request decline failed:", error);
+                alert("Could not decline this request. Please try again.");
+                decline.disabled = approve.disabled = false;
+            }
+        });
+    });
+}
+
+document.getElementById("serverJoinRequestsButton")?.addEventListener("click", () => {
+    if (activeCreatedServerOwnerUid === currentUser?.uid) renderServerJoinRequestsDialog();
+});
+
 function serverFeatureDialog(title){let o=document.getElementById("serverFeatureDialog");if(!o){o=document.createElement("div");o.id="serverFeatureDialog";o.className="created-server-feature-backdrop";o.innerHTML='<section class="created-server-feature-modal"><button type="button" class="created-server-feature-close">×</button><h2></h2><div class="created-server-feature-content"></div></section>';document.body.append(o);o.querySelector("button").onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove();};}o.querySelector("h2").textContent=title;const c=o.querySelector(".created-server-feature-content");c.replaceChildren();return c;}function sfNode(tag,t){const n=document.createElement(tag);n.textContent=t;return n;}
 async function serverInviteDialog(channel=null){
     if(!currentUser||!activeCreatedServerId)return;
@@ -4817,6 +4921,7 @@ function openServer(server) {
 activeCreatedServerRecord = server;
 activeCreatedServerOwnerUid = server.ownerUid || null;
 currentServerCanManageChannels = activeCreatedServerOwnerUid === currentUser?.uid;
+    startServerJoinRequestsListener(server.id);
 if (!currentServerCanManageChannels) {
     const permissionServerId = server.id;
     void currentServerHasPermission("manageChannels").then(granted => {
