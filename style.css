@@ -9330,3 +9330,55 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .dl-guest-kick-ok:focus-visible {
   outline: 3px solid rgba(224,192,125,.9) !important;
 }
+
+
+/* Per-card Watch audio: YouTube-like controls appear on hover/focus. */
+.dl-watch-voice-tile{position:relative}
+.dl-watch-card-mute{
+  position:absolute!important;
+  z-index:30!important;
+  top:10px!important;
+  right:10px!important;
+  width:36px!important;
+  height:36px!important;
+  display:grid!important;
+  place-items:center!important;
+  padding:0!important;
+  border:1px solid rgba(210,230,255,.42)!important;
+  border-radius:11px!important;
+  background:rgba(12,24,42,.78)!important;
+  color:#f4f9ff!important;
+  box-shadow:0 5px 18px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.18)!important;
+  backdrop-filter:blur(14px) saturate(145%)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(145%)!important;
+  font-size:15px!important;
+  line-height:1!important;
+  cursor:pointer!important;
+  opacity:0!important;
+  pointer-events:none!important;
+  transform:translateY(-4px)!important;
+  transition:opacity .16s ease,transform .16s ease,border-color .16s ease,background .16s ease!important;
+}
+.dl-watch-voice-tile:hover .dl-watch-card-mute,
+.dl-watch-voice-tile:focus-within .dl-watch-card-mute{
+  opacity:1!important;
+  pointer-events:auto!important;
+  transform:translateY(0)!important;
+}
+.dl-watch-card-mute:hover{
+  border-color:rgba(185,218,255,.85)!important;
+  background:rgba(24,55,91,.92)!important;
+}
+.dl-watch-card-mute:focus-visible{
+  outline:2px solid rgba(151,204,255,.95)!important;
+  outline-offset:2px!important;
+}
+@media(max-width:900px){
+  .dl-watch-card-mute{
+    opacity:1!important;
+    pointer-events:auto!important;
+    transform:none!important;
+    width:32px!important;
+    height:32px!important;
+  }
+}
