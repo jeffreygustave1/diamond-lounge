@@ -9221,22 +9221,19 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
    Grid placement guarantees the selected media stays above every other card.
    The unexpanded desktop row remains a four-card horizontal layout. */
 @media (min-width: 901px) {
+  /* Keep the normal voice-stage wrapping model when a tile is expanded.
+     A full-width flex item occupies its own line, so normal cards cannot
+     auto-place beside it or overlap it as they could in the grid override. */
   .created-server-voice-stage:not(.created-server-voice-stage-mobile) {
     container-type: inline-size !important;
   }
 
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    /* Reserve a real 16:9 first track for the expanded tile.
-       Without this, grid-auto-rows:293px constrains row 1 and the
-       expanded tile overflows into row 2, making other cards appear over it. */
-    grid-template-rows: 56.25cqw !important;
-    grid-auto-flow: row !important;
-    grid-auto-rows: 293px !important;
-    align-content: start !important;
+    display: flex !important;
+    flex-flow: row wrap !important;
+    align-content: flex-start !important;
     align-items: stretch !important;
-    justify-items: stretch !important;
+    justify-content: flex-start !important;
     gap: 12px !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
@@ -9245,34 +9242,32 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > * {
     position: relative !important;
     inset: auto !important;
-    grid-column: auto !important;
-    grid-row: auto !important;
-    width: 100% !important;
-    max-width: 100% !important;
+    order: 0 !important;
+    flex: 0 0 calc((100% - 36px) / 4) !important;
+    width: calc((100% - 36px) / 4) !important;
+    max-width: calc((100% - 36px) / 4) !important;
     min-width: 0 !important;
+    height: 293px !important;
+    min-height: 0 !important;
+    max-height: 293px !important;
+    margin: 0 !important;
     transform: none !important;
     translate: none !important;
     z-index: 1 !important;
+    box-sizing: border-box !important;
   }
 
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-media-expanded {
-    grid-column: 1 / -1 !important;
-    grid-row: 1 !important;
     order: -1 !important;
+    flex: 0 0 100% !important;
     width: 100% !important;
     max-width: 100% !important;
-    height: 56.25cqw !important;
+    height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
-    aspect-ratio: auto !important;
-    align-self: start !important;
-    justify-self: stretch !important;
-    display: flex !important;
+    aspect-ratio: 16 / 9 !important;
+    align-self: flex-start !important;
     overflow: hidden !important;
-    box-sizing: border-box !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border-radius: 16px !important;
     z-index: 3 !important;
   }
 
@@ -9301,6 +9296,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     overflow: hidden !important;
   }
 
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded video,
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-media-expanded video,
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-media-expanded iframe {
     width: 100% !important;
@@ -9309,21 +9305,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     max-height: 100% !important;
     object-fit: contain !important;
   }
-
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .created-server-voice-tile:not(.dl-media-expanded),
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-watch-voice-tile:not(.dl-media-expanded),
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .created-server-voice-remote-media:not(.dl-media-expanded) {
-    grid-column: auto !important;
-    grid-row: auto !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    height: 293px !important;
-    min-height: 0 !important;
-    max-height: 293px !important;
-    z-index: 1 !important;
-  }
 }
-
 /* GUEST TIMEOUT — translucent Diamond Lounge glass with champagne-gold trim. */
 .dl-guest-kick-backdrop {
   background: radial-gradient(ellipse at 50% 34%, rgba(211,176,105,.18), transparent 56%), rgba(5,12,24,.78) !important;
