@@ -4775,7 +4775,7 @@ async function serverMembersDialog() {
                             await deleteDoc(doc(db, "servers", serverId, "members", uid));
                             await addDoc(collection(db, "servers", serverId, "auditLogs"), {
                                 action: "member_banned", targetUid: uid, targetName: memberName,
-                                actorUid: currentUser.uid, createdAt: serverTimestamp()
+                                actorUid: currentUser.uid, actorName: currentUser.displayName || currentUser.email || "Server owner", createdAt: serverTimestamp()
                             });
                             row.remove();
                         } catch (error) {
@@ -4991,6 +4991,7 @@ async function serverTimeoutListDialog() {
                             targetUid: entry.id,
                             targetName: data.displayName || "Unknown member",
                             actorUid: currentUser.uid,
+                            actorName: currentUser.displayName || currentUser.email || "Server owner",
                             createdAt: serverTimestamp()
                         });
                     } catch (auditError) {
