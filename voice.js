@@ -2761,10 +2761,32 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         indicators.className = "created-server-voice-indicators";
 
         footer.append(identity, indicators);
-        tile.append(avatar, footer);
+
+        // Local-only playback control for camera video embedded in this member card.
+        const videoMute = document.createElement("button");
+        videoMute.type = "button";
+        videoMute.className = "dl-member-video-mute";
+        videoMute.textContent = "🔇";
+        videoMute.hidden = true;
+        videoMute.setAttribute("aria-label", "Unmute this video for me");
+        videoMute.setAttribute("aria-pressed", "true");
+        videoMute.title = "Unmute video audio";
+        videoMute.addEventListener("click", event => {
+            event.preventDefault();
+            event.stopPropagation();
+            const videos = [...tile.querySelectorAll("video")];
+            if (!videos.length) return;
+            const nextMuted = !videos.every(video => video.muted);
+            videos.forEach(video => { video.muted = nextMuted; });
+            videoMute.textContent = nextMuted ? "🔇" : "🔊";
+            videoMute.setAttribute("aria-label", nextMuted ? "Unmute this video for me" : "Mute this video for me");
+            videoMute.setAttribute("aria-pressed", String(nextMuted));
+            videoMute.title = nextMuted ? "Unmute video audio" : "Mute video audio";
+        });
+        tile.append(avatar, footer, videoMute);
 
         if (member.uid === user?.uid) tile.classList.add("is-self");
-        tileCache.set(member.uid, { tile, avatar, name, badges, indicators });
+        tileCache.set(member.uid, { tile, avatar, name, badges, indicators, videoMute });
         tileRoots.set(member.uid, tile);
         return tile;
     }
@@ -2898,6 +2920,15 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         parts.tile.classList.toggle("is-self", member.uid === user?.uid);
         parts.tile.classList.toggle("is-muted", Boolean(member.muted));
         parts.tile.classList.toggle("has-raised-hand", Boolean(member.raisedHand));
+        if (parts.videoMute) {
+            parts.videoMute.hidden = !member.cameraOn;
+            if (!member.cameraOn) {
+                parts.videoMute.textContent = "🔇";
+                parts.videoMute.setAttribute("aria-label", "Unmute this video for me");
+                parts.videoMute.setAttribute("aria-pressed", "true");
+                parts.videoMute.title = "Unmute video audio";
+            }
+        }
 
         // Presence is authoritative for camera state. Some browsers do not
         // reliably emit a remote track "mute" event after replaceTrack(null),
