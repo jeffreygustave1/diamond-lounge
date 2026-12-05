@@ -4144,7 +4144,7 @@ async function openDefaultVoiceInvite(channelName = "general", channelType = "te
             createdBy: currentUser.uid,
             createdAt: serverTimestamp()
         });
-        link.value = new URL("/i/" + code, location.origin).href;
+        link.value = new URL("/dashboard.html?invite=" + encodeURIComponent(code), location.origin).href;
         status.textContent = "Ready to share.";
     } catch (error) {
         console.error("Default channel invite failed:", error);
@@ -4236,7 +4236,7 @@ async function serverInviteDialog(channel=null){
         if(activeCreatedServerId!==serverId)return;
 
         // /i/ is the compact route; /invite/ remains supported for older shared links.
-        const fullUrl=new URL("/i/"+code,location.origin).href;
+        const fullUrl=new URL("/dashboard.html?invite="+encodeURIComponent(code),location.origin).href;
         const displayUrl=fullUrl.replace(/^https?:\/\//,"");
         area.replaceChildren();
         const input=document.createElement("input");
