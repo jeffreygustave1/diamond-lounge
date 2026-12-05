@@ -855,10 +855,17 @@ function syncLocalScreenPreview() {
         caption.textContent = "Your screen";
         tile.append(video, caption);
     }
-    // The local screen preview is self-owned: never attach a per-member mute control.
+    // The local screen preview is self-owned: no per-member mute control, but it
+    // still receives the same transparent card menu and brightness adjustment.
     tile.querySelectorAll(".dl-member-video-mute").forEach(button => button.remove());
     if (tile.parentElement !== destination) destination.appendChild(tile);
     const video = tile.querySelector("video");
+    if (!tile.querySelector(":scope > .dl-card-menu")) {
+        window.diamondAttachCardMenu?.(tile, {
+            brightnessTargets: () => [video],
+            volumeUnavailable: "Your microphone level is controlled by the voice controls."
+        });
+    }
     if (video && video.srcObject !== screenStream) {
         video.srcObject = screenStream;
         video.play().catch(error => console.warn("Local screen preview playback failed:", error));
