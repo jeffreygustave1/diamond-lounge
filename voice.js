@@ -66,6 +66,8 @@ const ICE_SERVERS = [
         credential: "NzdXtF8nNR6Nl6Uf"
     }
 ];
+// Share the same relay configuration with private DM calls.
+window.diamondVoiceIceServers = ICE_SERVERS;
 
 /* ==========================================
    DOM ELEMENTS
