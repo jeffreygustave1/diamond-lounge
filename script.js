@@ -4150,14 +4150,6 @@ function openDefaultVoiceChat(channelName) {
         if (!text || !currentUser || isGuestAccount()) return;
         send.disabled = true;
         try {
-            if (activeCreatedServerId) {
-                const timeoutSnapshot = await getDoc(doc(db, "servers", activeCreatedServerId, "timeouts", currentUser.uid));
-                const timeoutUntil = Number(timeoutSnapshot.data()?.timeoutUntil || 0);
-                if (timeoutUntil > Date.now()) {
-                    alert("You are timed out in this server for about " + Math.ceil((timeoutUntil - Date.now()) / 60000) + " more minute(s).");
-                    return;
-                }
-            }
             await addDoc(messagesRef, {
                 uid: currentUser.uid,
                 name: (currentUser.displayName || currentUser.email?.split("@")[0] || "Member").slice(0, 80),
