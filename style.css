@@ -9605,3 +9605,13 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .created-server-screen-share-tile#local-screen-share-preview > .dl-member-video-mute {
   display: none !important;
 }
+
+/* FINAL GUARD: self-owned screen-share preview never displays a member mute control.
+   Keep this after legacy playback-control rules so it wins across desktop and mobile. */
+#local-screen-share-preview .dl-member-video-mute,
+#local-screen-share-preview > .dl-member-video-mute {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
