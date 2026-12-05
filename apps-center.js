@@ -33,6 +33,7 @@
     {id:"checklist",name:"Shared Checklist",desc:"Build and tick off a room to-do list together.",icon:"☑",category:"games",tag:"Collaborative"},
     {id:"dice",name:"Room Dice",desc:"Roll virtual dice and share the results live.",icon:"⚄",category:"games",tag:"Multiplayer"},
     {id:"wordchain",name:"Room Word Chain",desc:"Keep the word chain going with your voice-room friends.",icon:"↗",category:"games",tag:"Multiplayer"},
+    {id:"roomtimer",name:"Shared Room Timer",desc:"Start a countdown everyone in the voice room can see.",icon:"◷",category:"tools",tag:"Synchronized"},
     {id:"poll",name:"Quick poll",desc:"Create a poll and vote on this device.",icon:"☷",category:"games",tag:"Local poll"},
     {id:"soundboard",name:"Soundboard",desc:"Play simple built-in sound effects.",icon:"♫",category:"media",tag:"Audio"},
     {id:"watch",name:"Watch together",desc:"Open YouTube video and music search in Watch.",icon:"▶",category:"media",tag:"Voice activity"}
@@ -51,7 +52,7 @@
   const openApp = id => {
     const app = catalog.find(item=>item.id===id); if (!app) return;
     window.dispatchEvent(new Event("diamond-close-shared-app"));
-    if(id==="whiteboard"||id==="livepoll"||id==="trivia"||id==="checklist"||id==="dice"||id==="wordchain"){window.dispatchEvent(new CustomEvent("diamond-open-shared-app",{detail:id}));return;}
+    if(id==="whiteboard"||id==="livepoll"||id==="trivia"||id==="checklist"||id==="dice"||id==="wordchain"||id==="roomtimer"){window.dispatchEvent(new CustomEvent("diamond-open-shared-app",{detail:id}));return;}
     if (id==="watch") {
       overlay.hidden = true;
       const watch = document.querySelector("[data-watch-launch]");
