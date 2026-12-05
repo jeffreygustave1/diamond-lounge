@@ -4939,6 +4939,17 @@ async function serverTimeoutListDialog() {
                 clear.disabled = true;
                 try {
                     await deleteDoc(doc(db, "servers", serverId, "timeouts", entry.id));
+                    try {
+                        await addDoc(collection(db, "servers", serverId, "auditLogs"), {
+                            action: "member_timeout_ended",
+                            targetUid: entry.id,
+                            targetName: data.displayName || "Unknown member",
+                            actorUid: currentUser.uid,
+                            createdAt: serverTimestamp()
+                        });
+                    } catch (auditError) {
+                        console.error("Timeout-end audit entry could not be saved:", auditError);
+                    }
                     row.remove();
                     if (!list.children.length) list.append(sfNode("p", "No active timeouts."));
                 } catch (error) {
@@ -4993,7 +5004,7 @@ async function serverModerationLogDialog() {
             card.style.borderRadius = "12px";
             card.style.border = "1px solid rgba(190,220,255,.2)";
             card.style.background = "linear-gradient(135deg,rgba(255,255,255,.12),rgba(125,177,220,.06))";
-            const action = data.action === "member_banned" ? "Banned member" : data.action === "member_unbanned" ? "Unbanned member" : data.action === "member_timed_out" ? "Timed out member (10 minutes)" : String(data.action || "Moderation action");
+            const action = data.action === "member_banned" ? "Banned member" : data.action === "member_unbanned" ? "Unbanned member" : data.action === "member_timeout_ended" ? "Ended member timeout early" : data.action === "member_timed_out" ? "Timed out member (10 minutes)" : String(data.action || "Moderation action");
             const target = data.targetName || data.targetUid || "Unknown member";
             const when = data.createdAt?.toDate ? data.createdAt.toDate().toLocaleString() : "Time unavailable";
             card.append(
