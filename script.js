@@ -4854,6 +4854,14 @@ async function serverBanListDialog() {
                 const uid = sfNode("small", "ID: " + data.id);
                 uid.style.display = "block";
                 uid.style.opacity = ".75";
+                const bannedBy = sfNode("small", "Banned by: " + (data.bannedBy || "Unknown moderator"));
+                bannedBy.style.display = "block";
+                bannedBy.style.opacity = ".8";
+                const bannedAt = sfNode("small", data.createdAt?.toDate
+                    ? "Banned on: " + data.createdAt.toDate().toLocaleString()
+                    : "Ban date unavailable");
+                bannedAt.style.display = "block";
+                bannedAt.style.opacity = ".8";
                 const unban = sfNode("button", "Unban Member");
                 unban.className = "created-server-feature-action";
                 unban.style.marginTop = "9px";
@@ -4885,7 +4893,7 @@ async function serverBanListDialog() {
                             : "Member could not be unbanned.");
                     }
                 };
-                row.append(name, uid, unban);
+                row.append(name, uid, bannedBy, bannedAt, unban);
                 list.append(row);
             });
         };
