@@ -85,7 +85,7 @@
       const key=button.dataset.calcKey;
       if(key==="C") value="";
       else if(key==="⌫") value=value.slice(0,-1);
-      else if(key==="=") { try { const tokens=value.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-"); if(!/^[0-9+*/().\s-]+$/.test(tokens)||!tokens.trim()) throw Error(); const result=Function('"use strict";return ('+tokens+')')(); if(!Number.isFinite(result))throw Error(); value=String(Number(result.toPrecision(12))); } catch { value="Error"; } }
+      else if(key==="=") { try { const tokens=value.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-"); if(!/^[0-9+*/().\s-]+$/.test(tokens)||!tokens.trim()) throw Error(); const parts=tokens.match(/\d*\.?\d+|[()+\-*/]/g)||[]; if(parts.join("")!==tokens.replace(/\s/g,""))throw Error(); let pos=0; const factor=()=>{const t=parts[pos++];if(t==="+")return factor();if(t==="-")return -factor();if(t==="("){const v=expression();if(parts[pos++]!==")")throw Error();return v;}if(!t||!/^\d*\.?\d+$/.test(t))throw Error();return Number(t);}; const term=()=>{let v=factor();while(parts[pos]==="*"||parts[pos]==="/"){const op=parts[pos++],n=factor();v=op==="*"?v*n:v/n;}return v;}; const expression=()=>{let v=term();while(parts[pos]==="+"||parts[pos]==="-"){const op=parts[pos++],n=term();v=op==="+"?v+n:v-n;}return v;}; const result=expression();if(pos!==parts.length)throw Error();; if(!Number.isFinite(result))throw Error(); value=String(Number(result.toPrecision(12))); } catch { value="Error"; } }
       else value+=({ "×":"*","÷":"/","−":"-" }[key]||key);
       display.textContent=value||"0"; return;
     }
