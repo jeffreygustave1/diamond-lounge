@@ -5101,7 +5101,7 @@ async function serverModerationLogDialog() {
         ));
         if (activeCreatedServerId !== serverId || !content.isConnected) return;
         const records = entries.docs.map(entry => ({ id: entry.id, ...entry.data() }));
-        const actionLabel = data => data.action === "member_banned" ? "Banned member"
+        const actionLabel = data => data.action === "member_removed" ? "Removed member" : data.action === "member_banned" ? "Banned member"
             : data.action === "member_unbanned" ? "Unbanned member"
             : data.action === "member_timeout_ended" ? "Ended member timeout early"
             : data.action === "member_timed_out" ? "Timed out member (10 minutes)"
