@@ -3531,6 +3531,43 @@ function openCreatedServerVoiceActivities() {
         else if (activeCreatedServerVoiceChannel) openDefaultVoiceInvite(activeCreatedServerVoiceChannel.name, "voice");
     });
 
+    const runVoiceControl = (label, action) => {
+        const controls = window.diamondVoiceControls;
+        if (!controls?.getState?.().connected) {
+            window.alert("Join a voice room first to use " + label + ".");
+            return;
+        }
+        try {
+            const result = action(controls);
+            if (result && typeof result.catch === "function") {
+                result.catch(error => {
+                    console.warn(label + " failed:", error);
+                    window.alert(label + " could not be started. Check your browser permissions and try again.");
+                });
+            }
+        } catch (error) {
+            console.warn(label + " failed:", error);
+            window.alert(label + " could not be started. Try again.");
+        }
+    };
+
+    addApp("🎙", "Microphone", "Mute or unmute your microphone", () => {
+        close();
+        runVoiceControl("Microphone", controls => controls.toggleMute?.());
+    });
+    addApp("🔇", "Deafen", "Turn incoming voice audio on or off", () => {
+        close();
+        runVoiceControl("Deafen", controls => controls.toggleDeafen?.());
+    });
+    addApp("✋", "Raise hand", "Raise or lower your hand in this room", () => {
+        close();
+        runVoiceControl("Raise hand", controls => controls.toggleRaiseHand?.());
+    });
+    addApp("🔊", "Audio output help", "Get help choosing your speaker or headphones", () => {
+        close();
+        runVoiceControl("Audio output help", controls => controls.showSpeakerOutputHelp?.());
+    });
+
     content.append(grid);
 }
 
