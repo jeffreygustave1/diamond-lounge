@@ -9503,3 +9503,19 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     opacity:1!important; pointer-events:auto!important; width:32px!important; height:32px!important;
   }
 }
+
+
+/* Keep local audio controls visibly available on shared-screen and Watch stream cards. */
+.created-server-screen-share-tile > .dl-member-video-mute,
+.dl-watch-voice-tile > .dl-watch-card-mute {
+  display: grid !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: none !important;
+  z-index: 60 !important;
+}
+.created-server-screen-share-tile > .dl-member-video-mute {
+  position: absolute !important;
+  top: 10px !important;
+  right: 10px !important;
+}
