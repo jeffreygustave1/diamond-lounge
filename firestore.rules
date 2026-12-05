@@ -340,7 +340,7 @@ service cloud.firestore {
         allow read: if isServerOwner();
         allow create: if isServerOwner()
           && request.resource.data.keys().hasOnly(['action', 'targetUid', 'targetName', 'actorUid', 'createdAt'])
-          && request.resource.data.action in ['member_banned', 'member_timed_out', 'member_unbanned']
+          && request.resource.data.action in ['member_banned', 'member_timed_out', 'member_unbanned', 'member_timeout_ended']
           && request.resource.data.actorUid == request.auth.uid
           && request.resource.data.targetUid is string
           && request.resource.data.createdAt == request.time;
