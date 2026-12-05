@@ -4115,9 +4115,17 @@ function openDefaultVoiceChat(channelName) {
 async function createUniqueShortInviteCode(inviteData) {
     const alphabet = "0123456789abcdefghijklmnopqrstuvwxyz";
     for (let attempt = 0; attempt < 12; attempt++) {
-        const random = new Uint8Array(4);
-        crypto.getRandomValues(random);
-        const code = Array.from(random, value => alphabet[value % alphabet.length]).join("");
+        const characters = [];
+        while (characters.length < 8) {
+            const random = new Uint8Array(16);
+            crypto.getRandomValues(random);
+            for (const value of random) {
+                // Reject the four values that would introduce modulo bias.
+                if (value < 252) characters.push(alphabet[value % alphabet.length]);
+                if (characters.length === 8) break;
+            }
+        }
+        const code = characters.join("");
         const inviteRef = doc(db, "inviteCodes", code);
         const created = await runTransaction(db, async transaction => {
             const existing = await transaction.get(inviteRef);
@@ -4236,7 +4244,7 @@ async function serverInviteDialog(channel=null){
         });
         if(activeCreatedServerId!==serverId)return;
 
-        // Four-character codes keep the share link easy to read and type.
+        // Eight-character codes provide substantially stronger resistance to guessing.
         const fullUrl=new URL("/i/"+code,location.origin).href;
         const displayUrl=fullUrl.replace(/^https?:\/\//,"");
         area.replaceChildren();
