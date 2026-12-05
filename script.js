@@ -4112,6 +4112,24 @@ function openDefaultVoiceChat(channelName) {
     field.focus();
 }
 
+async function createUniqueShortInviteCode(inviteData) {
+    const alphabet = "0123456789abcdefghijklmnopqrstuvwxyz";
+    for (let attempt = 0; attempt < 12; attempt++) {
+        const random = new Uint8Array(4);
+        crypto.getRandomValues(random);
+        const code = Array.from(random, value => alphabet[value % alphabet.length]).join("");
+        const inviteRef = doc(db, "inviteCodes", code);
+        const created = await runTransaction(db, async transaction => {
+            const existing = await transaction.get(inviteRef);
+            if (existing.exists()) return false;
+            transaction.set(inviteRef, { ...inviteData, code });
+            return true;
+        });
+        if (created) return code;
+    }
+    throw new Error("Could not reserve a unique invite code. Please try again.");
+}
+
 async function openDefaultVoiceInvite(channelName = "general", channelType = "text") {
     if (!currentUser || isGuestAccount()) {
         alert("Sign in with a member account to invite people to VIP-LOUNGE.");
@@ -4133,18 +4151,14 @@ async function openDefaultVoiceInvite(channelName = "general", channelType = "te
     status.setAttribute("role", "status");
     content.append(description, link, copy, status);
     try {
-        const bytes = new Uint8Array(8);
-        crypto.getRandomValues(bytes);
-        const code = Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
-        await setDoc(doc(db, "inviteCodes", code), {
-            code,
+        const code = await createUniqueShortInviteCode({
             serverId: "default",
             channelName: String(channelName || "general"),
             channelType: channelType === "voice" ? "voice" : "text",
             createdBy: currentUser.uid,
             createdAt: serverTimestamp()
         });
-        link.value = new URL("/dashboard.html?invite=" + encodeURIComponent(code), location.origin).href;
+        link.value = new URL("/i/" + code, location.origin).href;
         status.textContent = "Ready to share.";
     } catch (error) {
         console.error("Default channel invite failed:", error);
@@ -4212,31 +4226,18 @@ async function serverInviteDialog(channel=null){
     dialog.append(area);
 
     try{
-        // 16 hex characters keep the shared URL compact while providing 64 bits of randomness.
-        const bytes=new Uint8Array(8);
-        crypto.getRandomValues(bytes);
-        const code=Array.from(bytes,value=>value.toString(16).padStart(2,"0")).join("");
-        const inviteData={
-            code,
-            createdBy:currentUser.uid,
-            createdAt:serverTimestamp(),
-            channelId
-        };
-        // The canonical short-code record is sufficient; avoid a second write
-        // to the nested legacy invite collection with separate permissions.
-        await setDoc(doc(db,"inviteCodes",code),{
-            code,
+        const code = await createUniqueShortInviteCode({
             serverId,
             channelId,
-            channelName:channelName||null,
+            channelName: channelName || null,
             channelType,
-            createdBy:currentUser.uid,
-            createdAt:serverTimestamp()
+            createdBy: currentUser.uid,
+            createdAt: serverTimestamp()
         });
         if(activeCreatedServerId!==serverId)return;
 
-        // /i/ is the compact route; /invite/ remains supported for older shared links.
-        const fullUrl=new URL("/dashboard.html?invite="+encodeURIComponent(code),location.origin).href;
+        // Four-character codes keep the share link easy to read and type.
+        const fullUrl=new URL("/i/"+code,location.origin).href;
         const displayUrl=fullUrl.replace(/^https?:\/\//,"");
         area.replaceChildren();
         const input=document.createElement("input");
