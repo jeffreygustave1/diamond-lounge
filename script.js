@@ -5011,9 +5011,19 @@ function showServerContextMenu(event, server) {
     addItem("Mark as Read", () => openServer(server));
     addItem("Invite People", () => void serverInviteDialog(server));
     if (server.ownerUid === currentUser.uid || currentServerHasPermission("manageChannels")) {
-        addItem("Create Channel", () => {
+        addItem("Create Text Channel", () => {
             openServer(server);
-            setTimeout(() => void createCreatedServerChannel(), 150);
+            setTimeout(() => void createCreatedServerChannel("text"), 150);
+        });
+        addItem("Create Voice Channel", () => {
+            openServer(server);
+            setTimeout(() => void createCreatedServerChannel("voice"), 150);
+        });
+    }
+    if (server.ownerUid === currentUser.uid) {
+        addItem("Join Requests", () => {
+            openServer(server);
+            setTimeout(() => renderServerJoinRequestsDialog(), 150);
         });
     }
     addItem("Copy Server ID", () => {
