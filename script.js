@@ -1085,7 +1085,10 @@ async function ensureUserProfile() {
         const data = snapshot.data() || {};
         const lastSeenMs = typeof data.lastSeenAt?.toMillis === "function" ? data.lastSeenAt.toMillis() : 0;
         const returningAfterLongAbsence = lastSeenMs > 0 && Date.now() - lastSeenMs >= ninetyDays;
-        const needsFirstWelcome = !lastSeenMs && !firstWelcomeSnapshot.exists();
+        // The welcome document is the idempotency marker. A profile may have been
+        // created earlier by signup before the welcome post succeeded, so lastSeenAt
+        // alone must never suppress a member's first welcome.
+        const needsFirstWelcome = !firstWelcomeSnapshot.exists();
         const updates = { lastSeenAt: serverTimestamp() };
         if (returningAfterLongAbsence || needsFirstWelcome) updates.lastWelcomeAt = serverTimestamp();
         transaction.update(userRef, updates);
