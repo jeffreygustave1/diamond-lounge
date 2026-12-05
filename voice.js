@@ -145,6 +145,8 @@ let activeVoiceServerName = "";
 
 const participants = new Map();
 const peers = new Map();
+// Per-listener playback mute preferences for each remote member; never changes their microphone.
+const localPeerAudioMuted = new Map();
 const activeRemoteScreenUids = new Set();
 const outgoingCalls = new Map();
 const incomingCalls = new Map();
@@ -590,28 +592,35 @@ function ensureScreenShareExpandControl(tile) {
     tile.append(button);
 }
 
-function ensureLocalMediaMuteControl(tile) {
-    if (!tile || tile.querySelector(":scope > .dl-member-video-mute")) return;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "dl-member-video-mute";
-    button.textContent = "🔇";
-    button.setAttribute("aria-label", "Unmute this media for me");
-    button.setAttribute("aria-pressed", "true");
-    button.title = "Unmute media audio";
-    button.addEventListener("click", event => {
-        event.preventDefault();
-        event.stopPropagation();
-        const videos = [...tile.querySelectorAll("video")];
-        if (!videos.length) return;
-        const nextMuted = !videos.every(video => video.muted);
-        videos.forEach(video => { video.muted = nextMuted; });
-        button.textContent = nextMuted ? "🔇" : "🔊";
-        button.setAttribute("aria-label", nextMuted ? "Unmute this media for me" : "Mute this media for me");
-        button.setAttribute("aria-pressed", String(nextMuted));
-        button.title = nextMuted ? "Unmute media audio" : "Mute media audio";
-    });
-    tile.append(button);
+function ensureLocalMediaMuteControl(tile, uid) {
+    if (!tile || !uid || uid === user?.uid) return;
+    let button = tile.querySelector(":scope > .dl-member-video-mute");
+    if (!button) {
+        button = document.createElement("button");
+        button.type = "button";
+        button.className = "dl-member-video-mute";
+        button.dataset.peerUid = uid;
+        button.addEventListener("click", event => {
+            event.preventDefault();
+            event.stopPropagation();
+            const nextMuted = !localPeerAudioMuted.get(uid);
+            localPeerAudioMuted.set(uid, nextMuted);
+            const remoteAudio = peers.get(uid)?.audio;
+            if (remoteAudio) remoteAudio.muted = deafened || nextMuted;
+            document.querySelectorAll(`.dl-member-video-mute[data-peer-uid="${CSS.escape(uid)}"]`).forEach(control => {
+                control.textContent = nextMuted ? "🔇" : "🔊";
+                control.setAttribute("aria-label", nextMuted ? "Unmute this member for me" : "Mute this member for me");
+                control.setAttribute("aria-pressed", String(nextMuted));
+                control.title = nextMuted ? "Unmute member audio for me" : "Mute member audio for me";
+            });
+        });
+        tile.append(button);
+    }
+    const individuallyMuted = Boolean(localPeerAudioMuted.get(uid));
+    button.textContent = individuallyMuted ? "🔇" : "🔊";
+    button.setAttribute("aria-label", individuallyMuted ? "Unmute this member for me" : "Mute this member for me");
+    button.setAttribute("aria-pressed", String(individuallyMuted));
+    button.title = individuallyMuted ? "Unmute member audio for me" : "Mute member audio for me";
 }
 
 function attachRemoteVideo(uid, label, stream, kind = "camera") {
@@ -639,7 +648,7 @@ function attachRemoteVideo(uid, label, stream, kind = "camera") {
         caption.textContent = label + " — " + (kind === "screen" ? "Screen" : "Camera");
         tile.append(video, caption);
         destination.appendChild(tile);
-        if (kind === "screen" && uid !== user?.uid) ensureLocalMediaMuteControl(tile);
+        if (kind === "screen" && uid !== user?.uid) ensureLocalMediaMuteControl(tile, uid);
         if (callTile) callTile.classList.add("has-camera");
     } else if (tile.parentElement !== destination) {
         destination.appendChild(tile);
@@ -1117,7 +1126,7 @@ function makePeer(person, callRef, isOfferer = true) {
             peer.audio.autoplay = true;
             peer.audio.playsInline = true;
             peer.audio.dataset.peer = person.uid;
-            peer.audio.muted = deafened;
+            peer.audio.muted = deafened || Boolean(localPeerAudioMuted.get(person.uid));
             peer.audio.volume = outputVolume;
             if (speakerOutputDeviceId && typeof peer.audio.setSinkId === "function") {
                 void peer.audio.setSinkId(speakerOutputDeviceId).catch(error => console.warn("Speaker output could not be applied to a new voice stream:", error));
@@ -2788,26 +2797,29 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
 
         footer.append(identity, indicators);
 
-        // Local-only playback control for camera video embedded in this member card.
+        // Per-member playback control: affects this listener's remote voice audio only.
         const videoMute = document.createElement("button");
         videoMute.type = "button";
         videoMute.className = "dl-member-video-mute";
-        videoMute.textContent = "🔇";
+        videoMute.textContent = localPeerAudioMuted.get(member.uid) ? "🔇" : "🔊";
         videoMute.hidden = member.uid === user?.uid;
-        videoMute.setAttribute("aria-label", "Unmute this video for me");
-        videoMute.setAttribute("aria-pressed", "true");
-        videoMute.title = "Unmute video audio";
+        videoMute.dataset.peerUid = member.uid;
+        videoMute.setAttribute("aria-label", localPeerAudioMuted.get(member.uid) ? "Unmute this member for me" : "Mute this member for me");
+        videoMute.setAttribute("aria-pressed", String(Boolean(localPeerAudioMuted.get(member.uid))));
+        videoMute.title = localPeerAudioMuted.get(member.uid) ? "Unmute member audio for me" : "Mute member audio for me";
         videoMute.addEventListener("click", event => {
             event.preventDefault();
             event.stopPropagation();
-            const videos = [...tile.querySelectorAll("video")];
-            if (!videos.length) return;
-            const nextMuted = !videos.every(video => video.muted);
-            videos.forEach(video => { video.muted = nextMuted; });
-            videoMute.textContent = nextMuted ? "🔇" : "🔊";
-            videoMute.setAttribute("aria-label", nextMuted ? "Unmute this video for me" : "Mute this video for me");
-            videoMute.setAttribute("aria-pressed", String(nextMuted));
-            videoMute.title = nextMuted ? "Unmute video audio" : "Mute video audio";
+            const nextMuted = !localPeerAudioMuted.get(member.uid);
+            localPeerAudioMuted.set(member.uid, nextMuted);
+            const remoteAudio = peers.get(member.uid)?.audio;
+            if (remoteAudio) remoteAudio.muted = deafened || nextMuted;
+            document.querySelectorAll(`.dl-member-video-mute[data-peer-uid="${CSS.escape(member.uid)}"]`).forEach(control => {
+                control.textContent = nextMuted ? "🔇" : "🔊";
+                control.setAttribute("aria-label", nextMuted ? "Unmute this member for me" : "Mute this member for me");
+                control.setAttribute("aria-pressed", String(nextMuted));
+                control.title = nextMuted ? "Unmute member audio for me" : "Mute member audio for me";
+            });
         });
         tile.append(avatar, footer, videoMute);
 
@@ -2947,13 +2959,12 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         parts.tile.classList.toggle("is-muted", Boolean(member.muted));
         parts.tile.classList.toggle("has-raised-hand", Boolean(member.raisedHand));
         if (parts.videoMute) {
-            parts.videoMute.hidden = member.uid === user?.uid || !member.cameraOn;
-            if (!member.cameraOn) {
-                parts.videoMute.textContent = "🔇";
-                parts.videoMute.setAttribute("aria-label", "Unmute this video for me");
-                parts.videoMute.setAttribute("aria-pressed", "true");
-                parts.videoMute.title = "Unmute video audio";
-            }
+            const individuallyMuted = Boolean(localPeerAudioMuted.get(member.uid));
+            parts.videoMute.hidden = member.uid === user?.uid;
+            parts.videoMute.textContent = individuallyMuted ? "🔇" : "🔊";
+            parts.videoMute.setAttribute("aria-label", individuallyMuted ? "Unmute this member for me" : "Mute this member for me");
+            parts.videoMute.setAttribute("aria-pressed", String(individuallyMuted));
+            parts.videoMute.title = individuallyMuted ? "Unmute member audio for me" : "Mute member audio for me";
         }
 
         // Presence is authoritative for camera state. Some browsers do not
