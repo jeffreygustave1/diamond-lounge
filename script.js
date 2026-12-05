@@ -3206,6 +3206,16 @@ async function sendCreatedServerMessage() {
     createdServerSendButton.disabled = true;
 
     try {
+        const timeoutSnapshot = await getDoc(doc(db, "servers", serverId, "timeouts", currentUser.uid));
+        const timeoutUntil = Number(timeoutSnapshot.data()?.timeoutUntil || 0);
+        if (timeoutUntil > Date.now()) {
+            const minutes = Math.ceil((timeoutUntil - Date.now()) / 60000);
+            if (createdServerMessageStatus) {
+                createdServerMessageStatus.textContent = "You are timed out in this server. Try again in about " + minutes + " minute(s).";
+                createdServerMessageStatus.classList.add("error");
+            }
+            return;
+        }
         await addDoc(
             collection(
                 db,
@@ -4140,6 +4150,14 @@ function openDefaultVoiceChat(channelName) {
         if (!text || !currentUser || isGuestAccount()) return;
         send.disabled = true;
         try {
+            if (activeCreatedServerId) {
+                const timeoutSnapshot = await getDoc(doc(db, "servers", activeCreatedServerId, "timeouts", currentUser.uid));
+                const timeoutUntil = Number(timeoutSnapshot.data()?.timeoutUntil || 0);
+                if (timeoutUntil > Date.now()) {
+                    alert("You are timed out in this server for about " + Math.ceil((timeoutUntil - Date.now()) / 60000) + " more minute(s).");
+                    return;
+                }
+            }
             await addDoc(messagesRef, {
                 uid: currentUser.uid,
                 name: (currentUser.displayName || currentUser.email?.split("@")[0] || "Member").slice(0, 80),
@@ -4706,7 +4724,34 @@ async function serverMembersDialog() {
                             save.disabled = false;
                         }
                     };
-                    const kick = sfNode("button", "Remove Member");\n                    kick.className = "created-server-feature-action";\n                    kick.style.marginLeft = "8px";\n                    kick.onclick = async () => {\n                        const memberName = userData.displayName || userData.name || "this member";\n                        if (!confirm(`Remove ${memberName} from this server?`)) return;\n                        kick.disabled = true;\n                        try {\n                            const serverRef = doc(db, "servers", serverId);\n                            const latest = await getDoc(serverRef);\n                            const nextUids = (latest.data()?.memberUids || []).filter(memberUid => memberUid !== uid);\n                            await updateDoc(serverRef, { memberUids: nextUids });\n                            await deleteDoc(doc(db, "servers", serverId, "members", uid));\n                            row.remove();\n                        } catch (error) {\n                            console.error("Member removal failed:", error);\n                            status.textContent = error.code === "permission-denied" ? "Firebase denied member removal." : "Member could not be removed.";\n                            kick.disabled = false;\n                        }\n                    };\n                    const ban = sfNode("button", "Ban Member");
+                    const kick = sfNode("button", "Remove Member");\n                    kick.className = "created-server-feature-action";\n                    kick.style.marginLeft = "8px";\n                    kick.onclick = async () => {\n                        const memberName = userData.displayName || userData.name || "this member";\n                        if (!confirm(`Remove ${memberName} from this server?`)) return;\n                        kick.disabled = true;\n                        try {\n                            const serverRef = doc(db, "servers", serverId);\n                            const latest = await getDoc(serverRef);\n                            const nextUids = (latest.data()?.memberUids || []).filter(memberUid => memberUid !== uid);\n                            await updateDoc(serverRef, { memberUids: nextUids });\n                            await deleteDoc(doc(db, "servers", serverId, "members", uid));\n                            row.remove();\n                        } catch (error) {\n                            console.error("Member removal failed:", error);\n                            status.textContent = error.code === "permission-denied" ? "Firebase denied member removal." : "Member could not be removed.";\n                            kick.disabled = false;\n                        }\n                    };\n                    const timeout = sfNode("button", "Timeout 10 min");
+                    timeout.className = "created-server-feature-action";
+                    timeout.style.marginLeft = "8px";
+                    timeout.onclick = async () => {
+                        const memberName = userData.displayName || userData.name || "this member";
+                        if (!confirm("Timeout " + memberName + " for 10 minutes? They will be unable to send messages in this server and its voice chat.")) return;
+                        timeout.disabled = true;
+                        try {
+                            const timeoutUntil = Date.now() + 10 * 60 * 1000;
+                            await setDoc(doc(db, "servers", serverId, "timeouts", uid), {
+                                uid, displayName: memberName, timedOutBy: currentUser.uid,
+                                timeoutUntil, createdAt: serverTimestamp()
+                            });
+                            await addDoc(collection(db, "servers", serverId, "auditLogs"), {
+                                action: "member_timed_out", targetUid: uid, targetName: memberName,
+                                actorUid: currentUser.uid, createdAt: serverTimestamp()
+                            });
+                            status.textContent = "Timed out for 10 minutes.";
+                            timeout.textContent = "Timeout applied";
+                        } catch (error) {
+                            console.error("Member timeout failed:", error);
+                            status.textContent = error.code === "permission-denied"
+                                ? "Timeout denied. Publish the latest Firestore rules."
+                                : "Could not apply timeout.";
+                            timeout.disabled = false;
+                        }
+                    };
+                    const ban = sfNode("button", "Ban Member");
                     ban.className = "created-server-feature-action";
                     ban.style.marginLeft = "8px";
                     ban.onclick = async () => {
@@ -4736,7 +4781,7 @@ async function serverMembersDialog() {
                             ban.disabled = false;
                         }
                     };
-                    row.append(roleWrap, save, status, kick, ban);
+                    row.append(roleWrap, save, status, kick, timeout, ban);
                 } else if (uid !== activeCreatedServerOwnerUid) {
                     const assigned = (memberData.roleIds || [])
                         .map(id => roles.find(role => role.id === id)?.name || id);
