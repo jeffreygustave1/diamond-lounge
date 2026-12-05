@@ -5503,25 +5503,65 @@ async function serverEventsDialog() {
     const create = sfNode("button", "Create event");
     create.className = "created-server-feature-action";
     content.append(title, date, details, create);
+    const eventSearch = document.createElement("input");
+    eventSearch.type = "search";
+    eventSearch.placeholder = "Search events by name or details…";
+    eventSearch.setAttribute("aria-label", "Search server events");
+    const eventSummary = sfNode("small", "Loading events…");
+    const exportEvents = sfNode("button", "Export Filtered Events (CSV)");
+    exportEvents.className = "created-server-feature-action";
+    exportEvents.disabled = true;
     const list = document.createElement("div");
     list.style.display = "flex";
     list.style.flexDirection = "column";
     list.style.gap = "8px";
-    content.append(sfNode("h3", "Upcoming / recent events"), list);
+    content.append(sfNode("h3", "Upcoming / recent events"), eventSearch, eventSummary, exportEvents, list);
     const eventRef = collection(db, "servers", serverId, "events");
-    const unsub = onSnapshot(query(eventRef, orderBy("createdAt", "desc"), limit(20)), snap => {
+    let eventRecords = [];
+    const renderEvents = () => {
+        const term = eventSearch.value.trim().toLowerCase();
+        const filtered = eventRecords.filter(data =>
+            !term || [data.title, data.startsAt, data.details, data.createdBy].join(" ").toLowerCase().includes(term));
+        eventSummary.textContent = filtered.length + " of " + eventRecords.length + " recent events shown (maximum 20 loaded).";
+        exportEvents.disabled = filtered.length === 0;
         list.replaceChildren();
-        if (snap.empty) list.append(sfNode("p", "No events yet."));
-        snap.forEach(entry => {
-            const data = entry.data();
-            const card = document.createElement("div");
+        if (!filtered.length) {
+            list.append(sfNode("p", eventRecords.length ? "No events match your search." : "No events yet."));
+            return;
+        }
+        filtered.forEach(data => {
+            const card = document.createElement("article");
             card.style.padding = "12px";
-            card.style.background = "#232428";
-            card.style.borderRadius = "8px";
+            card.style.border = "1px solid rgba(190,220,255,.2)";
+            card.style.background = "linear-gradient(135deg,rgba(255,255,255,.13),rgba(125,177,220,.07))";
+            card.style.backdropFilter = "blur(16px)";
+            card.style.borderRadius = "12px";
             card.append(sfNode("strong", data.title || "Event"), sfNode("p", data.startsAt || "Time not set"), sfNode("p", data.details || ""));
             list.append(card);
         });
-    }, error => { console.error("Event listener failed:", error); list.textContent = "Events unavailable. Firebase permissions may need updating."; });
+    };
+    eventSearch.addEventListener("input", renderEvents);
+    exportEvents.onclick = () => {
+        const term = eventSearch.value.trim().toLowerCase();
+        const filtered = eventRecords.filter(data =>
+            !term || [data.title, data.startsAt, data.details, data.createdBy].join(" ").toLowerCase().includes(term));
+        const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+        const rows = [["Event", "Starts at", "Details", "Created by UID"]];
+        filtered.forEach(data => rows.push([data.title || "", data.startsAt || "", data.details || "", data.createdBy || ""]));
+        const csv = rows.map(row => row.map(quote).join(",")).join("\r\n");
+        const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "diamond-lounge-server-events-" + serverId + ".csv";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    const unsub = onSnapshot(query(eventRef, orderBy("createdAt", "desc"), limit(20)), snap => {
+        eventRecords = snap.docs.map(entry => entry.data());
+        renderEvents();
+    }, error => { console.error("Event listener failed:", error); eventSummary.textContent = "Events unavailable."; list.textContent = "Firebase permissions may need updating."; });
     create.onclick = async () => {
         if (!(await currentServerHasPermission("manageEvents"))) {
             alert("You need the Manage Events role permission to create events.");
