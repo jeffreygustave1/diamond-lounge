@@ -653,7 +653,7 @@ function attachRemoteVideo(uid, label, stream, kind = "camera") {
     } else if (tile.parentElement !== destination) {
         destination.appendChild(tile);
     }
-    if (kind === "screen" && uid !== user?.uid) ensureLocalMediaMuteControl(tile);
+    if (kind === "screen" && uid !== user?.uid) ensureLocalMediaMuteControl(tile, uid);
     if (kind === "camera" && callTile) {
         tile.classList.add("created-server-embedded-video");
         tile.classList.remove("remote-video-camera");
