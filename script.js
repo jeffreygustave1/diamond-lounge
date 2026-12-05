@@ -2808,7 +2808,7 @@ function renderCreatedServerChannels() {
         });
 
         // Only the actual server owner receives the category context menu.
-        heading.addEventListener("contextmenu", event => {
+        const showCategoryMenu = event => {
             if (
                 !currentUser?.uid ||
                 !activeCreatedServerOwnerUid ||
@@ -2888,6 +2888,25 @@ function renderCreatedServerChannels() {
             addItem("Expand All Categories", () => setAllCollapsed(false));
 
             addDivider();
+            addItem("Copy Category ID", () => {
+                if (navigator.clipboard?.writeText) navigator.clipboard.writeText(String(category.id)).catch(() => alert("Couldn't copy category ID."));
+                else alert("Clipboard access is unavailable in this browser.");
+            });
+            addItem("Rename Category", async () => {
+                const proposed = prompt("Enter a new category name:", category.name);
+                if (proposed === null) return;
+                const name = proposed.trim();
+                if (!name || name.length > 40) { alert("Category names must be between 1 and 40 characters."); return; }
+                if (categories.some(item => item.id !== category.id && String(item.name || "").trim().toLowerCase() === name.toLowerCase())) { alert("A category with that name already exists."); return; }
+                try {
+                    await updateDoc(doc(db, "servers", activeCreatedServerId, "channels", category.id), { name, nameLower: name.toLowerCase() });
+                    category.name = name;
+                    renderCreatedServerChannels();
+                } catch (error) {
+                    console.error("Category rename failed:", error);
+                    alert(error.code === "permission-denied" ? "You do not have permission to rename this category." : "The category could not be renamed.");
+                }
+            });
             addItem("Create Channel", () => {
                 void createCreatedServerChannel(null, category.id);
             });
@@ -2905,7 +2924,27 @@ function renderCreatedServerChannels() {
                 document.addEventListener("pointerdown", dismissOutside, true);
                 document.addEventListener("keydown", dismissEscape, true);
             }, 0);
+        };
+        heading.addEventListener("contextmenu", showCategoryMenu);
+        let categoryLongPressTimer = null;
+        heading.addEventListener("pointerdown", event => {
+            if (event.pointerType !== "touch" || !currentUser?.uid || activeCreatedServerOwnerUid !== currentUser.uid) return;
+            clearTimeout(categoryLongPressTimer);
+            categoryLongPressTimer = setTimeout(() => {
+                heading.dataset.dlLongPressed = "true";
+                showCategoryMenu({ preventDefault() {}, stopPropagation() {}, clientX: event.clientX, clientY: event.clientY });
+            }, 600);
         });
+        ["pointerup", "pointercancel", "pointerleave", "pointermove"].forEach(type =>
+            heading.addEventListener(type, () => clearTimeout(categoryLongPressTimer))
+        );
+        heading.addEventListener("click", event => {
+            if (heading.dataset.dlLongPressed === "true") {
+                event.preventDefault();
+                event.stopPropagation();
+                delete heading.dataset.dlLongPressed;
+            }
+        }, true);
 
         // Preserve the collapsed state when channel snapshots re-render this list.
         createdServerTextChannels.append(heading);
