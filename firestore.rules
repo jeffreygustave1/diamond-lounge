@@ -310,7 +310,7 @@ service cloud.firestore {
       }
 
       match /bans/{memberUid} {
-        allow read: if isServerOwner();
+        allow read: if isServerOwner() || (request.auth != null && request.auth.uid == memberUid);
         allow create: if isServerOwner()
           && request.resource.data.keys().hasOnly(['uid', 'displayName', 'bannedBy', 'createdAt'])
           && request.resource.data.uid == memberUid
