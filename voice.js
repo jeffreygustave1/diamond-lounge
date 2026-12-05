@@ -733,6 +733,28 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
             }
         });
     }
+    if (memberId && memberId !== user?.uid) {
+        const voiceMember = participants.get(memberId);
+        const memberForActions = {
+            uid: memberId,
+            displayName: voiceMember?.name || tile.dataset.memberName || tile.dataset.displayName || "Diamond Lounge member",
+            fullName: voiceMember?.name || tile.dataset.memberName || tile.dataset.displayName || "Diamond Lounge member"
+        };
+        addAction("View member profile", () => {
+            if (typeof window.diamondOpenMemberProfile === "function") {
+                window.diamondOpenMemberProfile(memberForActions);
+            } else {
+                console.warn("[Diamond Voice] Member profile action is not available yet.");
+            }
+        });
+        addAction("Send direct message", () => {
+            if (typeof window.diamondOpenMemberConversation === "function") {
+                void window.diamondOpenMemberConversation(memberForActions);
+            } else {
+                console.warn("[Diamond Voice] Direct message action is not available yet.");
+            }
+        });
+    }
     const cardVideo = () => tile.querySelector("video:not([hidden])");
     if (document.fullscreenEnabled) {
         addAction("Open fullscreen", () => {
