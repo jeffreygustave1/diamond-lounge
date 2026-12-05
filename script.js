@@ -1588,6 +1588,7 @@ async function openDmMemberProfile(member) {
 function closeDmMemberMenu() {
     dmMemberMenu?.remove();
     dmMemberMenu = null;
+    document.removeEventListener("pointerdown", onDmMenuOutside);
     if (dmMemberMenuEscapeHandler) {
         document.removeEventListener("keydown", dmMemberMenuEscapeHandler);
         dmMemberMenuEscapeHandler = null;
@@ -1704,7 +1705,9 @@ function openDmMemberMenu(member, x, y) {
         if (event.key === "Escape") closeDmMemberMenu();
     };
     document.addEventListener("keydown", dmMemberMenuEscapeHandler);
-    requestAnimationFrame(() => document.addEventListener("pointerdown", onDmMenuOutside, { once: true }));
+    requestAnimationFrame(() => {
+        if (dmMemberMenu === menu) document.addEventListener("pointerdown", onDmMenuOutside);
+    });
 }
 function attachDmMemberMenu(item, member) {
     item.addEventListener("contextmenu", event => {
