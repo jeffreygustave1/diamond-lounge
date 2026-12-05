@@ -54,5 +54,34 @@ import { collection, addDoc, onSnapshot, query, orderBy, limit, serverTimestamp,
   host().querySelector("#dlTriviaNew").addEventListener("click",async()=>{const q=questions[Math.floor(Math.random()*questions.length)];try{const id=String(Date.now())+"-"+Math.random().toString(36).slice(2,7);await setDoc(doc(db,"voiceRooms",s.r,"apps","trivia","rounds",id),{question:q.q,options:q.a,correctIndex:q.c,createdBy:s.u.uid,createdAt:Date.now()});say("dlTriviaStatus","New question shared with the room.");}catch(e){say("dlTriviaStatus","Could not start trivia: "+e.message);}});
   host().querySelector("#dlTriviaQuestion").addEventListener("click",async e=>{const b=e.target.closest("[data-trivia-answer]");if(!b||answerDocs.some(a=>a.uid===s.u.uid)||!roundId)return;try{await setDoc(doc(db,"voiceRooms",s.r,"apps","trivia","rounds",roundId,"answers",s.u.uid),{uid:s.u.uid,optionIndex:Number(b.dataset.triviaAnswer),createdAt:Date.now()});}catch(err){say("dlTriviaStatus","Answer failed: "+err.message);}});
  }
- window.addEventListener("diamond-open-shared-app",e=>{if(e.detail==="whiteboard")whiteboard();if(e.detail==="livepoll")livePoll();if(e.detail==="trivia")trivia();});
+
+ async function checklist(){
+  const s=session();if(!s)return;stopWatch();
+  host().innerHTML=header("Shared Checklist")+'<div class="dl-app-panel dl-shared-app"><p>Add tasks for everyone in this voice room. Anyone here can tick a task complete; the person who added it can remove it.</p><div class="dl-shared-add-row"><input id="dlTaskText" maxlength="120" placeholder="Add a task…"><button id="dlTaskAdd" type="button">Add task</button></div><p id="dlTaskStatus" role="status">Syncing room checklist…</p><div id="dlTaskList" class="dl-shared-task-list"></div></div>';
+  const ref=collection(db,"voiceRooms",s.r,"apps","checklist","tasks");
+  const stopSnap=onSnapshot(query(ref,orderBy("createdAt","asc"),limit(150)),snap=>{
+   const list=host()?.querySelector("#dlTaskList");if(!list)return;
+   list.innerHTML=snap.docs.map(d=>{const t=d.data();return '<div class="dl-shared-task '+(t.done?"is-done":"")+'"><label><input type="checkbox" data-task-toggle="'+d.id+'" '+(t.done?"checked":"")+'> <span>'+esc(t.text)+'</span></label>'+(t.uid===s.u.uid?'<button type="button" data-task-delete="'+d.id+'" aria-label="Delete task">×</button>':'')+'</div>';}).join("")||'<p class="dl-app-inline-status">No tasks yet. Add the first one!</p>';
+   say("dlTaskStatus",snap.size+" shared tasks");
+  },e=>say("dlTaskStatus","Checklist sync failed: "+e.message));
+  stop=stopSnap;
+  host().querySelector("#dlTaskAdd").addEventListener("click",async()=>{const input=host().querySelector("#dlTaskText"),text=input.value.trim();if(!text)return;try{await addDoc(ref,{uid:s.u.uid,text,done:false,createdAt:Date.now()});input.value="";input.focus();}catch(e){say("dlTaskStatus","Could not add task: "+e.message);}});
+  host().querySelector("#dlTaskText").addEventListener("keydown",e=>{if(e.key==="Enter")host().querySelector("#dlTaskAdd").click();});
+  host().querySelector("#dlTaskList").addEventListener("change",async e=>{const input=e.target.closest("[data-task-toggle]");if(!input)return;try{await updateDoc(doc(ref,input.dataset.taskToggle),{done:input.checked});}catch(err){say("dlTaskStatus","Could not update task: "+err.message);}});
+  host().querySelector("#dlTaskList").addEventListener("click",async e=>{const b=e.target.closest("[data-task-delete]");if(!b)return;try{await deleteDoc(doc(ref,b.dataset.taskDelete));}catch(err){say("dlTaskStatus","Could not delete task: "+err.message);}});
+ }
+ async function dice(){
+  const s=session();if(!s)return;stopWatch();
+  host().innerHTML=header("Room Dice")+'<div class="dl-app-panel dl-shared-app"><p>Roll dice and share the results with everyone in this voice room.</p><div class="dl-dice-controls"><label>Dice type<select id="dlDiceSides"><option value="4">D4</option><option value="6" selected>D6</option><option value="8">D8</option><option value="10">D10</option><option value="12">D12</option><option value="20">D20</option><option value="100">D100</option></select></label><label>Number<select id="dlDiceCount"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><button id="dlDiceRoll" type="button">Roll dice</button></div><p id="dlDiceStatus" role="status">Ready to roll</p><div id="dlDiceHistory" class="dl-dice-history"></div></div>';
+  const ref=collection(db,"voiceRooms",s.r,"apps","dice","rolls");
+  const stopSnap=onSnapshot(query(ref,orderBy("createdAt","desc"),limit(30)),snap=>{
+   const el=host()?.querySelector("#dlDiceHistory");if(!el)return;
+   el.innerHTML=snap.docs.map(d=>{const x=d.data();return '<div class="dl-dice-roll"><strong>'+esc(x.name||"Member")+'</strong><span>'+x.results.map(n=>'<b>'+n+'</b>').join(" ")+'</span><small>'+x.results.length+' × D'+x.sides+'</small></div>';}).join("")||'<p class="dl-app-inline-status">No rolls yet. Be the first!</p>';
+   say("dlDiceStatus",snap.size+" recent room rolls");
+  },e=>say("dlDiceStatus","Dice sync failed: "+e.message));
+  stop=stopSnap;
+  host().querySelector("#dlDiceRoll").addEventListener("click",async()=>{const sides=Number(host().querySelector("#dlDiceSides").value),count=Number(host().querySelector("#dlDiceCount").value),results=Array.from({length:count},()=>1+Math.floor(Math.random()*sides));try{await addDoc(ref,{uid:s.u.uid,name:s.u.displayName||"Member",sides,results,createdAt:Date.now()});say("dlDiceStatus","You rolled "+results.join(", ")+" on D"+sides+".");}catch(e){say("dlDiceStatus","Roll could not be shared: "+e.message);}});
+ }
+ window.addEventListener("diamond-close-shared-app",stopWatch);
+ window.addEventListener("diamond-open-shared-app",e=>{if(e.detail==="whiteboard")whiteboard();if(e.detail==="livepoll")livePoll();if(e.detail==="trivia")trivia();if(e.detail==="checklist")checklist();if(e.detail==="dice")dice();});
 })();
