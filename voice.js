@@ -695,6 +695,23 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
         panel.append(note);
     }
     addAction("Focus this card", () => tile.classList.toggle("dl-card-focused"));
+    addAction("Focus active speaker", () => {
+        const stage = tile.closest("#loungeVoiceStage, .created-server-voice-stage, .dl-watch-voice-grid") || document;
+        const speaker = stage.querySelector(".is-speaking");
+        if (speaker) {
+            document.querySelectorAll(".dl-card-focused").forEach(card => card.classList.remove("dl-card-focused"));
+            speaker.classList.add("dl-card-focused");
+            speaker.scrollIntoView?.({ behavior: "smooth", block: "nearest", inline: "nearest" });
+        } else {
+            tile.scrollIntoView?.({ behavior: "smooth", block: "nearest", inline: "nearest" });
+        }
+    });
+    addAction(() => window.diamondVoiceControls?.getState?.()?.deafened ? "Restore all voice audio" : "Deafen all voice audio", () => {
+        const state = window.diamondVoiceControls?.getState?.();
+        if (state?.connected && !state.deafened) window.diamondVoiceControls?.toggleDeafen?.();
+        else if (state?.connected && state.deafened) window.diamondVoiceControls?.toggleDeafen?.();
+    }, "is-audio");
+    addAction("Bring card into view", () => tile.scrollIntoView?.({ behavior: "smooth", block: "center", inline: "nearest" }));
     addAction(() => tile.classList.contains("dl-card-pinned") ? "Unpin card" : "Pin card to top", () => {
         const pinned = tile.classList.toggle("dl-card-pinned");
         tile.style.order = pinned ? "-1" : "";
