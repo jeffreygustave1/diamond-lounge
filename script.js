@@ -1599,16 +1599,22 @@ function openDmMemberMenu(member, x, y) {
     const isFriend = dmFriendUids.has(member.uid);
     const hasConversation = dmConversationUids.has(member.uid);
     const isBlocked = dmBlockedUids.has(member.uid);
+    const isSelf = member.uid === currentUser?.uid;
     const actions = [
         ["View Profile", "view-profile"],
         ["Copy Username", "copy-username"],
-        ["Copy User ID", "copy-user-id"],
-        [isFriend ? "Remove friend" : (dmOutgoingFriendUids.has(member.uid) ? "Request sent" : "Add friend"), isFriend ? "remove-friend" : "add-friend"],
-        ["Send DMs", "send-dm"]
+        ["Copy User ID", "copy-user-id"]
     ];
-    if (hasConversation) actions.push(["Clear DMs", "clear-dms"]);
-    actions.push([isBlocked ? "Unblock" : "Block", isBlocked ? "unblock" : "block"]);
-    actions.push(["Report", "report"]);
+    if (!isSelf) {
+        actions.push([
+            isFriend ? "Remove friend" : (dmOutgoingFriendUids.has(member.uid) ? "Request sent" : "Add friend"),
+            isFriend ? "remove-friend" : "add-friend"
+        ]);
+        actions.push(["Send DMs", "send-dm"]);
+        if (hasConversation) actions.push(["Clear DMs", "clear-dms"]);
+        actions.push([isBlocked ? "Unblock" : "Block", isBlocked ? "unblock" : "block"]);
+        actions.push(["Report", "report"]);
+    }
 
     actions.forEach(([label, action]) => {
         const button = document.createElement("button");
@@ -1657,6 +1663,20 @@ function openDmMemberMenu(member, x, y) {
                         reporterUid: currentUser.uid, reportedUid: member.uid,
                         reason: reason.slice(0, 500), createdAt: serverTimestamp()
                     });
+                }
+                if (dmStatus) {
+                    const successMessages = {
+                        "remove-friend": "Friend removed.",
+                        "send-dm": "Private conversation opened.",
+                        "clear-dms": "Conversation hidden from your Direct Messages list.",
+                        "block": "Member blocked.",
+                        "unblock": "Member unblocked.",
+                        "report": "Report submitted for review."
+                    };
+                    if (successMessages[action]) {
+                        dmStatus.textContent = successMessages[action];
+                        dmStatus.classList.remove("error");
+                    }
                 }
                 renderMembers();
             } catch (error) {
