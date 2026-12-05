@@ -30,12 +30,15 @@
     {id:"livepoll",name:"Live Room Poll",desc:"Publish a poll and collect votes live in voice.",icon:"☷",category:"games",tag:"Shared activity"},
     {id:"whiteboard",name:"Shared Whiteboard",desc:"Draw together with everyone in your voice room.",icon:"▱",category:"games",tag:"Shared activity"},
     {id:"trivia",name:"Room Trivia",desc:"Play live multiple-choice rounds together.",icon:"?",category:"games",tag:"Multiplayer"},
+    {id:"checklist",name:"Shared Checklist",desc:"Build and tick off a room to-do list together.",icon:"☑",category:"games",tag:"Collaborative"},
+    {id:"dice",name:"Room Dice",desc:"Roll virtual dice and share the results live.",icon:"⚄",category:"games",tag:"Multiplayer"},
     {id:"poll",name:"Quick poll",desc:"Create a poll and vote on this device.",icon:"☷",category:"games",tag:"Local poll"},
     {id:"soundboard",name:"Soundboard",desc:"Play simple built-in sound effects.",icon:"♫",category:"media",tag:"Audio"},
     {id:"watch",name:"Watch together",desc:"Open YouTube video and music search in Watch.",icon:"▶",category:"media",tag:"Voice activity"}
   ];
   let activeCategory = "all", timerInterval = null, timerRemaining = 0, stopwatchStart = 0, stopwatchElapsed = 0, stopwatchInterval = null;
   const showHome = () => {
+    window.dispatchEvent(new Event("diamond-close-shared-app"));
     clearInterval(timerInterval); timerInterval = null;
     clearInterval(stopwatchInterval); stopwatchInterval = null;
     content.innerHTML = `<div class="dl-apps-grid">${catalog.filter(app=>activeCategory==="all"||app.category===activeCategory).map(app=>`
@@ -46,7 +49,8 @@
   const backButton = title => `<div class="dl-app-view-head"><button type="button" data-app-back>← All apps</button><h3>${title}</h3></div>`;
   const openApp = id => {
     const app = catalog.find(item=>item.id===id); if (!app) return;
-    if(id==="whiteboard"||id==="livepoll"||id==="trivia"){window.dispatchEvent(new CustomEvent("diamond-open-shared-app",{detail:id}));return;}
+    window.dispatchEvent(new Event("diamond-close-shared-app"));
+    if(id==="whiteboard"||id==="livepoll"||id==="trivia"||id==="checklist"||id==="dice"){window.dispatchEvent(new CustomEvent("diamond-open-shared-app",{detail:id}));return;}
     if (id==="watch") {
       overlay.hidden = true;
       const watch = document.querySelector("[data-watch-launch]");
@@ -77,7 +81,7 @@
     showHome();
   };
   const open = () => { overlay.hidden=false; setCategory("all"); overlay.querySelector(".dl-apps-close").focus(); };
-  const close = () => { overlay.hidden=true; clearInterval(timerInterval); clearInterval(stopwatchInterval); };
+  const close = () => { window.dispatchEvent(new Event("diamond-close-shared-app")); overlay.hidden=true; clearInterval(timerInterval); clearInterval(stopwatchInterval); };
   overlay.addEventListener("click", event => {
     const button=event.target.closest("button"); if(!button)return;
     if(button.classList.contains("dl-apps-close")) return close();
