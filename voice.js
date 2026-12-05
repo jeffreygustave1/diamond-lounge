@@ -1371,11 +1371,15 @@ async function answerIncomingCall(callSnapshot) {
     const caller = participants.get(data.callerUid);
 
     if (!localStream || !caller) {
-        voiceDebug("incoming-call-skipped", {
-            callId: callSnapshot.id,
-            callerUid: data.callerUid || null,
-            reason: !localStream ? "local-stream-not-ready" : "caller-not-in-participant-roster"
-        });
+        // Stale call documents can outlive a participant's roster entry.
+        // This is an expected ignore path; avoid flooding the browser console.
+        if (!localStream) {
+            voiceDebug("incoming-call-skipped", {
+                callId: callSnapshot.id,
+                callerUid: data.callerUid || null,
+                reason: "local-stream-not-ready"
+            });
+        }
         return;
     }
 
