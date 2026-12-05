@@ -4814,6 +4814,10 @@ async function serverBanListDialog() {
     const serverId = activeCreatedServerId;
     const content = serverFeatureDialog("Server Ban List");
     content.append(sfNode("p", "Banned members cannot rejoin this server until they are unbanned."));
+    const exportButton = sfNode("button", "Export Ban List (CSV)");
+    exportButton.className = "created-server-feature-action";
+    exportButton.disabled = true;
+    content.append(exportButton);
     const list = document.createElement("div");
     list.style.display = "flex";
     list.style.flexDirection = "column";
@@ -4823,6 +4827,25 @@ async function serverBanListDialog() {
         const snapshot = await getDocs(collection(db, "servers", serverId, "bans"));
         if (activeCreatedServerId !== serverId || !content.isConnected) return;
         list.replaceChildren();
+        exportButton.disabled = snapshot.empty;
+        exportButton.onclick = () => {
+            const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+            const rows = [["Member name", "Member UID", "Banned by UID", "Banned at"]];
+            snapshot.forEach(entry => {
+                const data = entry.data();
+                const timestamp = data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : "";
+                rows.push([data.displayName || "", entry.id, data.bannedBy || "", timestamp]);
+            });
+            const csv = rows.map(row => row.map(quote).join(",")).join("\r\n");
+            const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "diamond-lounge-ban-list-" + serverId + ".csv";
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        };
         if (snapshot.empty) {
             list.append(sfNode("p", "No members are currently banned."));
             return;
@@ -4886,6 +4909,10 @@ async function serverTimeoutListDialog() {
     const serverId = activeCreatedServerId;
     const content = serverFeatureDialog("Server Timeouts");
     content.append(sfNode("p", "Review active timeouts or clear expired timeout records."));
+    const exportButton = sfNode("button", "Export Active Timeouts (CSV)");
+    exportButton.className = "created-server-feature-action";
+    exportButton.disabled = true;
+    content.append(exportButton);
     const list = document.createElement("div");
     list.style.display = "flex";
     list.style.flexDirection = "column";
@@ -4898,6 +4925,24 @@ async function serverTimeoutListDialog() {
         const now = Date.now();
         const active = snapshot.docs.filter(entry => Number(entry.data().timeoutUntil || 0) > now);
         const expired = snapshot.docs.filter(entry => Number(entry.data().timeoutUntil || 0) <= now);
+        exportButton.disabled = active.length === 0;
+        exportButton.onclick = () => {
+            const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+            const rows = [["Member name", "Member UID", "Timed out by UID", "Timeout ends"]];
+            active.forEach(entry => {
+                const data = entry.data();
+                rows.push([data.displayName || "", entry.id, data.timedOutBy || "", new Date(Number(data.timeoutUntil)).toISOString()]);
+            });
+            const csv = rows.map(row => row.map(quote).join(",")).join("\r\n");
+            const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "diamond-lounge-active-timeouts-" + serverId + ".csv";
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        };
         if (expired.length) {
             const clearExpired = sfNode("button", "Clear Expired (" + expired.length + ")");
             clearExpired.className = "created-server-feature-action";
@@ -5011,8 +5056,8 @@ async function serverModerationLogDialog() {
                 const timestamp = data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : "";
                 rows.push([actionName, data.targetName || "", data.targetUid || "", data.actorUid || "", timestamp]);
             });
-            const csv = rows.map(row => row.map(quote).join(",")).join("\\r\\n");
-            const url = URL.createObjectURL(new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+            const csv = rows.map(row => row.map(quote).join(",")).join("\r\n");
+            const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
             const link = document.createElement("a");
             link.href = url;
             link.download = "diamond-lounge-moderation-log-" + serverId + ".csv";
