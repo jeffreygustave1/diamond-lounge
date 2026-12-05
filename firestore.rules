@@ -439,16 +439,24 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isMemberAccount()
         && request.resource.data.keys().hasOnly(['code', 'serverId', 'channelId', 'channelName', 'channelType', 'createdBy', 'createdAt'])
+        && request.resource.data.code is string
         && request.resource.data.code == inviteCode
         && request.resource.data.serverId is string
-        && exists(/databases/$(database)/documents/servers/$(request.resource.data.serverId))
+        // VIP-LOUNGE uses the reserved "default" route and has no /servers/default document.
+        // Created-server invites still require verified owner/member access to that server.
         && (
-          get(/databases/$(database)/documents/servers/$(request.resource.data.serverId)).data.ownerUid == request.auth.uid
-          || request.auth.uid in get(/databases/$(database)/documents/servers/$(request.resource.data.serverId)).data.memberUids
+          request.resource.data.serverId == 'default'
+          || (
+            exists(/databases/$(database)/documents/servers/$(request.resource.data.serverId))
+            && (
+              get(/databases/$(database)/documents/servers/$(request.resource.data.serverId)).data.ownerUid == request.auth.uid
+              || request.auth.uid in get(/databases/$(database)/documents/servers/$(request.resource.data.serverId)).data.memberUids
+            )
+          )
         )
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt == request.time
-        && (request.resource.data.channelId == null || request.resource.data.channelId is string)
+        && (!('channelId' in request.resource.data) || request.resource.data.channelId == null || request.resource.data.channelId is string)
         && (!('channelName' in request.resource.data) || request.resource.data.channelName == null || request.resource.data.channelName is string)
         && (!('channelType' in request.resource.data) || request.resource.data.channelType in ['text', 'voice']);
       allow update: if false;
