@@ -4230,7 +4230,7 @@ function startServerJoinRequestsListener(serverId) {
                 ? "Join requests (" + pendingServerJoinRequests.length + ")"
                 : "Join requests";
         }
-        if (document.getElementById("serverJoinRequestsDialog")) renderServerJoinRequestsDialog();
+        if (document.getElementById("serverFeatureDialog")?.dataset.dialogType === "join-requests") renderServerJoinRequestsDialog();
     }, error => {
         console.error("Join request listener failed:", error);
         if (button) button.textContent = "Join requests unavailable";
@@ -4242,7 +4242,7 @@ function renderServerJoinRequestsDialog() {
     if (!serverId || activeCreatedServerOwnerUid !== currentUser?.uid) return;
     const content = serverFeatureDialog("Server join requests");
     const modal = document.getElementById("serverFeatureDialog");
-    if (modal) modal.id = "serverJoinRequestsDialog";
+    if (modal) modal.dataset.dialogType = "join-requests";
     const intro = sfNode("p", "Approve a request to add that member to your server. Until approval, they cannot view its channels.");
     content.append(intro);
     if (!pendingServerJoinRequests.length) {
