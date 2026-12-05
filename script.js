@@ -4833,7 +4833,7 @@ async function serverModerationLogDialog() {
             card.style.borderRadius = "12px";
             card.style.border = "1px solid rgba(190,220,255,.2)";
             card.style.background = "linear-gradient(135deg,rgba(255,255,255,.12),rgba(125,177,220,.06))";
-            const action = data.action === "member_banned" ? "Banned member" : String(data.action || "Moderation action");
+            const action = data.action === "member_banned" ? "Banned member" : data.action === "member_timed_out" ? "Timed out member (10 minutes)" : String(data.action || "Moderation action");
             const target = data.targetName || data.targetUid || "Unknown member";
             const when = data.createdAt?.toDate ? data.createdAt.toDate().toLocaleString() : "Time unavailable";
             card.append(
