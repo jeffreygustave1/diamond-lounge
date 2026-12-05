@@ -4744,7 +4744,7 @@ async function serverMembersDialog() {
                             });
                             await addDoc(collection(db, "servers", serverId, "auditLogs"), {
                                 action: "member_timed_out", targetUid: uid, targetName: memberName,
-                                actorUid: currentUser.uid, createdAt: serverTimestamp()
+                                actorUid: currentUser.uid, actorName: currentUser.displayName || currentUser.email || "Server owner", createdAt: serverTimestamp()
                             });
                             status.textContent = "Timed out for 10 minutes.";
                             timeout.textContent = "Timeout applied";
@@ -4875,6 +4875,7 @@ async function serverBanListDialog() {
                             targetUid: entry.id,
                             targetName: data.displayName || "Unknown member",
                             actorUid: currentUser.uid,
+                            actorName: currentUser.displayName || currentUser.email || "Server owner",
                             createdAt: serverTimestamp()
                         });
                     } catch (auditError) {
@@ -5045,7 +5046,7 @@ async function serverModerationLogDialog() {
         exportButton.disabled = entries.empty;
         exportButton.onclick = () => {
             const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-            const rows = [["Action", "Target name", "Target UID", "Moderator UID", "Timestamp"]];
+            const rows = [["Action", "Target name", "Target UID", "Moderator name", "Moderator UID", "Timestamp"]];
             entries.forEach(entry => {
                 const data = entry.data();
                 const actionName = data.action === "member_banned" ? "Banned member"
@@ -5054,7 +5055,7 @@ async function serverModerationLogDialog() {
                     : data.action === "member_timed_out" ? "Timed out member (10 minutes)"
                     : String(data.action || "Moderation action");
                 const timestamp = data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : "";
-                rows.push([actionName, data.targetName || "", data.targetUid || "", data.actorUid || "", timestamp]);
+                rows.push([actionName, data.targetName || "", data.targetUid || "", data.actorName || "", data.actorUid || "", timestamp]);
             });
             const csv = rows.map(row => row.map(quote).join(",")).join("\r\n");
             const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
@@ -5082,7 +5083,7 @@ async function serverModerationLogDialog() {
             const when = data.createdAt?.toDate ? data.createdAt.toDate().toLocaleString() : "Time unavailable";
             card.append(
                 sfNode("strong", action + " · " + target),
-                sfNode("p", "By: " + (data.actorUid || "Unknown moderator")),
+                sfNode("p", "By: " + (data.actorName || data.actorUid || "Unknown moderator") + (data.actorName && data.actorUid ? " · " + data.actorUid : "")),
                 sfNode("small", when)
             );
             list.append(card);
