@@ -309,6 +309,27 @@ service cloud.firestore {
           && (request.auth.uid == memberUid || isServerOwner());
       }
 
+      match /bans/{memberUid} {
+        allow read: if isServerOwner();
+        allow create: if isServerOwner()
+          && request.resource.data.keys().hasOnly(['uid', 'displayName', 'bannedBy', 'createdAt'])
+          && request.resource.data.uid == memberUid
+          && request.resource.data.bannedBy == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if isServerOwner();
+      }
+      match /auditLogs/{entryId} {
+        allow read: if isServerOwner();
+        allow create: if isServerOwner()
+          && request.resource.data.keys().hasOnly(['action', 'targetUid', 'targetName', 'actorUid', 'createdAt'])
+          && request.resource.data.action in ['member_banned']
+          && request.resource.data.actorUid == request.auth.uid
+          && request.resource.data.targetUid is string
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+
       match /channels/{channelId} {
         allow read: if isServerMember();
         allow create: if isServerMember()
