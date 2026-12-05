@@ -5066,8 +5066,8 @@ async function serverTimeoutListDialog() {
                     clearExpired.disabled = true;
                     try {
                         await Promise.all(expired.map(entry => deleteDoc(doc(db, "servers", serverId, "timeouts", entry.id))));
-                        clearExpired.remove();
-                        summary.textContent = filtered.length + " of " + active.length + " active timeouts shown · 0 expired.";
+                        expired.splice(0, expired.length);
+                        render();
                     } catch (error) {
                         console.error("Expired timeout cleanup failed:", error);
                         clearExpired.disabled = false;
