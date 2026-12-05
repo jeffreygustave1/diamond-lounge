@@ -4633,7 +4633,7 @@ async function serverMembersDialog() {
                 const row = document.createElement("section");
                 row.style.padding = "12px";
                 row.style.borderRadius = "9px";
-                row.style.background = "#232428";
+                row.style.background = "linear-gradient(135deg,rgba(255,255,255,.13),rgba(125,177,220,.07))";\n                row.style.border = "1px solid rgba(190,220,255,.18)";\n                row.style.backdropFilter = "blur(16px)";
                 const heading = sfNode("strong",
                     userData.displayName || userData.name ||
                     (uid === activeCreatedServerOwnerUid ? "Server Owner" : "Member"));
@@ -4688,7 +4688,7 @@ async function serverMembersDialog() {
                                 });
                                 hasMemberRecord = true;
                             }
-                            status.textContent = "Saved";
+                            await refreshServerMemberPermissions(serverId);\n                            status.textContent = "Saved";
                         } catch (error) {
                             console.error("Member role assignment failed:", error);
                             status.textContent = "Could not save. Publish updated rules.";
@@ -4696,7 +4696,7 @@ async function serverMembersDialog() {
                             save.disabled = false;
                         }
                     };
-                    row.append(roleWrap, save, status);
+                    const kick = sfNode("button", "Remove Member");\n                    kick.className = "created-server-feature-action";\n                    kick.style.marginLeft = "8px";\n                    kick.onclick = async () => {\n                        const memberName = userData.displayName || userData.name || "this member";\n                        if (!confirm(`Remove ${memberName} from this server?`)) return;\n                        kick.disabled = true;\n                        try {\n                            const serverRef = doc(db, "servers", serverId);\n                            const latest = await getDoc(serverRef);\n                            const nextUids = (latest.data()?.memberUids || []).filter(memberUid => memberUid !== uid);\n                            await updateDoc(serverRef, { memberUids: nextUids });\n                            await deleteDoc(doc(db, "servers", serverId, "members", uid));\n                            row.remove();\n                        } catch (error) {\n                            console.error("Member removal failed:", error);\n                            status.textContent = error.code === "permission-denied" ? "Firebase denied member removal." : "Member could not be removed.";\n                            kick.disabled = false;\n                        }\n                    };\n                    row.append(roleWrap, save, status, kick);
                 } else if (uid !== activeCreatedServerOwnerUid) {
                     const assigned = (memberData.roleIds || [])
                         .map(id => roles.find(role => role.id === id)?.name || id);
