@@ -9055,7 +9055,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     max-height: 100% !important;
   }
 
-  /* Expanded media is the top 16:9 row; remaining cards wrap underneath. */
+  /* Expanded media uses one fixed desktop height; remaining cards wrap underneath. */
   #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded,
   #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded {
     display: flex !important;
@@ -9074,10 +9074,10 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     flex: 0 0 100% !important;
     width: 100% !important;
     max-width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    aspect-ratio: 16 / 9 !important;
+    height: 900px !important;
+    min-height: 900px !important;
+    max-height: 900px !important;
+    aspect-ratio: auto !important;
     position: relative !important;
     inset: auto !important;
     margin: 0 !important;
@@ -9127,10 +9127,10 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     flex: 0 0 100% !important;
     width: 100% !important;
     max-width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    aspect-ratio: 16 / 9 !important;
+    height: 900px !important;
+    min-height: 900px !important;
+    max-height: 900px !important;
+    aspect-ratio: auto !important;
     position: relative !important;
     inset: auto !important;
     margin: 0 !important;
@@ -9175,39 +9175,16 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     flex-basis: 100% !important;
     width: 100% !important;
     max-width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    aspect-ratio: 16 / 9 !important;
+    height: 900px !important;
+    min-height: 900px !important;
+    max-height: 900px !important;
+    aspect-ratio: auto !important;
   }
 
   #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.dl-watch-voice-tile .dl-watch-video-screen,
   #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded.dl-watch-voice-tile .dl-watch-video-screen {
     min-height: 0 !important;
     height: 100% !important;
-  }
-}
-
-/* DESKTOP ONLY — give the expanded media an explicit 16:9 height
-   derived from the actual voice-stage width. The stage remains scrollable,
-   so participant tiles stay directly underneath the expanded media. */
-@media (min-width: 901px) {
-  #loungeVoiceStage.created-server-voice-stage,
-  #createdServerVoiceStage.created-server-voice-stage {
-    container-type: inline-size !important;
-  }
-
-  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded,
-  #createdServerVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded {
-    flex: 0 0 100% !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    height: 900px !important;
-    min-height: 900px !important;
-    max-height: 900px !important;
-    aspect-ratio: auto !important;
-    align-self: flex-start !important;
-    flex-shrink: 0 !important;
   }
 }
 
