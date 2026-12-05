@@ -1486,6 +1486,7 @@ function loadMembers() {
 
 const dmMemberProfileCache = new Map();
 let dmMemberMenu = null;
+let dmMemberMenuEscapeHandler = null;
 let dmLongPressTimer = null;
 let suppressDmClick = false;
 
@@ -1587,6 +1588,10 @@ async function openDmMemberProfile(member) {
 function closeDmMemberMenu() {
     dmMemberMenu?.remove();
     dmMemberMenu = null;
+    if (dmMemberMenuEscapeHandler) {
+        document.removeEventListener("keydown", dmMemberMenuEscapeHandler);
+        dmMemberMenuEscapeHandler = null;
+    }
 }
 function onDmMenuOutside(event) {
     if (dmMemberMenu && !dmMemberMenu.contains(event.target)) closeDmMemberMenu();
@@ -1695,6 +1700,10 @@ function openDmMemberMenu(member, x, y) {
     menu.style.left = Math.max(8, Math.min(x, window.innerWidth - menu.offsetWidth - 8)) + "px";
     menu.style.top = Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8)) + "px";
     dmMemberMenu = menu;
+    dmMemberMenuEscapeHandler = event => {
+        if (event.key === "Escape") closeDmMemberMenu();
+    };
+    document.addEventListener("keydown", dmMemberMenuEscapeHandler);
     requestAnimationFrame(() => document.addEventListener("pointerdown", onDmMenuOutside, { once: true }));
 }
 function attachDmMemberMenu(item, member) {
