@@ -2497,7 +2497,8 @@ function setOutputVolume(value) {
         if (peer.audio) peer.audio.volume = outputVolume * (localPeerAudioVolumes.get(uid) ?? 1);
     });
     audioContainer?.querySelectorAll("audio").forEach(audio => {
-        audio.volume = outputVolume;
+        const uid = audio.dataset.peer;
+        audio.volume = outputVolume * (localPeerAudioVolumes.get(uid) ?? 1);
     });
     publishVoiceUiState();
 }
