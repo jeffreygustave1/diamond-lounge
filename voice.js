@@ -151,6 +151,22 @@ const incomingCalls = new Map();
 const stopCounts = new Map();
 const voiceSidebarProfileCache = new Map();
 
+// Small in-memory diagnostic history for tracing presence and call signaling.
+// Keeps only recent events and does not write diagnostic data to Firestore.
+const voiceDebugEvents = [];
+function voiceDebug(event, detail = {}) {
+    const entry = {
+        at: new Date().toISOString(),
+        event,
+        roomId,
+        uid: user?.uid || null,
+        ...detail
+    };
+    voiceDebugEvents.push(entry);
+    if (voiceDebugEvents.length > 80) voiceDebugEvents.shift();
+    console.info("[Diamond Voice]", event, detail);
+}
+
 /* ==========================================
    LIVE SPEAKER ACTIVITY METERS
    Uses actual microphone/remote WebRTC audio energy.
@@ -825,7 +841,15 @@ function syncLocalVoiceCameraPreview() {
 function closePeer(uid) {
     const peer = peers.get(uid);
 
-    if (!peer) return;
+    if (!peer) {
+        voiceDebug("peer-close-skipped", { peerUid: uid, reason: "peer-not-found" });
+        return;
+    }
+    voiceDebug("peer-closing", {
+        peerUid: uid,
+        connectionState: peer.pc.connectionState,
+        iceConnectionState: peer.pc.iceConnectionState
+    });
 
     peers.delete(uid);
     stopVoiceActivityMeter(uid);
@@ -883,6 +907,12 @@ function makePeer(person, callRef, isOfferer = true) {
     };
 
     peers.set(person.uid, peer);
+    voiceDebug("peer-created", {
+        peerUid: person.uid,
+        peerName: person.name,
+        offerer: isOfferer,
+        callPath: callRef.path
+    });
 
     // Add microphone audio.
     localStream?.getAudioTracks().forEach((track) => {
@@ -1219,13 +1249,24 @@ async function addWaitingCandidates(peer) {
 ========================================== */
 
 async function startOutgoingCall(person) {
-    if (!user || !localStream || !roomId) return;
+    if (!user || !localStream || !roomId) {
+        voiceDebug("outgoing-call-skipped", { peerUid: person?.uid || null, reason: "missing-user-stream-or-room" });
+        return;
+    }
 
     if (peers.has(person.uid)) return;
     if (person.uid === user.uid) return;
 
     // Only one side creates the call.
-    if (user.uid.localeCompare(person.uid) <= 0) return;
+    if (user.uid.localeCompare(person.uid) <= 0) {
+        voiceDebug("outgoing-call-skipped", { peerUid: person.uid, reason: "remote-side-is-offerer" });
+        return;
+    }
+
+    voiceDebug("outgoing-call-start", {
+        peerUid: person.uid,
+        peerSessionId: person.sessionId
+    });
 
     const callRef = doc(
         collection(doc(db, "voiceRooms", roomId), "calls")
@@ -1250,6 +1291,8 @@ async function startOutgoingCall(person) {
             createdAt: Date.now()
         });
 
+        voiceDebug("outgoing-call-document-created", { peerUid: person.uid, callPath: callRef.path });
+
         // Start listening only after the call document exists.
         watchPeerCandidates(peer, person);
 
@@ -1263,6 +1306,7 @@ async function startOutgoingCall(person) {
                 sdp: offer.sdp
             }
         });
+        voiceDebug("outgoing-offer-written", { peerUid: person.uid, callPath: callRef.path });
 
         peer.unsubCall = onSnapshot(
             callRef,
@@ -1302,6 +1346,11 @@ async function startOutgoingCall(person) {
         );
 
     } catch (error) {
+        voiceDebug("outgoing-call-error", {
+            peerUid: person.uid,
+            code: error?.code || null,
+            message: error?.message || String(error)
+        });
         console.error("Could not start voice call:", error);
 
         closePeer(person.uid);
@@ -1321,12 +1370,29 @@ async function answerIncomingCall(callSnapshot) {
 
     const caller = participants.get(data.callerUid);
 
-    if (!localStream || !caller) return;
+    if (!localStream || !caller) {
+        voiceDebug("incoming-call-skipped", {
+            callId: callSnapshot.id,
+            callerUid: data.callerUid || null,
+            reason: !localStream ? "local-stream-not-ready" : "caller-not-in-participant-roster"
+        });
+        return;
+    }
 
-    if (caller.sessionId !== data.callerSessionId) return;
-    if (data.calleeSessionId !== sessionId) return;
+    if (caller.sessionId !== data.callerSessionId) {
+        voiceDebug("incoming-call-skipped", { callId: callSnapshot.id, callerUid: data.callerUid, reason: "caller-session-mismatch" });
+        return;
+    }
+    if (data.calleeSessionId !== sessionId) {
+        voiceDebug("incoming-call-skipped", { callId: callSnapshot.id, callerUid: data.callerUid, reason: "callee-session-mismatch" });
+        return;
+    }
 
-    if (!data.offer || peers.has(data.callerUid)) return;
+    if (!data.offer || peers.has(data.callerUid)) {
+        voiceDebug("incoming-call-skipped", { callId: callSnapshot.id, callerUid: data.callerUid, reason: !data.offer ? "offer-not-yet-written" : "peer-already-exists" });
+        return;
+    }
+    voiceDebug("incoming-call-answer-start", { callId: callSnapshot.id, callerUid: data.callerUid });
 
     const peer = makePeer(caller, callSnapshot.ref, false);
 
@@ -1393,8 +1459,15 @@ async function answerIncomingCall(callSnapshot) {
                 sdp: answer.sdp
             }
         });
+        voiceDebug("incoming-answer-written", { callId: callSnapshot.id, callerUid: data.callerUid });
 
     } catch (error) {
+        voiceDebug("incoming-call-error", {
+            callId: callSnapshot.id,
+            callerUid: data.callerUid,
+            code: error?.code || null,
+            message: error?.message || String(error)
+        });
         console.error("Could not answer voice call:", error);
 
         closePeer(data.callerUid);
@@ -1431,6 +1504,10 @@ function watchParticipants() {
 
         (snapshot) => {
             const fresh = new Map();
+            voiceDebug("participants-snapshot", {
+                documentCount: snapshot.size,
+                fromCache: snapshot.metadata.fromCache
+            });
 
             snapshot.forEach((entry) => {
                 const data = entry.data();
@@ -1454,6 +1531,16 @@ function watchParticipants() {
                     cameraOn: Boolean(data.cameraOn),
                     screenOn: Boolean(data.screenOn)
                 });
+            });
+
+            voiceDebug("participants-processed", {
+                freshParticipantCount: fresh.size,
+                remoteParticipantCount: [...fresh.keys()].filter(uid => uid !== user?.uid).length,
+                participants: [...fresh.values()].map(person => ({
+                    uid: person.uid,
+                    name: person.name,
+                    sessionId: person.sessionId
+                }))
             });
 
             const currentVoiceMembers = new Set(fresh.keys());
@@ -1517,6 +1604,10 @@ function watchParticipants() {
         },
 
         (error) => {
+            voiceDebug("participants-listener-error", {
+                code: error?.code || null,
+                message: error?.message || String(error)
+            });
             console.error(
                 "Voice presence listener failed:",
                 error
@@ -1544,6 +1635,15 @@ function watchIncomingCalls() {
         ),
 
         (snapshot) => {
+            voiceDebug("incoming-calls-snapshot", {
+                documentCount: snapshot.size,
+                changes: snapshot.docChanges().map(change => ({
+                    type: change.type,
+                    callId: change.doc.id,
+                    callerUid: change.doc.data()?.callerUid || null
+                })),
+                fromCache: snapshot.metadata.fromCache
+            });
             snapshot.docChanges().forEach((change) => {
                 if (change.type === "removed") {
                     incomingCalls.delete(change.doc.id);
@@ -1567,6 +1667,10 @@ function watchIncomingCalls() {
         },
 
         (error) => {
+            voiceDebug("incoming-calls-listener-error", {
+                code: error?.code || null,
+                message: error?.message || String(error)
+            });
             console.error(
                 "Voice call listener failed:",
                 error
@@ -2391,6 +2495,9 @@ window.diamondVoiceControls = {
             screenOn: person.screenOn,
             heartbeatAgeMs: presenceAgeMs(roomId, person)
         })),
+        debugEvents: [...voiceDebugEvents],
+        incomingCallCount: incomingCalls.size,
+        outgoingCallCount: outgoingCalls.size,
         peers: [...peers.entries()].map(([uid, peer]) => ({
             uid,
             name: participants.get(uid)?.name || null,
