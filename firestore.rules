@@ -319,11 +319,28 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isServerOwner();
       }
+      match /timeouts/{memberUid} {
+        allow read: if isServerOwner() || (request.auth != null && request.auth.uid == memberUid);
+        allow create: if isServerOwner()
+          && request.resource.data.keys().hasOnly(['uid', 'displayName', 'timedOutBy', 'timeoutUntil', 'createdAt'])
+          && request.resource.data.uid == memberUid
+          && request.resource.data.timedOutBy == request.auth.uid
+          && request.resource.data.timeoutUntil is number
+          && request.resource.data.timeoutUntil > request.time.toMillis()
+          && request.resource.data.createdAt == request.time;
+        allow update: if isServerOwner()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['timeoutUntil', 'timedOutBy', 'createdAt'])
+          && request.resource.data.timedOutBy == request.auth.uid
+          && request.resource.data.timeoutUntil is number
+          && request.resource.data.timeoutUntil > request.time.toMillis()
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isServerOwner();
+      }
       match /auditLogs/{entryId} {
         allow read: if isServerOwner();
         allow create: if isServerOwner()
           && request.resource.data.keys().hasOnly(['action', 'targetUid', 'targetName', 'actorUid', 'createdAt'])
-          && request.resource.data.action in ['member_banned']
+          && request.resource.data.action in ['member_banned', 'member_timed_out']
           && request.resource.data.actorUid == request.auth.uid
           && request.resource.data.targetUid is string
           && request.resource.data.createdAt == request.time;
