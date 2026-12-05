@@ -4814,7 +4814,14 @@ async function serverBanListDialog() {
     const serverId = activeCreatedServerId;
     const content = serverFeatureDialog("Server Ban List");
     content.append(sfNode("p", "Banned members cannot rejoin this server until they are unbanned."));
-    const exportButton = sfNode("button", "Export Ban List (CSV)");
+    const searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.placeholder = "Search banned members by name or ID…";
+    searchInput.setAttribute("aria-label", "Search banned members");
+    content.append(searchInput);
+    const summary = sfNode("small", "Loading ban list…");
+    content.append(summary);
+    const exportButton = sfNode("button", "Export Filtered Ban List (CSV)");
     exportButton.className = "created-server-feature-action";
     exportButton.disabled = true;
     content.append(exportButton);
@@ -4826,15 +4833,71 @@ async function serverBanListDialog() {
     try {
         const snapshot = await getDocs(collection(db, "servers", serverId, "bans"));
         if (activeCreatedServerId !== serverId || !content.isConnected) return;
-        list.replaceChildren();
-        exportButton.disabled = snapshot.empty;
+        const records = snapshot.docs.map(entry => ({ id: entry.id, ...entry.data() }));
+        const render = () => {
+            const term = searchInput.value.trim().toLowerCase();
+            const filtered = records.filter(data => !term || [data.displayName, data.uid, data.bannedBy, data.id].join(" ").toLowerCase().includes(term));
+            summary.textContent = filtered.length + " of " + records.length + " banned members shown.";
+            exportButton.disabled = filtered.length === 0;
+            list.replaceChildren();
+            if (!filtered.length) {
+                list.append(sfNode("p", records.length ? "No banned members match your search." : "No members are currently banned."));
+                return;
+            }
+            filtered.forEach(data => {
+                const row = document.createElement("section");
+                row.style.padding = "12px";
+                row.style.borderRadius = "12px";
+                row.style.border = "1px solid rgba(190,220,255,.2)";
+                row.style.background = "linear-gradient(135deg,rgba(255,255,255,.12),rgba(125,177,220,.06))";
+                const name = sfNode("strong", data.displayName || "Banned member");
+                const uid = sfNode("small", "ID: " + data.id);
+                uid.style.display = "block";
+                uid.style.opacity = ".75";
+                const unban = sfNode("button", "Unban Member");
+                unban.className = "created-server-feature-action";
+                unban.style.marginTop = "9px";
+                unban.onclick = async () => {
+                    if (!confirm("Unban " + (data.displayName || "this member") + "? They will be allowed to rejoin.")) return;
+                    unban.disabled = true;
+                    try {
+                        await deleteDoc(doc(db, "servers", serverId, "bans", data.id));
+                        try {
+                            await addDoc(collection(db, "servers", serverId, "auditLogs"), {
+                                action: "member_unbanned",
+                                targetUid: data.id,
+                                targetName: data.displayName || "Unknown member",
+                                actorUid: currentUser.uid,
+                                actorName: currentUser.displayName || currentUser.email || "Server owner",
+                                createdAt: serverTimestamp()
+                            });
+                        } catch (auditError) {
+                            console.error("Unban audit entry could not be saved:", auditError);
+                        }
+                        const index = records.findIndex(item => item.id === data.id);
+                        if (index >= 0) records.splice(index, 1);
+                        render();
+                    } catch (error) {
+                        console.error("Member unban failed:", error);
+                        unban.disabled = false;
+                        alert(error.code === "permission-denied"
+                            ? "Unban denied. Publish the latest Firestore rules."
+                            : "Member could not be unbanned.");
+                    }
+                };
+                row.append(name, uid, unban);
+                list.append(row);
+            });
+        };
+        searchInput.addEventListener("input", render);
         exportButton.onclick = () => {
+            const term = searchInput.value.trim().toLowerCase();
+            const filtered = records.filter(data => !term || [data.displayName, data.uid, data.bannedBy, data.id].join(" ").toLowerCase().includes(term));
             const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
             const rows = [["Member name", "Member UID", "Banned by UID", "Banned at"]];
-            snapshot.forEach(entry => {
-                const data = entry.data();
+            filtered.forEach(data => {
                 const timestamp = data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : "";
-                rows.push([data.displayName || "", entry.id, data.bannedBy || "", timestamp]);
+                rows.push([data.displayName || "", data.id, data.bannedBy || "", timestamp]);
             });
             const csv = rows.map(row => row.map(quote).join(",")).join("\r\n");
             const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
@@ -4846,56 +4909,10 @@ async function serverBanListDialog() {
             link.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         };
-        if (snapshot.empty) {
-            list.append(sfNode("p", "No members are currently banned."));
-            return;
-        }
-        snapshot.forEach(entry => {
-            const data = entry.data();
-            const row = document.createElement("section");
-            row.style.padding = "12px";
-            row.style.borderRadius = "12px";
-            row.style.border = "1px solid rgba(190,220,255,.2)";
-            row.style.background = "linear-gradient(135deg,rgba(255,255,255,.12),rgba(125,177,220,.06))";
-            const name = sfNode("strong", data.displayName || "Banned member");
-            const uid = sfNode("small", "ID: " + entry.id);
-            uid.style.display = "block";
-            uid.style.opacity = ".75";
-            const unban = sfNode("button", "Unban Member");
-            unban.className = "created-server-feature-action";
-            unban.style.marginTop = "9px";
-            unban.onclick = async () => {
-                if (!confirm("Unban " + (data.displayName || "this member") + "? They will be allowed to rejoin.")) return;
-                unban.disabled = true;
-                try {
-                    await deleteDoc(doc(db, "servers", serverId, "bans", entry.id));
-                    try {
-                        await addDoc(collection(db, "servers", serverId, "auditLogs"), {
-                            action: "member_unbanned",
-                            targetUid: entry.id,
-                            targetName: data.displayName || "Unknown member",
-                            actorUid: currentUser.uid,
-                            actorName: currentUser.displayName || currentUser.email || "Server owner",
-                            createdAt: serverTimestamp()
-                        });
-                    } catch (auditError) {
-                        console.error("Unban audit entry could not be saved:", auditError);
-                    }
-                    row.remove();
-                    if (!list.children.length) list.append(sfNode("p", "No members are currently banned."));
-                } catch (error) {
-                    console.error("Member unban failed:", error);
-                    unban.disabled = false;
-                    alert(error.code === "permission-denied"
-                        ? "Unban denied. Publish the latest Firestore rules."
-                        : "Member could not be unbanned.");
-                }
-            };
-            row.append(name, uid, unban);
-            list.append(row);
-        });
+        render();
     } catch (error) {
         console.error("Ban list load failed:", error);
+        summary.textContent = "";
         list.textContent = error.code === "permission-denied"
             ? "Access denied. Publish the latest Firestore rules."
             : "Ban list could not be loaded.";
