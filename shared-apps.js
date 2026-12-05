@@ -108,6 +108,39 @@ import { collection, addDoc, onSnapshot, query, orderBy, limit, serverTimestamp,
   });
   host().querySelector("#dlWordChainInput").addEventListener("keydown",e=>{if(e.key==="Enter")host().querySelector("#dlWordChainPlay").click();});
  }
+
+ async function roomTimer(){
+  const s=session();if(!s)return;stopWatch();
+  host().innerHTML=header("Shared Room Timer")+'<div class="dl-app-panel dl-shared-app dl-room-timer"><p>Start one countdown for everyone connected to this voice room. The timer stays synchronized across devices.</p><label class="dl-app-label">Timer name<input id="dlRoomTimerLabel" maxlength="70" placeholder="Break time, game round, meeting…"></label><label class="dl-app-label dl-room-timer-duration">Duration in seconds<input id="dlRoomTimerDuration" type="number" min="1" max="3600" value="300"></label><div class="dl-room-timer-readout" id="dlRoomTimerReadout">05:00</div><div class="dl-app-actions"><button id="dlRoomTimerStart" type="button">Start for everyone</button><button id="dlRoomTimerCancel" type="button">Cancel timer</button></div><p id="dlRoomTimerStatus" role="status">Waiting for a room timer…</p></div>';
+  const stateRef=doc(db,"voiceRooms",s.r,"apps","roomtimer","timer","state");
+  let state=null,tick=null;
+  const render=()=>{
+   const readout=host()?.querySelector("#dlRoomTimerReadout");if(!readout)return;
+   if(!state||state.status!=="running"){readout.textContent="00:00";return;}
+   const remaining=Math.max(0,Math.ceil((state.endsAt-Date.now())/1000));
+   readout.textContent=String(Math.floor(remaining/60)).padStart(2,"0")+":"+String(remaining%60).padStart(2,"0");
+   if(remaining<=0)say("dlRoomTimerStatus","Timer finished · "+(state.label||"Room timer"));
+  };
+  const stopSnap=onSnapshot(stateRef,snap=>{
+   state=snap.exists()?snap.data():null;
+   if(state?.status==="running")say("dlRoomTimerStatus",(state.label||"Room timer")+" · started by "+(state.createdBy===s.u.uid?"you":"a room member"));
+   else if(state?.status==="cancelled")say("dlRoomTimerStatus","The room timer was cancelled.");
+   else say("dlRoomTimerStatus","No active room timer.");
+   render();
+  },e=>say("dlRoomTimerStatus","Timer sync failed: "+e.message));
+  tick=setInterval(render,250);
+  stop=()=>{stopSnap();clearInterval(tick);};
+  host().querySelector("#dlRoomTimerStart").addEventListener("click",async()=>{
+   const seconds=Math.floor(Number(host().querySelector("#dlRoomTimerDuration").value)),label=host().querySelector("#dlRoomTimerLabel").value.trim().slice(0,70)||"Room timer";
+   if(!Number.isInteger(seconds)||seconds<1||seconds>3600){say("dlRoomTimerStatus","Choose a duration from 1 to 3,600 seconds.");return;}
+   try{await setDoc(stateRef,{label,endsAt:Date.now()+seconds*1000,createdBy:s.u.uid,updatedAt:Date.now(),status:"running"});say("dlRoomTimerStatus","Countdown started for everyone.");}
+   catch(e){say("dlRoomTimerStatus","Could not start the room timer: "+e.message);}
+  });
+  host().querySelector("#dlRoomTimerCancel").addEventListener("click",async()=>{
+   try{await setDoc(stateRef,{label:"Room timer",endsAt:Date.now(),createdBy:s.u.uid,updatedAt:Date.now(),status:"cancelled"});say("dlRoomTimerStatus","Timer cancelled.");}
+   catch(e){say("dlRoomTimerStatus","Could not cancel the timer: "+e.message);}
+  });
+ }
  window.addEventListener("diamond-close-shared-app",stopWatch);
- window.addEventListener("diamond-open-shared-app",e=>{if(e.detail==="whiteboard")whiteboard();if(e.detail==="livepoll")livePoll();if(e.detail==="trivia")trivia();if(e.detail==="checklist")checklist();if(e.detail==="dice")dice();if(e.detail==="wordchain")wordChain();});
+ window.addEventListener("diamond-open-shared-app",e=>{if(e.detail==="whiteboard")whiteboard();if(e.detail==="livepoll")livePoll();if(e.detail==="trivia")trivia();if(e.detail==="checklist")checklist();if(e.detail==="dice")dice();if(e.detail==="wordchain")wordChain();if(e.detail==="roomtimer")roomTimer();});
 })();
