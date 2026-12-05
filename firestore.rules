@@ -688,6 +688,60 @@ service cloud.firestore {
         && request.auth.uid == userId;
     }
 
+    match /voiceRooms/{roomId}/apps/{appId} {
+      function isVoiceParticipant() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
+      }
+      allow read: if isVoiceParticipant() && appId in ['whiteboard', 'poll'];
+      allow create, update: if isVoiceParticipant() && appId == 'poll'
+        && request.resource.data.keys().hasOnly(['question','options','createdBy','createdAt','nonce'])
+        && request.resource.data.question is string
+        && request.resource.data.question.size() > 0
+        && request.resource.data.question.size() <= 160
+        && request.resource.data.options is list
+        && request.resource.data.options.size() >= 2
+        && request.resource.data.options.size() <= 6
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt is number
+        && request.resource.data.nonce is string;
+      allow delete: if false;
+      match /strokes/{strokeId} {
+        function isVoiceParticipant() {
+          return request.auth != null
+            && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
+        }
+        allow read: if isVoiceParticipant();
+        allow create: if isVoiceParticipant()
+          && request.resource.data.keys().hasOnly(['uid','color','width','points','createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.color is string
+          && request.resource.data.color.matches('^#[0-9A-Fa-f]{6}$')
+          && request.resource.data.width is number
+          && request.resource.data.width >= 1 && request.resource.data.width <= 12
+          && request.resource.data.points is list
+          && request.resource.data.points.size() >= 1
+          && request.resource.data.points.size() <= 100
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if isVoiceParticipant();
+      }
+      match /votes/{memberUid} {
+        function isVoiceParticipant() {
+          return request.auth != null
+            && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
+        }
+        allow read: if isVoiceParticipant();
+        allow create: if isVoiceParticipant()
+          && request.auth.uid == memberUid
+          && request.resource.data.keys().hasOnly(['uid','optionIndex','createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.optionIndex is int
+          && request.resource.data.optionIndex >= 0
+          && request.resource.data.createdAt is number;
+        allow update, delete: if false;
+      }
+    }
+
     match /voiceRooms/{roomId}/watch/state {
       function isVoiceParticipant() {
         return request.auth != null
