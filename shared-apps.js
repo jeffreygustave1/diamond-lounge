@@ -82,6 +82,32 @@ import { collection, addDoc, onSnapshot, query, orderBy, limit, serverTimestamp,
   stop=stopSnap;
   host().querySelector("#dlDiceRoll").addEventListener("click",async()=>{const sides=Number(host().querySelector("#dlDiceSides").value),count=Number(host().querySelector("#dlDiceCount").value),results=Array.from({length:count},()=>1+Math.floor(Math.random()*sides));try{await addDoc(ref,{uid:s.u.uid,name:s.u.displayName||"Member",sides,results,createdAt:Date.now()});say("dlDiceStatus","You rolled "+results.join(", ")+" on D"+sides+".");}catch(e){say("dlDiceStatus","Roll could not be shared: "+e.message);}});
  }
+
+ async function wordChain(){
+  const s=session();if(!s)return;stopWatch();
+  host().innerHTML=header("Room Word Chain")+'<div class="dl-app-panel dl-shared-app"><p>Take turns adding a word that begins with the last letter of the previous word. No repeats—see how long your room can keep the chain alive!</p><div class="dl-wordchain-current" id="dlWordChainCurrent">Loading the room chain…</div><div class="dl-shared-add-row"><input id="dlWordChainInput" maxlength="24" autocomplete="off" placeholder="Enter your word…"><button id="dlWordChainPlay" type="button">Add word</button></div><p id="dlWordChainStatus" role="status">Waiting for the room…</p><div id="dlWordChainHistory" class="dl-wordchain-history"></div></div>';
+  const ref=collection(db,"voiceRooms",s.r,"apps","wordchain","words");
+  let words=[];
+  const stopSnap=onSnapshot(query(ref,orderBy("createdAt","asc"),limit(250)),snap=>{
+   words=snap.docs.map(d=>({id:d.id,...d.data()}));
+   const current=host()?.querySelector("#dlWordChainCurrent"),history=host()?.querySelector("#dlWordChainHistory");if(!current||!history)return;
+   const last=words[words.length-1]?.word||"";
+   current.innerHTML=words.length?'<small>Next word must start with</small><strong>'+esc(last.slice(-1).toUpperCase())+'</strong><span>'+words.length+' words in this chain</span>':'<strong>Start the chain!</strong><span>Choose any word with at least two letters</span>';
+   history.innerHTML=words.slice().reverse().map((w,i)=>'<div class="dl-wordchain-item"><b>'+esc(words.length-i)+'</b><span>'+esc(w.word)+'</span><small>'+esc(w.name||"Member")+'</small></div>').join("")||'<p class="dl-app-inline-status">The first word is waiting for you.</p>';
+   say("dlWordChainStatus",words.length?("Last word: "+last+" · "+(words[words.length-1].name||"Member")):"Ready for the first word");
+  },e=>say("dlWordChainStatus","Word chain sync failed: "+e.message));
+  stop=stopSnap;
+  host().querySelector("#dlWordChainPlay").addEventListener("click",async()=>{
+   const input=host().querySelector("#dlWordChainInput"),word=input.value.trim().toLowerCase();
+   if(!/^[a-z]{2,24}$/.test(word)){say("dlWordChainStatus","Use 2–24 letters only.");return;}
+   if(words.some(w=>String(w.word).toLowerCase()===word)){say("dlWordChainStatus","That word has already been used. Try another!");return;}
+   const last=words[words.length-1]?.word||"";
+   if(last&&word[0]!==last.slice(-1).toLowerCase()){say("dlWordChainStatus","Your word must start with “"+last.slice(-1).toUpperCase()+"”.");return;}
+   try{await addDoc(ref,{uid:s.u.uid,name:s.u.displayName||"Member",word,createdAt:Date.now()});input.value="";input.focus();}
+   catch(e){say("dlWordChainStatus","Could not add your word: "+e.message);}
+  });
+  host().querySelector("#dlWordChainInput").addEventListener("keydown",e=>{if(e.key==="Enter")host().querySelector("#dlWordChainPlay").click();});
+ }
  window.addEventListener("diamond-close-shared-app",stopWatch);
- window.addEventListener("diamond-open-shared-app",e=>{if(e.detail==="whiteboard")whiteboard();if(e.detail==="livepoll")livePoll();if(e.detail==="trivia")trivia();if(e.detail==="checklist")checklist();if(e.detail==="dice")dice();});
+ window.addEventListener("diamond-open-shared-app",e=>{if(e.detail==="whiteboard")whiteboard();if(e.detail==="livepoll")livePoll();if(e.detail==="trivia")trivia();if(e.detail==="checklist")checklist();if(e.detail==="dice")dice();if(e.detail==="wordchain")wordChain();});
 })();
