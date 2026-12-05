@@ -21,6 +21,7 @@
             <input type="text" id="loginEmail" name="email" placeholder="Email address" autocomplete="username" required>
             <label for="loginPassword">Password</label>
             <input type="password" id="loginPassword" name="password" placeholder="Your password" autocomplete="current-password" required>
+            <p class="forgot-password"><a href="#" id="forgotPasswordLink">Forgot password?</a></p>
             <button type="submit" class="login-button" id="loginButton">Sign in</button>
 <button type="button" class="login-button" id="googleButton">Continue with Google</button>
 <button type="button" class="login-button" id="guestButton">Browse as Guest</button>
@@ -33,12 +34,13 @@
     </main>
     <script type="module">
         import { auth, db } from "./firebase.js";
-        import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, RecaptchaVerifier, signInWithPhoneNumber, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+        import { signInWithEmailAndPassword, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, RecaptchaVerifier, signInWithPhoneNumber, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
         const form = document.getElementById("loginForm");
         const button = document.getElementById("loginButton");
         const errorMessage = document.getElementById("errorMessage");
+        const forgotPasswordLink=document.getElementById("forgotPasswordLink");
         const googleButton = document.getElementById("googleButton");
 const guestButton=document.getElementById("guestButton");
 const phoneButton = document.getElementById("phoneButton");
@@ -94,7 +96,8 @@ googleButton.addEventListener("click", async()=>{try{const result=await signInWi
 let confirmationResult=null;
 phoneButton.addEventListener("click",async()=>{try{const phone=document.getElementById("phoneNumber").value.trim();if(!phone){errorMessage.textContent="Enter your phone number including country code.";return;}if(!window.phoneRecaptcha)window.phoneRecaptcha=new RecaptchaVerifier(auth,"recaptcha-container",{size:"normal"});confirmationResult=await signInWithPhoneNumber(auth,phone,window.phoneRecaptcha);phoneCodeArea.hidden=false;phoneButton.disabled=true;phoneButton.textContent="Code sent";errorMessage.textContent="Verification SMS sent. Enter the code below.";}catch(e){errorMessage.textContent=errors[e.code]||e.message;phoneButton.disabled=false;if(window.phoneRecaptcha){window.phoneRecaptcha.clear();window.phoneRecaptcha=null;}}});
 document.getElementById("verifyPhoneButton").addEventListener("click",async()=>{try{const result=await confirmationResult.confirm(document.getElementById("phoneCode").value.trim());await ensureProfile(result.user);window.location.assign(postAuthDestination());}catch(e){errorMessage.textContent=errors[e.code]||"Verification failed.";phoneButton.disabled=false;phoneButton.textContent="Send verification code"; }});
-form.addEventListener("submit", async (event) => {
+forgotPasswordLink.addEventListener("click",async event=>{event.preventDefault();const email=document.getElementById("loginEmail").value.trim();if(!email){errorMessage.textContent="Enter your email address above first, then choose Forgot password.";document.getElementById("loginEmail").focus();return;}if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){errorMessage.textContent="Enter a valid email address first.";document.getElementById("loginEmail").focus();return;}forgotPasswordLink.style.pointerEvents="none";forgotPasswordLink.textContent="Sending reset email…";try{await sendPasswordResetEmail(auth,email);errorMessage.textContent="If an account exists for "+email+", Firebase has sent a password-reset email. Check your inbox and spam folder."; }catch(error){const resetErrors={"auth/invalid-email":"That email address is invalid.","auth/user-not-found":"No account was found with that email address.","auth/too-many-requests":"Too many reset attempts. Wait a little and try again.","auth/network-request-failed":"Network error. Check your connection and try again.","auth/operation-not-allowed":"Email/password sign-in is not enabled in Firebase Authentication."};errorMessage.textContent=resetErrors[error.code]||error.message||"Could not send the reset email."; }finally{forgotPasswordLink.style.pointerEvents="";forgotPasswordLink.textContent="Forgot password?";}});
+        form.addEventListener("submit", async (event) => {
             event.preventDefault();
             if (!form.reportValidity()) return;
             errorMessage.textContent = "";
