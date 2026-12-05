@@ -590,6 +590,30 @@ function ensureScreenShareExpandControl(tile) {
     tile.append(button);
 }
 
+function ensureLocalMediaMuteControl(tile) {
+    if (!tile || tile.querySelector(":scope > .dl-member-video-mute")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "dl-member-video-mute";
+    button.textContent = "🔇";
+    button.setAttribute("aria-label", "Unmute this media for me");
+    button.setAttribute("aria-pressed", "true");
+    button.title = "Unmute media audio";
+    button.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const videos = [...tile.querySelectorAll("video")];
+        if (!videos.length) return;
+        const nextMuted = !videos.every(video => video.muted);
+        videos.forEach(video => { video.muted = nextMuted; });
+        button.textContent = nextMuted ? "🔇" : "🔊";
+        button.setAttribute("aria-label", nextMuted ? "Unmute this media for me" : "Mute this media for me");
+        button.setAttribute("aria-pressed", String(nextMuted));
+        button.title = nextMuted ? "Unmute media audio" : "Mute media audio";
+    });
+    tile.append(button);
+}
+
 function attachRemoteVideo(uid, label, stream, kind = "camera") {
     if (!stream) return;
     const callTile = kind === "camera" ? window.diamondVoiceTileRoots?.get(uid) : null;
@@ -615,10 +639,12 @@ function attachRemoteVideo(uid, label, stream, kind = "camera") {
         caption.textContent = label + " — " + (kind === "screen" ? "Screen" : "Camera");
         tile.append(video, caption);
         destination.appendChild(tile);
+        if (kind === "screen" && uid !== user?.uid) ensureLocalMediaMuteControl(tile);
         if (callTile) callTile.classList.add("has-camera");
     } else if (tile.parentElement !== destination) {
         destination.appendChild(tile);
     }
+    if (kind === "screen" && uid !== user?.uid) ensureLocalMediaMuteControl(tile);
     if (kind === "camera" && callTile) {
         tile.classList.add("created-server-embedded-video");
         tile.classList.remove("remote-video-camera");
@@ -2767,7 +2793,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         videoMute.type = "button";
         videoMute.className = "dl-member-video-mute";
         videoMute.textContent = "🔇";
-        videoMute.hidden = true;
+        videoMute.hidden = member.uid === user?.uid;
         videoMute.setAttribute("aria-label", "Unmute this video for me");
         videoMute.setAttribute("aria-pressed", "true");
         videoMute.title = "Unmute video audio";
@@ -2921,7 +2947,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         parts.tile.classList.toggle("is-muted", Boolean(member.muted));
         parts.tile.classList.toggle("has-raised-hand", Boolean(member.raisedHand));
         if (parts.videoMute) {
-            parts.videoMute.hidden = !member.cameraOn;
+            parts.videoMute.hidden = member.uid === user?.uid || !member.cameraOn;
             if (!member.cameraOn) {
                 parts.videoMute.textContent = "🔇";
                 parts.videoMute.setAttribute("aria-label", "Unmute this video for me");
