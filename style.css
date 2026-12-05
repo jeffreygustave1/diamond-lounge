@@ -9382,3 +9382,33 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     height:32px!important;
   }
 }
+
+/* WATCH VIDEO ZERO-SIZE FIX — the title is hidden, so the video screen must occupy the sole grid row.
+   Desktop only; keeps the established 293px/900px tile sizing and leaves mobile rules untouched. */
+@media (min-width: 901px) {
+  .created-server-voice-stage > .dl-watch-voice-tile {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    justify-items: stretch !important;
+  }
+
+  .created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    position: relative !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    align-self: stretch !important;
+    justify-self: stretch !important;
+    flex: none !important;
+  }
+}
