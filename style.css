@@ -9430,3 +9430,48 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     min-height: 0 !important;
   }
 }
+
+
+/* MEMBER CAMERA CARD — local playback mute control, independent of microphone mute. */
+.created-server-voice-tile > .dl-member-video-mute {
+  position:absolute!important;
+  z-index:32!important;
+  top:10px!important;
+  right:10px!important;
+  width:36px!important;
+  height:36px!important;
+  padding:0!important;
+  place-items:center!important;
+  border:1px solid rgba(210,230,255,.48)!important;
+  border-radius:11px!important;
+  background:rgba(255,255,255,.18)!important;
+  color:#f4f9ff!important;
+  box-shadow:0 5px 18px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.3)!important;
+  backdrop-filter:blur(14px) saturate(150%)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(150%)!important;
+  font-size:15px!important;
+  line-height:1!important;
+  cursor:pointer!important;
+  opacity:0!important;
+  pointer-events:none!important;
+  transform:translateY(-3px)!important;
+  transition:opacity .16s ease,transform .16s ease!important;
+}
+.created-server-voice-tile > .dl-member-video-mute[hidden] { display:none!important; }
+.created-server-voice-tile:hover > .dl-member-video-mute:not([hidden]),
+.created-server-voice-tile:focus-within > .dl-member-video-mute:not([hidden]) {
+  display:grid!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+  transform:translateY(0)!important;
+}
+@media(max-width:900px) {
+  .created-server-voice-tile > .dl-member-video-mute:not([hidden]) {
+    display:grid!important;
+    opacity:1!important;
+    pointer-events:auto!important;
+    transform:none!important;
+    width:32px!important;
+    height:32px!important;
+  }
+}
