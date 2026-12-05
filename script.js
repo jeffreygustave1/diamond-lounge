@@ -4637,6 +4637,12 @@ async function serverMembersDialog() {
             banListButton.style.marginBottom = "12px";
             banListButton.onclick = () => serverBanListDialog();
             content.append(banListButton);
+            const timeoutListButton = sfNode("button", "View Active Timeouts");
+            timeoutListButton.className = "created-server-feature-action";
+            timeoutListButton.style.marginBottom = "12px";
+            timeoutListButton.style.marginLeft = "8px";
+            timeoutListButton.onclick = () => serverTimeoutListDialog();
+            content.append(timeoutListButton);
         }
         if (!memberUids.length) {
             content.append(sfNode("p", "No members found."));
@@ -4858,6 +4864,66 @@ async function serverBanListDialog() {
         list.textContent = error.code === "permission-denied"
             ? "Access denied. Publish the latest Firestore rules."
             : "Ban list could not be loaded.";
+    }
+}
+
+async function serverTimeoutListDialog() {
+    if (!activeCreatedServerId || !currentUser || activeCreatedServerOwnerUid !== currentUser.uid) {
+        alert("Only the server owner can manage timeouts.");
+        return;
+    }
+    const serverId = activeCreatedServerId;
+    const content = serverFeatureDialog("Server Timeouts");
+    content.append(sfNode("p", "Active timeouts for this server. Expired entries can be cleared here."));
+    const list = document.createElement("div");
+    list.style.display = "flex";
+    list.style.flexDirection = "column";
+    list.style.gap = "10px";
+    content.append(list);
+    try {
+        const snapshot = await getDocs(collection(db, "servers", serverId, "timeouts"));
+        if (activeCreatedServerId !== serverId || !content.isConnected) return;
+        list.replaceChildren();
+        const active = snapshot.docs.filter(entry => Number(entry.data().timeoutUntil || 0) > Date.now());
+        if (!active.length) {
+            list.append(sfNode("p", "No active timeouts."));
+            return;
+        }
+        active.forEach(entry => {
+            const data = entry.data();
+            const row = document.createElement("section");
+            row.style.padding = "12px";
+            row.style.borderRadius = "12px";
+            row.style.border = "1px solid rgba(190,220,255,.2)";
+            row.style.background = "linear-gradient(135deg,rgba(255,255,255,.12),rgba(125,177,220,.06))";
+            const name = sfNode("strong", data.displayName || "Timed-out member");
+            const remaining = Math.max(1, Math.ceil((Number(data.timeoutUntil) - Date.now()) / 60000));
+            const detail = sfNode("p", remaining + " minute(s) remaining");
+            const clear = sfNode("button", "End Timeout");
+            clear.className = "created-server-feature-action";
+            clear.onclick = async () => {
+                if (!confirm("End the timeout for " + (data.displayName || "this member") + " early?")) return;
+                clear.disabled = true;
+                try {
+                    await deleteDoc(doc(db, "servers", serverId, "timeouts", entry.id));
+                    row.remove();
+                    if (!list.children.length) list.append(sfNode("p", "No active timeouts."));
+                } catch (error) {
+                    console.error("Timeout removal failed:", error);
+                    clear.disabled = false;
+                    alert(error.code === "permission-denied"
+                        ? "Timeout removal denied. Publish the latest Firestore rules."
+                        : "Timeout could not be ended.");
+                }
+            };
+            row.append(name, detail, clear);
+            list.append(row);
+        });
+    } catch (error) {
+        console.error("Timeout list load failed:", error);
+        list.textContent = error.code === "permission-denied"
+            ? "Access denied. Publish the latest Firestore rules."
+            : "Timeouts could not be loaded.";
     }
 }
 
