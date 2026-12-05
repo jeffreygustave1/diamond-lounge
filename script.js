@@ -997,7 +997,7 @@ async function consumeServerInviteFromUrl() {
             getDoc(inviteRef),
             getDoc(serverRef)
         ]);
-        if (!inviteSnapshot.exists()) {
+        if (!inviteSnapshot.exists() && !shortInviteData) {
             alert("This server invite is invalid or has expired.");
             return;
         }
@@ -1043,7 +1043,7 @@ async function consumeServerInviteFromUrl() {
             visibility: serverData.visibility || "private",
             ownerUid: serverData.ownerUid || ""
         };
-        pendingInviteChannelId = inviteSnapshot.data().channelId || params.get("inviteChannel") || null;
+        pendingInviteChannelId = shortInviteData?.channelId || inviteSnapshot.data()?.channelId || params.get("inviteChannel") || null;
         alert("You joined " + (serverData.name || "the server") + "!");
     } catch (error) {
         console.error("Invite join flow failed:", error);
@@ -4222,7 +4222,8 @@ async function serverInviteDialog(channel=null){
             createdAt:serverTimestamp(),
             channelId
         };
-        await setDoc(doc(db,"servers",serverId,"invites",code),inviteData);
+        // The canonical short-code record is sufficient; avoid a second write
+        // to the nested legacy invite collection with separate permissions.
         await setDoc(doc(db,"inviteCodes",code),{
             code,
             serverId,
