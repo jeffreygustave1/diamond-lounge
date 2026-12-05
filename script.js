@@ -4999,6 +4999,14 @@ async function serverTimeoutListDialog() {
                 const name = sfNode("strong", data.displayName || "Timed-out member");
                 const remaining = Math.max(1, Math.ceil((Number(data.timeoutUntil) - Date.now()) / 60000));
                 const detail = sfNode("p", remaining + " minute(s) remaining · Ends " + new Date(Number(data.timeoutUntil)).toLocaleString());
+                const moderator = sfNode("small", "Issued by: " + (data.timedOutBy || "Unknown moderator"));
+                moderator.style.display = "block";
+                moderator.style.opacity = ".8";
+                const issuedAt = sfNode("small", data.createdAt?.toDate
+                    ? "Issued on: " + data.createdAt.toDate().toLocaleString()
+                    : "Issue date unavailable");
+                issuedAt.style.display = "block";
+                issuedAt.style.opacity = ".8";
                 const clear = sfNode("button", "End Timeout");
                 clear.className = "created-server-feature-action";
                 clear.onclick = async () => {
@@ -5029,7 +5037,7 @@ async function serverTimeoutListDialog() {
                             : "Timeout could not be ended.");
                     }
                 };
-                row.append(name, detail, clear);
+                row.append(name, detail, moderator, issuedAt, clear);
                 list.append(row);
             });
         };
@@ -5038,9 +5046,10 @@ async function serverTimeoutListDialog() {
             const term = searchInput.value.trim().toLowerCase();
             const filtered = active.filter(data => !term || [data.displayName, data.uid, data.id, data.timedOutBy].join(" ").toLowerCase().includes(term));
             const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-            const rows = [["Member name", "Member UID", "Timed out by UID", "Timeout ends"]];
+            const rows = [["Member name", "Member UID", "Timed out by UID", "Issued at", "Timeout ends"]];
             filtered.forEach(data => rows.push([
                 data.displayName || "", data.id, data.timedOutBy || "",
+                data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : "",
                 new Date(Number(data.timeoutUntil)).toISOString()
             ]));
             const csv = rows.map(row => row.map(quote).join(",")).join("\r\n");
