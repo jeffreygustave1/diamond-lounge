@@ -35,5 +35,24 @@ import { collection, addDoc, onSnapshot, query, orderBy, limit, serverTimestamp,
   host().querySelector("#dlLivePollCreate").addEventListener("click",async()=>{const q=host().querySelector("#dlLivePollQuestion").value.trim(),opts=[...host().querySelectorAll("#dlLivePollOptions input")].map(x=>x.value.trim()).filter(Boolean);if(!q||opts.length<2){say("dlLivePollStatus","Enter a question and at least two options.");return;}try{await setDoc(pollRef,{question:q,options:opts,createdBy:s.u.uid,createdAt:Date.now(),nonce:crypto.randomUUID()});say("dlLivePollStatus","Poll published to this voice room.");}catch(e){say("dlLivePollStatus","Publish failed: "+e.message);}});
   host().querySelector("#dlLivePollCurrent").addEventListener("click",async e=>{const btn=e.target.closest("[data-live-vote]");if(!btn||mine!==null)return;try{await setDoc(doc(votesRef,s.u.uid),{uid:s.u.uid,optionIndex:Number(btn.dataset.liveVote),createdAt:Date.now()});}catch(err){say("dlLivePollStatus","Vote failed: "+err.message);}});
  }
- window.addEventListener("diamond-open-shared-app",e=>{if(e.detail==="whiteboard")whiteboard();if(e.detail==="livepoll")livePoll();});
+ async function trivia(){
+  const s=session();if(!s)return;stopWatch();
+  host().innerHTML=header("Room Trivia")+'<div class="dl-app-panel dl-shared-app"><p>Play a quick multiple-choice round with everyone in this voice room.</p><div class="dl-app-actions"><button id="dlTriviaNew" type="button">Start a new question</button></div><p id="dlTriviaStatus" role="status">Looking for the latest round…</p><div id="dlTriviaQuestion" class="dl-poll-result"></div><div id="dlTriviaScores"></div></div>';
+  const rounds=collection(db,"voiceRooms",s.r,"apps","trivia","rounds");
+  const latest=query(rounds,orderBy("createdAt","desc"),limit(1));let stopAnswers=null,answerDocs=[],roundId=null,round=null;
+  const questions=[
+   {q:"Which planet is known as the Red Planet?",a:["Venus","Mars","Jupiter","Mercury"],c:1},
+   {q:"How many sides does a hexagon have?",a:["Five","Six","Seven","Eight"],c:1},
+   {q:"Which ocean is the largest?",a:["Atlantic","Indian","Arctic","Pacific"],c:3},
+   {q:"What is the chemical symbol for gold?",a:["Ag","Au","Gd","Go"],c:1},
+   {q:"Which animal is the tallest in the world?",a:["Elephant","Giraffe","Ostrich","Camel"],c:1},
+   {q:"How many minutes are in two hours?",a:["100","110","120","140"],c:2}
+  ];
+  const stopRound=onSnapshot(latest,snap=>{const d=snap.docs[0];if(!d){round=null;roundId=null;show();return;}if(d.id!==roundId){if(stopAnswers)stopAnswers();roundId=d.id;round=d.data();answerDocs=[];stopAnswers=onSnapshot(collection(db,"voiceRooms",s.r,"apps","trivia","rounds",roundId,"answers"),a=>{answerDocs=a.docs.map(x=>x.data());show();},err=>say("dlTriviaStatus","Score sync failed: "+err.message));}else round=d.data();show();},err=>say("dlTriviaStatus","Trivia sync failed: "+err.message));
+  stop=()=>{stopRound();stopAnswers?.();};
+  function show(){const qel=host()?.querySelector("#dlTriviaQuestion"),scores=host()?.querySelector("#dlTriviaScores");if(!qel||!scores)return;if(!round){qel.textContent="No round yet. Start one!";scores.textContent="";return;}const mine=answerDocs.find(a=>a.uid===s.u.uid);qel.innerHTML="<strong>"+esc(round.question)+"</strong>"+round.options.map((o,i)=>'<button class="dl-poll-vote" type="button" data-trivia-answer="'+i+'" '+(mine?"disabled":"")+'>'+esc(o)+"</button>").join("")+(mine?"<small>Your answer: "+esc(round.options[mine.optionIndex])+"</small>":"<small>Choose one answer</small>");const correct=answerDocs.filter(a=>a.optionIndex===round.correctIndex).length;scores.textContent=answerDocs.length+" answered · "+correct+" correct";}
+  host().querySelector("#dlTriviaNew").addEventListener("click",async()=>{const q=questions[Math.floor(Math.random()*questions.length)];try{const id=String(Date.now())+"-"+Math.random().toString(36).slice(2,7);await setDoc(doc(db,"voiceRooms",s.r,"apps","trivia","rounds",id),{question:q.q,options:q.a,correctIndex:q.c,createdBy:s.u.uid,createdAt:Date.now()});say("dlTriviaStatus","New question shared with the room.");}catch(e){say("dlTriviaStatus","Could not start trivia: "+e.message);}});
+  host().querySelector("#dlTriviaQuestion").addEventListener("click",async e=>{const b=e.target.closest("[data-trivia-answer]");if(!b||answerDocs.some(a=>a.uid===s.u.uid)||!roundId)return;try{await setDoc(doc(db,"voiceRooms",s.r,"apps","trivia","rounds",roundId,"answers",s.u.uid),{uid:s.u.uid,optionIndex:Number(b.dataset.triviaAnswer),createdAt:Date.now()});}catch(err){say("dlTriviaStatus","Answer failed: "+err.message);}});
+ }
+ window.addEventListener("diamond-open-shared-app",e=>{if(e.detail==="whiteboard")whiteboard();if(e.detail==="livepoll")livePoll();if(e.detail==="trivia")trivia();});
 })();
