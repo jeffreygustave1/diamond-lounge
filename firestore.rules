@@ -730,8 +730,8 @@ service cloud.firestore {
           return request.auth != null
             && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
         }
-        allow read: if isVoiceParticipant();
-        allow create: if isVoiceParticipant()
+        allow read: if isVoiceParticipant() && appId == 'checklist';
+        allow create: if isVoiceParticipant() && appId == 'checklist'
           && request.resource.data.keys().hasOnly(['uid','text','done','createdAt'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.text is string
@@ -739,18 +739,18 @@ service cloud.firestore {
           && request.resource.data.text.size() <= 120
           && request.resource.data.done == false
           && request.resource.data.createdAt is number;
-        allow update: if isVoiceParticipant()
+        allow update: if isVoiceParticipant() && appId == 'checklist'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done'])
           && request.resource.data.done is bool;
-        allow delete: if isVoiceParticipant() && resource.data.uid == request.auth.uid;
+        allow delete: if isVoiceParticipant() && appId == 'checklist' && resource.data.uid == request.auth.uid;
       }
       match /rolls/{rollId} {
         function isVoiceParticipant() {
           return request.auth != null
             && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
         }
-        allow read: if isVoiceParticipant();
-        allow create: if isVoiceParticipant()
+        allow read: if isVoiceParticipant() && appId == 'dice';
+        allow create: if isVoiceParticipant() && appId == 'dice'
           && request.resource.data.keys().hasOnly(['uid','name','sides','results','createdAt'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.name is string
