@@ -1371,29 +1371,18 @@ async function answerIncomingCall(callSnapshot) {
     const caller = participants.get(data.callerUid);
 
     if (!localStream || !caller) {
-        // Stale call documents can outlive a participant's roster entry.
-        // This is an expected ignore path; avoid flooding the browser console.
-        if (!localStream) {
-            voiceDebug("incoming-call-skipped", {
-                callId: callSnapshot.id,
-                callerUid: data.callerUid || null,
-                reason: "local-stream-not-ready"
-            });
-        }
+        // Ignore stale call records silently; Firestore can replay them on snapshots.
         return;
     }
 
     if (caller.sessionId !== data.callerSessionId) {
-        voiceDebug("incoming-call-skipped", { callId: callSnapshot.id, callerUid: data.callerUid, reason: "caller-session-mismatch" });
         return;
     }
     if (data.calleeSessionId !== sessionId) {
-        voiceDebug("incoming-call-skipped", { callId: callSnapshot.id, callerUid: data.callerUid, reason: "callee-session-mismatch" });
         return;
     }
 
     if (!data.offer || peers.has(data.callerUid)) {
-        voiceDebug("incoming-call-skipped", { callId: callSnapshot.id, callerUid: data.callerUid, reason: !data.offer ? "offer-not-yet-written" : "peer-already-exists" });
         return;
     }
     voiceDebug("incoming-call-answer-start", { callId: callSnapshot.id, callerUid: data.callerUid });
