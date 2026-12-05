@@ -5175,8 +5175,10 @@ async function serverModerationLogDialog() {
     content.append(sfNode("p", "Review, search, and export this server's recent moderation actions."));
     const controls = document.createElement("div");
     controls.style.display = "grid";
-    controls.style.gridTemplateColumns = "minmax(0,1fr) minmax(150px,.55fr)";
+    controls.style.gridTemplateColumns = "repeat(auto-fit,minmax(min(100%,180px),1fr))";
     controls.style.gap = "8px";
+    controls.style.width = "100%";
+    controls.style.minWidth = "0";
     const searchInput = document.createElement("input");
     searchInput.type = "search";
     searchInput.placeholder = "Search member or moderator…";
