@@ -6056,6 +6056,23 @@ document.addEventListener("pointerdown", (event) => {
             });
             stage.classList.add("dl-media-stage-expanded");
             tile.classList.add("dl-media-expanded");
+
+            // Desktop: force the selected tile to the first flex row.
+            // Some legacy Watch-tile rules also assign order:-1, which can
+            // place Watch ahead of the selected tile. Inline important order
+            // keeps every normal direct child below the single expanded tile.
+            if (window.matchMedia("(min-width: 901px)").matches) {
+                Array.from(stage.children).forEach(child => {
+                    child.style.setProperty(
+                        "order",
+                        child === tile ? "-100" : "0",
+                        "important"
+                    );
+                });
+                stage.scrollTop = 0;
+                stage.scrollLeft = 0;
+            }
+
             tile.setAttribute("aria-expanded", "true");
             expandedTiles.add(tile);
             window.dispatchEvent(new CustomEvent("diamond-media-expanded-change"));
@@ -6068,6 +6085,13 @@ document.addEventListener("pointerdown", (event) => {
             expandedTiles.delete(tile);
             if (stage && !stage.querySelector(".dl-media-expanded")) {
                 stage.classList.remove("dl-media-stage-expanded");
+
+                // Remove only the temporary desktop ordering when expansion ends.
+                if (window.matchMedia("(min-width: 901px)").matches) {
+                    Array.from(stage.children).forEach(child => {
+                        child.style.removeProperty("order");
+                    });
+                }
             }
             window.dispatchEvent(new CustomEvent("diamond-media-expanded-change"));
         }
