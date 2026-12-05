@@ -613,7 +613,9 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = ("dl-card-menu-action " + className).trim();
-        button.textContent = label;
+        const resolveLabel = () => typeof label === "function" ? label() : label;
+        button.textContent = resolveLabel();
+        button.refreshLabel = () => { button.textContent = resolveLabel(); };
         button.addEventListener("click", event => {
             event.preventDefault();
             event.stopPropagation();
@@ -665,6 +667,13 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
         panel.append(note);
     }
 
+    (options.extraActions || []).forEach(action => {
+        if (action && typeof action.handler === "function") {
+            addAction(action.label || "More options", action.handler, action.className || "");
+        }
+    });
+    root.refreshActions = () => panel.querySelectorAll(".dl-card-menu-action").forEach(button => button.refreshLabel?.());
+
     const targets = () => {
         const result = typeof options.brightnessTargets === "function" ? options.brightnessTargets() : options.brightnessTargets;
         return (Array.isArray(result) ? result : [result]).filter(Boolean);
@@ -711,6 +720,8 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
         root.classList.toggle("is-open", opening);
         trigger.setAttribute("aria-expanded", String(opening));
         if (opening) {
+            root.refreshMute?.();
+            root.refreshActions?.();
             const rect = trigger.getBoundingClientRect();
             const panelHeight = Math.min(panel.scrollHeight || 260, window.innerHeight - 16);
             const left = Math.max(8, Math.min(window.innerWidth - 232, rect.right - 224));
@@ -2952,7 +2963,12 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         if (member.uid === user?.uid) tile.classList.add("is-self");
         window.diamondAttachCardMenu?.(tile, member.uid === user?.uid ? {
             brightnessTargets: () => [avatar, tile.querySelector(".created-server-embedded-video video")],
-            volumeUnavailable: "Your own microphone level is controlled by the voice controls."
+            volumeUnavailable: "Your own microphone level is controlled by the voice controls.",
+            extraActions: [
+                { label: () => muted ? "Unmute my microphone" : "Mute my microphone", handler: () => toggleMute(), className: "is-audio" },
+                { label: () => cameraOn ? "Turn my camera off" : "Turn my camera on", handler: () => void toggleCamera() },
+                { label: () => raisedHand ? "Lower my hand" : "Raise my hand", handler: () => toggleRaiseHand() }
+            ]
         } : {
             brightnessTargets: () => [avatar, tile.querySelector(".created-server-embedded-video video")],
             getMuted: () => Boolean(localPeerAudioMuted.get(member.uid)),
