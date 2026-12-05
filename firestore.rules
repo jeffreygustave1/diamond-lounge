@@ -417,7 +417,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['uid', 'inviteCode', 'displayName', 'createdAt'])
           && request.resource.data.uid == memberUid
           && request.resource.data.inviteCode is string
-          && request.resource.data.inviteCode.size() >= 8
+          && request.resource.data.inviteCode.size() >= 4
           && request.resource.data.inviteCode.size() <= 40
           && request.resource.data.displayName is string
           && request.resource.data.displayName.size() > 0
