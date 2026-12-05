@@ -592,35 +592,147 @@ function ensureScreenShareExpandControl(tile) {
     tile.append(button);
 }
 
-function ensureLocalMediaMuteControl(tile, uid) {
-    if (!tile || !uid || uid === user?.uid) return;
-    let button = tile.querySelector(":scope > .dl-member-video-mute");
-    if (!button) {
-        button = document.createElement("button");
+// Shared transparent per-card controls used by voice, camera, screen-share and Watch cards.
+window.diamondAttachCardMenu = function(tile, options = {}) {
+    if (!tile) return null;
+    tile.querySelector(":scope > .dl-card-menu")?.remove();
+    const root = document.createElement("div");
+    root.className = "dl-card-menu";
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "dl-card-menu-trigger";
+    trigger.textContent = "⋯";
+    trigger.setAttribute("aria-label", "Card options");
+    trigger.title = "Card options";
+    const panel = document.createElement("div");
+    panel.className = "dl-card-menu-panel";
+    panel.hidden = true;
+    const close = () => { panel.hidden = true; root.classList.remove("is-open"); trigger.setAttribute("aria-expanded", "false"); };
+    const addAction = (label, handler, className = "") => {
+        const button = document.createElement("button");
         button.type = "button";
-        button.className = "dl-member-video-mute";
-        button.dataset.peerUid = uid;
+        button.className = ("dl-card-menu-action " + className).trim();
+        button.textContent = label;
         button.addEventListener("click", event => {
             event.preventDefault();
             event.stopPropagation();
-            const nextMuted = !localPeerAudioMuted.get(uid);
+            handler?.();
+            close();
+        });
+        panel.append(button);
+        return button;
+    };
+    const addSlider = (label, initial, onChange, suffix = "%") => {
+        const wrap = document.createElement("label");
+        wrap.className = "dl-card-menu-slider";
+        const heading = document.createElement("span");
+        const name = document.createElement("span");
+        name.textContent = label;
+        const value = document.createElement("output");
+        value.textContent = Math.round(initial) + suffix;
+        heading.append(name, value);
+        const input = document.createElement("input");
+        input.type = "range";
+        input.min = "0";
+        input.max = "150";
+        input.step = "1";
+        input.value = String(Math.max(0, Math.min(150, Number(initial) || 0)));
+        input.addEventListener("input", () => {
+            value.textContent = input.value + suffix;
+            onChange?.(Number(input.value));
+        });
+        wrap.append(heading, input);
+        panel.append(wrap);
+        return input;
+    };
+
+    if (options.onMuteChange) {
+        let muteAction;
+        const refreshMute = () => {
+            const muted = Boolean(options.getMuted?.());
+            if (muteAction) muteAction.textContent = muted ? "Unmute audio" : "Mute audio";
+        };
+        muteAction = addAction(Boolean(options.getMuted?.()) ? "Unmute audio" : "Mute audio", () => {
+            options.onMuteChange(!Boolean(options.getMuted?.()));
+            refreshMute();
+        }, "is-audio");
+        root.refreshMute = refreshMute;
+    } else if (options.muteUnavailable) {
+        const note = document.createElement("p");
+        note.className = "dl-card-menu-note";
+        note.textContent = options.muteUnavailable;
+        panel.append(note);
+    }
+
+    const targets = () => {
+        const result = typeof options.brightnessTargets === "function" ? options.brightnessTargets() : options.brightnessTargets;
+        return (Array.isArray(result) ? result : [result]).filter(Boolean);
+    };
+    addSlider("Brightness", options.brightness ?? 100, value => {
+        targets().forEach(element => element.style.filter = "brightness(" + (value / 100) + ")");
+        tile.dataset.dlCardBrightness = String(value);
+    });
+    if (options.onVolumeChange) {
+        addSlider("Member volume", options.volume ?? 100, value => options.onVolumeChange(value), "%");
+    } else if (options.volumeUnavailable) {
+        const note = document.createElement("p");
+        note.className = "dl-card-menu-note";
+        note.textContent = options.volumeUnavailable;
+        panel.append(note);
+    }
+    addAction("Focus this card", () => tile.classList.toggle("dl-card-focused"));
+    addAction("Reset adjustments", () => {
+        targets().forEach(element => element.style.removeProperty("filter"));
+        tile.dataset.dlCardBrightness = "100";
+        const sliders = panel.querySelectorAll('input[type="range"]');
+        sliders.forEach((slider, index) => {
+            slider.value = "100";
+            const output = slider.parentElement?.querySelector("output");
+            if (output) output.textContent = "100%";
+            if (index === 0) targets().forEach(element => element.style.removeProperty("filter"));
+            else options.onVolumeChange?.(100);
+        });
+    });
+
+    trigger.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const opening = panel.hidden;
+        document.querySelectorAll(".dl-card-menu.is-open").forEach(menu => {
+            if (menu !== root) {
+                menu.classList.remove("is-open");
+                const menuPanel = menu.querySelector(".dl-card-menu-panel");
+                if (menuPanel) menuPanel.hidden = true;
+                menu.querySelector(".dl-card-menu-trigger")?.setAttribute("aria-expanded", "false");
+            }
+        });
+        panel.hidden = !opening;
+        root.classList.toggle("is-open", opening);
+        trigger.setAttribute("aria-expanded", String(opening));
+    });
+    panel.addEventListener("click", event => event.stopPropagation());
+    root.append(trigger, panel);
+    tile.append(root);
+    return { root, panel, trigger, close };
+};
+
+function ensureLocalMediaMuteControl(tile, uid) {
+    if (!tile || !uid || uid === user?.uid) return;
+    window.diamondAttachCardMenu?.(tile, {
+        brightnessTargets: () => [tile.querySelector("video")],
+        getMuted: () => Boolean(localPeerAudioMuted.get(uid)),
+        onMuteChange: nextMuted => {
             localPeerAudioMuted.set(uid, nextMuted);
             const remoteAudio = peers.get(uid)?.audio;
             if (remoteAudio) remoteAudio.muted = deafened || nextMuted;
-            document.querySelectorAll(`.dl-member-video-mute[data-peer-uid="${CSS.escape(uid)}"]`).forEach(control => {
-                control.textContent = nextMuted ? "🔇" : "🔊";
-                control.setAttribute("aria-label", nextMuted ? "Unmute this member for me" : "Mute this member for me");
-                control.setAttribute("aria-pressed", String(nextMuted));
-                control.title = nextMuted ? "Unmute member audio for me" : "Mute member audio for me";
-            });
-        });
-        tile.append(button);
-    }
-    const individuallyMuted = Boolean(localPeerAudioMuted.get(uid));
-    button.textContent = individuallyMuted ? "🔇" : "🔊";
-    button.setAttribute("aria-label", individuallyMuted ? "Unmute this member for me" : "Mute this member for me");
-    button.setAttribute("aria-pressed", String(individuallyMuted));
-    button.title = individuallyMuted ? "Unmute member audio for me" : "Mute member audio for me";
+            document.querySelectorAll(`.created-server-voice-tile[data-uid="${CSS.escape(uid)}"] .dl-card-menu`).forEach(menu => menu.refreshMute?.());
+        },
+        volume: Math.round((peers.get(uid)?.audio?.volume ?? 1) * 100),
+        onVolumeChange: value => {
+            const audio = peers.get(uid)?.audio;
+            if (audio) audio.volume = value / 100;
+        }
+    });
 }
 
 function attachRemoteVideo(uid, label, stream, kind = "camera") {
@@ -2796,34 +2908,32 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
 
         footer.append(identity, indicators);
 
-        // Per-member playback control: affects this listener's remote voice audio only.
-        const videoMute = document.createElement("button");
-        videoMute.type = "button";
-        videoMute.className = "dl-member-video-mute";
-        videoMute.textContent = localPeerAudioMuted.get(member.uid) ? "🔇" : "🔊";
-        videoMute.hidden = member.uid === user?.uid;
-        videoMute.dataset.peerUid = member.uid;
-        videoMute.setAttribute("aria-label", localPeerAudioMuted.get(member.uid) ? "Unmute this member for me" : "Mute this member for me");
-        videoMute.setAttribute("aria-pressed", String(Boolean(localPeerAudioMuted.get(member.uid))));
-        videoMute.title = localPeerAudioMuted.get(member.uid) ? "Unmute member audio for me" : "Mute member audio for me";
-        videoMute.addEventListener("click", event => {
-            event.preventDefault();
-            event.stopPropagation();
-            const nextMuted = !localPeerAudioMuted.get(member.uid);
-            localPeerAudioMuted.set(member.uid, nextMuted);
-            const remoteAudio = peers.get(member.uid)?.audio;
-            if (remoteAudio) remoteAudio.muted = deafened || nextMuted;
-            document.querySelectorAll(`.dl-member-video-mute[data-peer-uid="${CSS.escape(member.uid)}"]`).forEach(control => {
-                control.textContent = nextMuted ? "🔇" : "🔊";
-                control.setAttribute("aria-label", nextMuted ? "Unmute this member for me" : "Mute this member for me");
-                control.setAttribute("aria-pressed", String(nextMuted));
-                control.title = nextMuted ? "Unmute member audio for me" : "Mute member audio for me";
-            });
-        });
-        tile.append(avatar, footer, videoMute);
-
+        tile.append(avatar, footer);
         if (member.uid === user?.uid) tile.classList.add("is-self");
-        tileCache.set(member.uid, { tile, avatar, name, badges, indicators, videoMute });
+        window.diamondAttachCardMenu?.(tile, member.uid === user?.uid ? {
+            brightnessTargets: () => [avatar, tile.querySelector(".created-server-embedded-video video")],
+            volumeUnavailable: "Your own microphone level is controlled by the voice controls."
+        } : {
+            brightnessTargets: () => [avatar, tile.querySelector(".created-server-embedded-video video")],
+            getMuted: () => Boolean(localPeerAudioMuted.get(member.uid)),
+            onMuteChange: nextMuted => {
+                localPeerAudioMuted.set(member.uid, nextMuted);
+                const remoteAudio = peers.get(member.uid)?.audio;
+                if (remoteAudio) remoteAudio.muted = deafened || nextMuted;
+                tile.querySelector(".dl-card-menu")?.refreshMute?.();
+                document.querySelectorAll(".created-server-screen-share-tile").forEach(screenTile => {
+                    if (screenTile.querySelector("video")?.dataset.peerUid === member.uid) {
+                        screenTile.querySelector(".dl-card-menu")?.refreshMute?.();
+                    }
+                });
+            },
+            volume: Math.round((peers.get(member.uid)?.audio?.volume ?? 1) * 100),
+            onVolumeChange: value => {
+                const audio = peers.get(member.uid)?.audio;
+                if (audio) audio.volume = value / 100;
+            }
+        });
+        tileCache.set(member.uid, { tile, avatar, name, badges, indicators });
         tileRoots.set(member.uid, tile);
         return tile;
     }
@@ -2957,14 +3067,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         parts.tile.classList.toggle("is-self", member.uid === user?.uid);
         parts.tile.classList.toggle("is-muted", Boolean(member.muted));
         parts.tile.classList.toggle("has-raised-hand", Boolean(member.raisedHand));
-        if (parts.videoMute) {
-            const individuallyMuted = Boolean(localPeerAudioMuted.get(member.uid));
-            parts.videoMute.hidden = member.uid === user?.uid;
-            parts.videoMute.textContent = individuallyMuted ? "🔇" : "🔊";
-            parts.videoMute.setAttribute("aria-label", individuallyMuted ? "Unmute this member for me" : "Mute this member for me");
-            parts.videoMute.setAttribute("aria-pressed", String(individuallyMuted));
-            parts.videoMute.title = individuallyMuted ? "Unmute member audio for me" : "Mute member audio for me";
-        }
+        parts.tile.querySelector(".dl-card-menu")?.refreshMute?.();
 
         // Presence is authoritative for camera state. Some browsers do not
         // reliably emit a remote track "mute" event after replaceTrack(null),
