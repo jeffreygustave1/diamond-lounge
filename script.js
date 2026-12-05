@@ -4674,12 +4674,15 @@ async function serverMembersDialog() {
                 const row = document.createElement("section");
                 row.style.padding = "12px";
                 row.style.borderRadius = "9px";
-                row.style.background = "linear-gradient(135deg,rgba(255,255,255,.13),rgba(125,177,220,.07))";\n                row.style.border = "1px solid rgba(190,220,255,.18)";\n                row.style.backdropFilter = "blur(16px)";
+                row.style.background = "linear-gradient(135deg,rgba(255,255,255,.13),rgba(125,177,220,.07))";
+                row.style.border = "1px solid rgba(190,220,255,.18)";
+                row.style.backdropFilter = "blur(16px)";
                 const heading = sfNode("strong",
                     userData.displayName || userData.name ||
                     (uid === activeCreatedServerOwnerUid ? "Server Owner" : "Member"));
                 if (uid === activeCreatedServerOwnerUid) heading.textContent += " · Owner";
-                row.dataset.memberSearch = [userData.displayName, userData.name, uid].filter(Boolean).join(" ").toLowerCase();
+                const searchableRoleNames = (Array.isArray(memberData.roleIds) ? memberData.roleIds : []).map(id => roles.find(role => role.id === id)?.name || id);
+                row.dataset.memberSearch = [userData.displayName, userData.name, uid, ...searchableRoleNames].filter(Boolean).join(" ").toLowerCase();
                 row.append(heading);
 
                 if (canManageMembers && uid !== activeCreatedServerOwnerUid) {
@@ -4730,7 +4733,8 @@ async function serverMembersDialog() {
                                 });
                                 hasMemberRecord = true;
                             }
-                            await refreshServerMemberPermissions(serverId);\n                            status.textContent = "Saved";
+                            await refreshServerMemberPermissions(serverId);
+                            status.textContent = "Saved";
                         } catch (error) {
                             console.error("Member role assignment failed:", error);
                             status.textContent = "Could not save. Publish updated rules.";
@@ -4738,7 +4742,39 @@ async function serverMembersDialog() {
                             save.disabled = false;
                         }
                     };
-                    const kick = sfNode("button", "Remove Member");\n                    kick.className = "created-server-feature-action";\n                    kick.style.marginLeft = "8px";\n                    kick.onclick = async () => {\n                        const memberName = userData.displayName || userData.name || "this member";\n                        if (!confirm(`Remove ${memberName} from this server?`)) return;\n                        kick.disabled = true;\n                        try {\n                            const serverRef = doc(db, "servers", serverId);\n                            const latest = await getDoc(serverRef);\n                            const nextUids = (latest.data()?.memberUids || []).filter(memberUid => memberUid !== uid);\n                            await updateDoc(serverRef, { memberUids: nextUids });\n                            await deleteDoc(doc(db, "servers", serverId, "members", uid));\n                            try {\n                                await addDoc(collection(db, "servers", serverId, "auditLogs"), {\n                                    action: "member_removed",\n                                    targetUid: uid,\n                                    targetName: memberName,\n                                    actorUid: currentUser.uid,\n                                    actorName: currentUser.displayName || currentUser.email || "Server owner",\n                                    createdAt: serverTimestamp()\n                                });\n                            } catch (auditError) {\n                                console.error("Member-removal audit entry could not be saved:", auditError);\n                            }\n                            row.remove();\n                        } catch (error) {\n                            console.error("Member removal failed:", error);\n                            status.textContent = error.code === "permission-denied" ? "Firebase denied member removal." : "Member could not be removed.";\n                            kick.disabled = false;\n                        }\n                    };\n                    const timeout = sfNode("button", "Timeout 10 min");
+                    const kick = sfNode("button", "Remove Member");
+                    kick.className = "created-server-feature-action";
+                    kick.style.marginLeft = "8px";
+                    kick.onclick = async () => {
+                        const memberName = userData.displayName || userData.name || "this member";
+                        if (!confirm(`Remove ${memberName} from this server?`)) return;
+                        kick.disabled = true;
+                        try {
+                            const serverRef = doc(db, "servers", serverId);
+                            const latest = await getDoc(serverRef);
+                            const nextUids = (latest.data()?.memberUids || []).filter(memberUid => memberUid !== uid);
+                            await updateDoc(serverRef, { memberUids: nextUids });
+                            await deleteDoc(doc(db, "servers", serverId, "members", uid));
+                            try {
+                                await addDoc(collection(db, "servers", serverId, "auditLogs"), {
+                                    action: "member_removed",
+                                    targetUid: uid,
+                                    targetName: memberName,
+                                    actorUid: currentUser.uid,
+                                    actorName: currentUser.displayName || currentUser.email || "Server owner",
+                                    createdAt: serverTimestamp()
+                                });
+                            } catch (auditError) {
+                                console.error("Member-removal audit entry could not be saved:", auditError);
+                            }
+                            row.remove();
+                        } catch (error) {
+                            console.error("Member removal failed:", error);
+                            status.textContent = error.code === "permission-denied" ? "Firebase denied member removal." : "Member could not be removed.";
+                            kick.disabled = false;
+                        }
+                    };
+                    const timeout = sfNode("button", "Timeout 10 min");
                     timeout.className = "created-server-feature-action";
                     timeout.style.marginLeft = "8px";
                     timeout.onclick = async () => {
