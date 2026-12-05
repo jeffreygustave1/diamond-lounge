@@ -9412,3 +9412,21 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     flex: none !important;
   }
 }
+
+/* WATCH VIDEO GRID TRACK FIX — outrank the older ID-scoped two-row layout.
+   Desktop only; preserve the existing expanded tile dimensions and all mobile rules. */
+@media (min-width: 901px) {
+  #loungeVoiceStage.created-server-voice-stage > .dl-watch-voice-tile,
+  #createdServerVoiceStage.created-server-voice-stage > .dl-watch-voice-tile {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+  }
+
+  #loungeVoiceStage.created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen,
+  #createdServerVoiceStage.created-server-voice-stage > .dl-watch-voice-tile > .dl-watch-video-screen {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+}
