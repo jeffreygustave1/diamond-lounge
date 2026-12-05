@@ -9202,9 +9202,9 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     flex: 0 0 100% !important;
     width: 100% !important;
     max-width: 100% !important;
-    height: 56.25cqw !important;
-    min-height: 56.25cqw !important;
-    max-height: 56.25cqw !important;
+    height: 900px !important;
+    min-height: 900px !important;
+    max-height: 900px !important;
     aspect-ratio: auto !important;
     align-self: flex-start !important;
     flex-shrink: 0 !important;
@@ -9262,10 +9262,10 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     flex: 0 0 100% !important;
     width: 100% !important;
     max-width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    aspect-ratio: 16 / 9 !important;
+    height: 900px !important;
+    min-height: 900px !important;
+    max-height: 900px !important;
+    aspect-ratio: auto !important;
     align-self: flex-start !important;
     overflow: hidden !important;
     z-index: 3 !important;
