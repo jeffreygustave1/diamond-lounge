@@ -5374,14 +5374,28 @@ async function serverRolesDialog() {
     list.style.display = "flex";
     list.style.flexDirection = "column";
     list.style.gap = "8px";
-    content.append(sfNode("h3", "Existing roles"), list);
+    content.append(sfNode("h3", "Existing roles"));
+    const roleSearch = document.createElement("input");
+    roleSearch.type = "search";
+    roleSearch.placeholder = "Search roles or permissions…";
+    roleSearch.setAttribute("aria-label", "Search server roles");
+    const roleSummary = sfNode("small", "Loading roles…");
+    const exportRoles = sfNode("button", "Export Filtered Roles (CSV)");
+    exportRoles.className = "created-server-feature-action";
+    exportRoles.disabled = true;
+    content.append(roleSearch, roleSummary, exportRoles, list);
+    let roleEntries = [];
 
     async function renderRoles() {
         const snapshot = await getDocs(collection(db, "servers", serverId, "roles"));
-        list.replaceChildren();
-        const entries = snapshot.docs
+        roleEntries = snapshot.docs
             .map(entry => ({ id: entry.id, ...entry.data() }))
             .sort((a, b) => (b.position || 0) - (a.position || 0));
+        const term = roleSearch.value.trim().toLowerCase();
+        const entries = roleEntries.filter(role => !term || [role.name, role.id, ...(role.permissions || [])].join(" ").toLowerCase().includes(term));
+        roleSummary.textContent = entries.length + " of " + roleEntries.length + " roles shown.";
+        exportRoles.disabled = entries.length === 0;
+        list.replaceChildren();
         entries.forEach(role => {
             const row = document.createElement("div");
             row.style.display = "flex";
@@ -5389,8 +5403,10 @@ async function serverRolesDialog() {
             row.style.flexWrap = "wrap";
             row.style.gap = "8px";
             row.style.padding = "10px";
-            row.style.background = "#232428";
-            row.style.borderRadius = "8px";
+            row.style.background = "linear-gradient(135deg,rgba(255,255,255,.13),rgba(125,177,220,.07))";
+            row.style.border = "1px solid rgba(190,220,255,.18)";
+            row.style.backdropFilter = "blur(16px)";
+            row.style.borderRadius = "12px";
             const dot = document.createElement("span");
             dot.style.width = "10px";
             dot.style.height = "10px";
@@ -5447,6 +5463,24 @@ async function serverRolesDialog() {
             list.append(row);
         });
     }
+
+    roleSearch.addEventListener("input", renderRoles);
+    exportRoles.onclick = () => {
+        const term = roleSearch.value.trim().toLowerCase();
+        const filtered = roleEntries.filter(role => !term || [role.name, role.id, ...(role.permissions || [])].join(" ").toLowerCase().includes(term));
+        const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+        const rows = [["Role name", "Role ID", "Color", "Permissions", "Built-in"]];
+        filtered.forEach(role => rows.push([role.name || role.id, role.id, role.color || "", (role.permissions || []).join("; "), role.id === "owner" || !!role.managed ? "Yes" : "No"]));
+        const csv = rows.map(row => row.map(quote).join(",")).join("\\r\\n");
+        const url = URL.createObjectURL(new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "diamond-lounge-server-roles-" + serverId + ".csv";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
 
     await renderRoles();
 }
