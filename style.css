@@ -9693,3 +9693,70 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   .dl-card-menu { right:6px!important; bottom:6px!important; }
   .dl-card-menu-trigger { width:34px!important; height:34px!important; font-size:27px!important; opacity:1!important; }
 }
+
+
+/* Diamond Lounge gold clear-glass card menu — hover reveal on pointer devices. */
+.dl-card-menu {
+  opacity:0!important;
+  visibility:hidden!important;
+  transition:opacity .16s ease,visibility .16s ease!important;
+}
+.created-server-voice-tile:hover > .dl-card-menu,
+.created-server-screen-share-tile:hover > .dl-card-menu,
+.dl-watch-voice-tile:hover > .dl-card-menu,
+.created-server-voice-tile:focus-within > .dl-card-menu,
+.created-server-screen-share-tile:focus-within > .dl-card-menu,
+.dl-watch-voice-tile:focus-within > .dl-card-menu,
+.dl-card-menu.is-open {
+  opacity:1!important;
+  visibility:visible!important;
+}
+.dl-card-menu-trigger {
+  opacity:0!important;
+  color:#f4d58a!important;
+  text-shadow:0 0 8px rgba(224,181,92,.55),0 1px 4px rgba(0,0,0,.65)!important;
+}
+.created-server-voice-tile:hover > .dl-card-menu .dl-card-menu-trigger,
+.created-server-screen-share-tile:hover > .dl-card-menu .dl-card-menu-trigger,
+.dl-watch-voice-tile:hover > .dl-card-menu .dl-card-menu-trigger,
+.created-server-voice-tile:focus-within > .dl-card-menu .dl-card-menu-trigger,
+.created-server-screen-share-tile:focus-within > .dl-card-menu .dl-card-menu-trigger,
+.dl-watch-voice-tile:focus-within > .dl-card-menu .dl-card-menu-trigger,
+.dl-card-menu.is-open .dl-card-menu-trigger {
+  opacity:1!important;
+}
+.dl-card-menu-trigger:hover,
+.dl-card-menu-trigger:focus-visible {
+  color:#ffe7a8!important;
+  background:transparent!important;
+  outline:1px solid rgba(230,190,105,.68)!important;
+  box-shadow:0 0 12px rgba(218,174,83,.22)!important;
+}
+.dl-card-menu-panel {
+  border:1px solid rgba(226,190,116,.52)!important;
+  background:linear-gradient(145deg,rgba(255,249,231,.19),rgba(21,25,35,.72))!important;
+  color:#fff9e9!important;
+  box-shadow:0 12px 38px rgba(0,0,0,.32),inset 0 1px rgba(255,239,198,.22),0 0 18px rgba(214,174,94,.12)!important;
+  backdrop-filter:blur(28px) saturate(165%)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(165%)!important;
+}
+.dl-card-menu-action {
+  border:1px solid rgba(226,190,116,.22)!important;
+  background:rgba(255,248,226,.075)!important;
+  color:#fff8e8!important;
+}
+.dl-card-menu-action:hover {
+  background:rgba(224,184,103,.19)!important;
+  border-color:rgba(238,202,128,.58)!important;
+}
+.dl-card-menu-slider,
+.dl-card-menu-note { color:rgba(255,248,230,.9)!important; }
+.dl-card-menu-slider output { color:#f2d28d!important; }
+.dl-card-menu-slider input[type=range] { accent-color:#d8b36b!important; }
+@media (hover:none), (max-width:900px) {
+  .dl-card-menu {
+    opacity:1!important;
+    visibility:visible!important;
+  }
+  .dl-card-menu-trigger { opacity:.9!important; }
+}
