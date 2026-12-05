@@ -6251,3 +6251,9 @@ document.addEventListener("pointerdown", (event) => {
 })();
 
 /* Desktop tile geometry is controlled by the desktop-only rules in style.css. */
+
+
+// Shared entry points for voice and Watch member-card menus.
+// These call the same profile and conversation flows used by the Direct Messages UI.
+window.diamondOpenMemberProfile = member => openDmMemberProfile(member);
+window.diamondOpenMemberConversation = member => openConversation(member);
