@@ -1834,18 +1834,39 @@ function renderIncomingFriendRequests() {
                     initiatedBy: currentUser.uid, createdAt: serverTimestamp()
                 });
                 await deleteDoc(doc(db, "friendRequests", pairId));
+                if (dmStatus) {
+                    dmStatus.textContent = "Friend request accepted.";
+                    dmStatus.classList.remove("error");
+                }
+                accept.textContent = "Accepted";
             } catch (error) {
                 console.error("Accept friend request failed:", error);
                 accept.disabled = false;
-                if (dmStatus) dmStatus.textContent = "Couldn't accept this friend request (" + (error.code || "error") + ").";
+                if (dmStatus) {
+                    dmStatus.textContent = "Couldn't accept this friend request (" + (error.code || "error") + ").";
+                    dmStatus.classList.add("error");
+                }
             }
         });
         const decline = document.createElement("button");
         decline.type = "button"; decline.textContent = "Decline";
         decline.addEventListener("click", async () => {
             decline.disabled = true;
-            try { await deleteDoc(doc(db, "friendRequests", request.id)); }
-            catch (error) { console.error("Decline friend request failed:", error); decline.disabled = false; }
+            try {
+                await deleteDoc(doc(db, "friendRequests", request.id));
+                if (dmStatus) {
+                    dmStatus.textContent = "Friend request declined.";
+                    dmStatus.classList.remove("error");
+                }
+                decline.textContent = "Declined";
+            } catch (error) {
+                console.error("Decline friend request failed:", error);
+                decline.disabled = false;
+                if (dmStatus) {
+                    dmStatus.textContent = "Couldn't decline this friend request (" + (error.code || "error") + ").";
+                    dmStatus.classList.add("error");
+                }
+            }
         });
         row.append(name, accept, decline);
         host.appendChild(row);
