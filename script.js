@@ -4631,6 +4631,14 @@ async function serverMembersDialog() {
             .map(entry => ({ id: entry.id, ...entry.data() }))
             .filter(role => role.id !== "owner");
         content.replaceChildren();
+        const memberSearch = document.createElement("input");
+        memberSearch.type = "search";
+        memberSearch.placeholder = "Search server members by name or ID…";
+        memberSearch.setAttribute("aria-label", "Search server members");
+        const memberSummary = sfNode("small", memberUids.length + " server members");
+        memberSummary.style.display = "block";
+        memberSummary.style.margin = "6px 0 12px";
+        content.append(memberSearch, memberSummary);
         if (canManageMembers) {
             const banListButton = sfNode("button", "View Ban List");
             banListButton.className = "created-server-feature-action";
@@ -4671,6 +4679,7 @@ async function serverMembersDialog() {
                     userData.displayName || userData.name ||
                     (uid === activeCreatedServerOwnerUid ? "Server Owner" : "Member"));
                 if (uid === activeCreatedServerOwnerUid) heading.textContent += " · Owner";
+                row.dataset.memberSearch = [userData.displayName, userData.name, uid].filter(Boolean).join(" ").toLowerCase();
                 row.append(heading);
 
                 if (canManageMembers && uid !== activeCreatedServerOwnerUid) {
@@ -4799,6 +4808,18 @@ async function serverMembersDialog() {
             }
         }
         content.append(list);
+        const filterMembers = () => {
+            const term = memberSearch.value.trim().toLowerCase();
+            let visible = 0;
+            [...list.children].forEach(row => {
+                const matches = !term || (row.dataset.memberSearch || "").includes(term);
+                row.hidden = !matches;
+                if (matches) visible++;
+            });
+            memberSummary.textContent = visible + " of " + memberUids.length + " server members shown.";
+        };
+        memberSearch.addEventListener("input", filterMembers);
+        filterMembers();
     } catch (error) {
         console.error("Server member list failed:", error);
         content.textContent = "Members could not be loaded. Firebase permissions may need updating.";
