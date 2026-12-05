@@ -4874,7 +4874,7 @@ async function serverTimeoutListDialog() {
     }
     const serverId = activeCreatedServerId;
     const content = serverFeatureDialog("Server Timeouts");
-    content.append(sfNode("p", "Active timeouts for this server. Expired entries can be cleared here."));
+    content.append(sfNode("p", "Review active timeouts or clear expired timeout records."));
     const list = document.createElement("div");
     list.style.display = "flex";
     list.style.flexDirection = "column";
@@ -4884,7 +4884,29 @@ async function serverTimeoutListDialog() {
         const snapshot = await getDocs(collection(db, "servers", serverId, "timeouts"));
         if (activeCreatedServerId !== serverId || !content.isConnected) return;
         list.replaceChildren();
-        const active = snapshot.docs.filter(entry => Number(entry.data().timeoutUntil || 0) > Date.now());
+        const now = Date.now();
+        const active = snapshot.docs.filter(entry => Number(entry.data().timeoutUntil || 0) > now);
+        const expired = snapshot.docs.filter(entry => Number(entry.data().timeoutUntil || 0) <= now);
+        if (expired.length) {
+            const clearExpired = sfNode("button", "Clear Expired (" + expired.length + ")");
+            clearExpired.className = "created-server-feature-action";
+            clearExpired.style.marginBottom = "8px";
+            clearExpired.onclick = async () => {
+                if (!confirm("Delete " + expired.length + " expired timeout record(s)? This will not affect active timeouts.")) return;
+                clearExpired.disabled = true;
+                try {
+                    await Promise.all(expired.map(entry => deleteDoc(doc(db, "servers", serverId, "timeouts", entry.id))));
+                    clearExpired.remove();
+                } catch (error) {
+                    console.error("Expired timeout cleanup failed:", error);
+                    clearExpired.disabled = false;
+                    alert(error.code === "permission-denied"
+                        ? "Cleanup denied. Publish the latest Firestore rules."
+                        : "Expired timeout records could not be cleared.");
+                }
+            };
+            list.append(clearExpired);
+        }
         if (!active.length) {
             list.append(sfNode("p", "No active timeouts."));
             return;
