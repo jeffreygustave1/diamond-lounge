@@ -4684,6 +4684,7 @@ async function serverMembersDialog() {
                 if (uid === activeCreatedServerOwnerUid) heading.textContent += " · Owner";
                 const searchableRoleNames = (Array.isArray(memberData.roleIds) ? memberData.roleIds : []).map(id => roles.find(role => role.id === id)?.name || id);
                 exportRows.push({ name: userData.displayName || userData.name || (uid === activeCreatedServerOwnerUid ? "Server Owner" : "Member"), uid, roles: uid === activeCreatedServerOwnerUid ? "Owner" : (searchableRoleNames.join("; ") || "Member"), joinedAt: memberData.joinedAt?.toDate ? memberData.joinedAt.toDate().toISOString() : "" });
+                row.dataset.memberUid = uid;
                 row.dataset.memberSearch = [userData.displayName, userData.name, uid, ...searchableRoleNames].filter(Boolean).join(" ").toLowerCase();
                 row.append(heading);
 
@@ -4852,7 +4853,7 @@ async function serverMembersDialog() {
             exportButton.style.margin = "10px 0";
             exportButton.onclick = () => {
                 const visibleRows = exportRows.filter(item => {
-                    const row = [...list.children].find(node => node.dataset.memberSearch?.includes(item.uid.toLowerCase()));
+                    const row = [...list.children].find(node => node.dataset.memberUid === item.uid);
                     return row ? !row.hidden : true;
                 });
                 const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
