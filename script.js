@@ -4052,7 +4052,7 @@ addServerChannelButton?.addEventListener("click", () => void createCreatedServer
 document.getElementById("addServerTextChannelButton")?.addEventListener("click", () => void createCreatedServerChannel("text"));
 document.getElementById("addServerVoiceChannelButton")?.addEventListener("click", () => void createCreatedServerChannel("voice"));
 
-document.querySelectorAll("[data-server-menu-action]").forEach(button => button.addEventListener("click", () => { const a=button.dataset.serverMenuAction; if(a==="channel")void createCreatedServerChannel(); if(a==="invite")void serverInviteDialog(); if(a==="settings")void serverSettingsDialog(); if(a==="members")void serverMembersDialog(); if(a==="roles")void serverRolesDialog(); if(a==="category")void createCreatedServerChannel("category"); if(a==="event")void serverEventsDialog(); }));
+document.querySelectorAll("[data-server-menu-action]").forEach(button => button.addEventListener("click", () => { const a=button.dataset.serverMenuAction; if(a==="channel")void createCreatedServerChannel(); if(a==="invite")void serverInviteDialog(); if(a==="settings")void serverSettingsDialog(); if(a==="members")void serverMembersDialog(); if(a==="moderation")void serverModerationLogDialog(); if(a==="roles")void serverRolesDialog(); if(a==="category")void createCreatedServerChannel("category"); if(a==="event")void serverEventsDialog(); }));
 
 let defaultVoiceChatStop = null;
 
@@ -4752,6 +4752,57 @@ async function serverMembersDialog() {
     } catch (error) {
         console.error("Server member list failed:", error);
         content.textContent = "Members could not be loaded. Firebase permissions may need updating.";
+    }
+}
+
+async function serverModerationLogDialog() {
+    if (!activeCreatedServerId || !currentUser) return;
+    if (activeCreatedServerOwnerUid !== currentUser.uid) {
+        alert("Only the server owner can view the moderation log.");
+        return;
+    }
+    const serverId = activeCreatedServerId;
+    const content = serverFeatureDialog("Moderation Log");
+    content.append(sfNode("p", "Recent moderation actions for this server."));
+    const list = document.createElement("div");
+    list.style.display = "flex";
+    list.style.flexDirection = "column";
+    list.style.gap = "9px";
+    content.append(list);
+    try {
+        const entries = await getDocs(query(
+            collection(db, "servers", serverId, "auditLogs"),
+            orderBy("createdAt", "desc"),
+            limit(50)
+        ));
+        if (activeCreatedServerId !== serverId || !content.isConnected) return;
+        list.replaceChildren();
+        if (entries.empty) {
+            list.append(sfNode("p", "No moderation actions recorded yet."));
+            return;
+        }
+        entries.forEach(entry => {
+            const data = entry.data();
+            const card = document.createElement("article");
+            card.style.padding = "12px";
+            card.style.borderRadius = "12px";
+            card.style.border = "1px solid rgba(190,220,255,.2)";
+            card.style.background = "linear-gradient(135deg,rgba(255,255,255,.12),rgba(125,177,220,.06))";
+            const action = data.action === "member_banned" ? "Banned member" : String(data.action || "Moderation action");
+            const target = data.targetName || data.targetUid || "Unknown member";
+            const when = data.createdAt?.toDate ? data.createdAt.toDate().toLocaleString() : "Time unavailable";
+            card.append(
+                sfNode("strong", action + " · " + target),
+                sfNode("p", "By: " + (data.actorUid || "Unknown moderator")),
+                sfNode("small", when)
+            );
+            list.append(card);
+        });
+    } catch (error) {
+        console.error("Moderation log load failed:", error);
+        list.textContent = error.code === "permission-denied"
+            ? "Access denied. Publish the latest Firestore rules to enable owner-only moderation logs."
+            : "Moderation log could not be loaded. Please try again.";
     }
 }
 
