@@ -1012,6 +1012,11 @@ async function consumeServerInviteFromUrl() {
         }
 
         const serverData = serverSnapshot.data();
+        const banSnapshot = await getDoc(doc(db, "servers", serverId, "bans", currentUser.uid));
+        if (banSnapshot.exists()) {
+            alert("You are banned from this server and cannot rejoin.");
+            return;
+        }
         const memberUids = serverData.memberUids || [];
         const url = new URL(window.location.href);
         ["serverInvite", "invite", "inviteChannel", "serverInvite"].forEach(key => url.searchParams.delete(key));
@@ -4317,10 +4322,15 @@ function renderServerJoinRequestsDialog() {
                 const requestRef = doc(db, "servers", serverId, "joinRequests", request.uid);
                 const memberRef = doc(db, "servers", serverId, "members", request.uid);
                 await runTransaction(db, async transaction => {
-                    const [serverSnapshot, requestSnapshot] = await Promise.all([
+                    const banRef = doc(db, "servers", serverId, "bans", request.uid);
+                    const [serverSnapshot, requestSnapshot, banSnapshot] = await Promise.all([
                         transaction.get(serverRef),
-                        transaction.get(requestRef)
+                        transaction.get(requestRef),
+                        transaction.get(banRef)
                     ]);
+                    if (banSnapshot.exists()) {
+                        throw new Error("This member is banned and cannot be approved.");
+                    }
                     if (!serverSnapshot.exists() || !requestSnapshot.exists()) {
                         throw new Error("This request is no longer pending.");
                     }
