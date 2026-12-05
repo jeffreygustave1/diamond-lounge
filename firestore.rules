@@ -693,7 +693,7 @@ service cloud.firestore {
         return request.auth != null
           && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
       }
-      allow read: if isVoiceParticipant() && appId in ['whiteboard', 'poll', 'trivia', 'checklist', 'dice'];
+      allow read: if isVoiceParticipant() && appId in ['whiteboard', 'poll', 'trivia', 'checklist', 'dice', 'wordchain'];
       allow create, update: if isVoiceParticipant() && appId == 'poll'
         && request.resource.data.keys().hasOnly(['question','options','createdBy','createdAt','nonce'])
         && request.resource.data.question is string
@@ -760,6 +760,260 @@ service cloud.firestore {
           && request.resource.data.results is list
           && request.resource.data.results.size() >= 1
           && request.resource.data.results.size() <= 5
+          && request.resource.data.createdAt is number;
+        allow update, delete: if false;
+      }
+      match /words/{wordId} {
+        function isVoiceParticipant() {
+          return request.auth != null
+            && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
+        }
+        allow read: if isVoiceParticipant() && appId == 'wordchain';
+        allow create: if isVoiceParticipant() && appId == 'wordchain'
+          && request.resource.data.keys().hasOnly(['uid','name','word','createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 80
+          && request.resource.data.word is string
+          && request.resource.data.word.matches('^[a-zA-Z]{2,24}
+        function isVoiceParticipant() {
+          return request.auth != null
+            && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
+        }
+        allow read: if isVoiceParticipant();
+        allow create: if isVoiceParticipant()
+          && request.resource.data.keys().hasOnly(['question','options','correctIndex','createdBy','createdAt'])
+          && request.resource.data.question is string
+          && request.resource.data.question.size() > 0
+          && request.resource.data.question.size() <= 200
+          && request.resource.data.options is list
+          && request.resource.data.options.size() == 4
+          && request.resource.data.correctIndex is int
+          && request.resource.data.correctIndex >= 0
+          && request.resource.data.correctIndex <= 3
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt is number;
+        allow update, delete: if false;
+        match /answers/{memberUid} {
+          function isVoiceParticipant() {
+            return request.auth != null
+              && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
+          }
+          allow read: if isVoiceParticipant();
+          allow create: if isVoiceParticipant()
+            && request.auth.uid == memberUid
+            && request.resource.data.keys().hasOnly(['uid','optionIndex','createdAt'])
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.optionIndex is int
+            && request.resource.data.optionIndex >= 0
+            && request.resource.data.optionIndex <= 3
+            && request.resource.data.createdAt is number;
+          allow update, delete: if false;
+        }
+      }
+      match /votes/{memberUid} {
+        function isVoiceParticipant() {
+          return request.auth != null
+            && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
+        }
+        allow read: if isVoiceParticipant();
+        allow create: if isVoiceParticipant()
+          && request.auth.uid == memberUid
+          && request.resource.data.keys().hasOnly(['uid','optionIndex','createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.optionIndex is int
+          && request.resource.data.optionIndex >= 0
+          && request.resource.data.createdAt is number;
+        allow update, delete: if false;
+      }
+    }
+
+    match /voiceRooms/{roomId}/watch/state {
+      function isVoiceParticipant() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
+      }
+      allow read: if request.auth != null;
+      allow create, update: if isVoiceParticipant()
+        && request.resource.data.keys().hasOnly(['videoId', 'action', 'position', 'updatedAt', 'updatedBy'])
+        && (request.resource.data.videoId == null || request.resource.data.videoId is string)
+        && request.resource.data.action in ['play', 'pause', 'clear']
+        && request.resource.data.position is number
+        && request.resource.data.updatedAt is number
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        function isVoiceParticipant() {
+          return request.auth != null
+            && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
+        }
+        allow read: if isVoiceParticipant();
+        allow create: if isVoiceParticipant()
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 80
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    match /voiceRooms/{roomId}/watch/state/videos/{memberUid} {
+      function isVoiceParticipant() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
+      }
+      allow read: if isVoiceParticipant();
+      allow create, update: if isVoiceParticipant()
+        && request.auth.uid == memberUid
+        && request.resource.data.keys().hasOnly(['videoId','action','position','updatedAt','updatedBy','name'])
+        && request.resource.data.videoId is string
+        && request.resource.data.videoId.size() >= 6
+        && request.resource.data.videoId.size() <= 20
+        && request.resource.data.action in ['play','pause']
+        && request.resource.data.position is number
+        && request.resource.data.updatedAt is number
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80;
+      // Owners may clean up their own Watch card even after voice presence is removed.
+      allow delete: if request.auth != null && request.auth.uid == memberUid;
+    }
+    match /voiceRooms/{roomId}/calls/{callId} {
+      allow read: if request.auth != null
+        && (
+          resource.data.callerUid == request.auth.uid
+          || resource.data.calleeUid == request.auth.uid
+        );
+
+      allow create: if request.auth != null
+        && request.resource.data.callerUid == request.auth.uid
+        && request.resource.data.calleeUid is string
+        && request.resource.data.calleeUid != request.auth.uid
+        && request.resource.data.callerSessionId is string
+        && request.resource.data.calleeSessionId is string
+        && request.resource.data.offer == null
+        && request.resource.data.answer == null
+        && request.resource.data.createdAt is number;
+
+      allow update: if request.auth != null
+        && request.resource.data.callerUid == resource.data.callerUid
+        && request.resource.data.calleeUid == resource.data.calleeUid
+        && (
+          (
+            request.auth.uid == resource.data.callerUid
+            && request.resource.data.diff(resource.data)
+              .affectedKeys().hasOnly(['offer'])
+            && request.resource.data.offer is map
+            && request.resource.data.offer.type == 'offer'
+            && request.resource.data.offer.sdp is string
+          )
+          ||
+          (
+            request.auth.uid == resource.data.calleeUid
+            && request.resource.data.diff(resource.data)
+              .affectedKeys().hasOnly(['answer'])
+            && request.resource.data.answer is map
+            && request.resource.data.answer.type == 'answer'
+            && request.resource.data.answer.sdp is string
+          )
+        );
+
+      allow delete: if request.auth != null
+        && request.auth.uid == resource.data.callerUid;
+
+      match /candidates/{candidateId} {
+        function callData() {
+          return get(
+            /databases/$(database)/documents/voiceRooms/$(roomId)/calls/$(callId)
+          ).data;
+        }
+
+        function isCallParticipant() {
+          return request.auth != null
+            && (
+              callData().callerUid == request.auth.uid
+              || callData().calleeUid == request.auth.uid
+            );
+        }
+
+        allow read: if isCallParticipant();
+
+        allow create: if isCallParticipant()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.candidate is map;
+
+        allow update: if false;
+
+        allow delete: if isCallParticipant()
+          && resource.data.uid == request.auth.uid;
+      }
+    }
+
+    // Private DM calling: each call is visible only to its two participants.
+    match /dmCalls/{callId} {
+      function isParticipant() {
+        return isMemberAccount()
+          && request.auth.uid in resource.data.participants;
+      }
+      allow read: if isParticipant();
+      allow create: if isMemberAccount()
+        && request.resource.data.keys().hasOnly(['callerUid','calleeUid','callerName','participants','callType','status','createdAt'])
+        && request.resource.data.callerUid == request.auth.uid
+        && request.resource.data.calleeUid is string
+        && request.resource.data.calleeUid != request.auth.uid
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.participants.hasAll([request.auth.uid,request.resource.data.calleeUid])
+        && request.resource.data.callType in ['audio','video']
+        && request.resource.data.status == 'ringing'
+        && request.resource.data.createdAt == request.time;
+      allow update: if isParticipant() && (
+        (request.auth.uid == resource.data.callerUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['offer'])
+          && request.resource.data.offer is map
+          && request.resource.data.offer.type == 'offer'
+          && request.resource.data.offer.sdp is string)
+        || (request.auth.uid == resource.data.calleeUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer','status'])
+          && request.resource.data.answer is map
+          && request.resource.data.answer.type == 'answer'
+          && request.resource.data.answer.sdp is string
+          && request.resource.data.status == 'accepted')
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status in ['ended','declined'])
+      );
+      allow delete: if false;
+      match /{candidateCollection}/{candidateId} {
+        function parentCall() {
+          return get(/databases/$(database)/documents/dmCalls/$(callId)).data;
+        }
+        function participant() {
+          return isMemberAccount() && request.auth.uid in parentCall().participants;
+        }
+        allow read: if participant() && candidateCollection in ['callerCandidates','calleeCandidates'];
+        allow create: if participant()
+          && candidateCollection in ['callerCandidates','calleeCandidates']
+          && request.resource.data.keys().hasOnly(['candidate'])
+          && request.resource.data.candidate is map;
+        allow update, delete: if false;
+      }
+    }
+    // Premium cosmetics entitlements: user can read their own flags; client writes forbidden.
+    match /premiumEntitlements/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+  }
+}
+)
           && request.resource.data.createdAt is number;
         allow update, delete: if false;
       }
