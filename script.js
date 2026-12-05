@@ -5074,7 +5074,7 @@ async function serverModerationLogDialog() {
     searchInput.setAttribute("aria-label", "Search moderation log");
     const actionFilter = document.createElement("select");
     actionFilter.setAttribute("aria-label", "Filter moderation actions");
-    [["all","All actions"],["member_banned","Bans"],["member_unbanned","Unbans"],["member_timed_out","Timeouts"],["member_timeout_ended","Ended timeouts"]].forEach(([value,label]) => {
+    [["all","All actions"],["member_banned","Bans"],["member_unbanned","Unbans"],["member_removed","Member removals"],["member_timed_out","Timeouts"],["member_timeout_ended","Ended timeouts"]].forEach(([value,label]) => {
         const option = document.createElement("option");
         option.value = value;
         option.textContent = label;
