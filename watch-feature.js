@@ -969,7 +969,14 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
         if(items.length)hint.textContent="Choose a result to play it in your voice room.";
       } catch(error) {
         console.warn(sourceType+" search failed:",error);
-        hint.textContent="Search is temporarily unavailable. Try again or use the separate Video link card.";
+        hint.textContent="The public search catalogs could not be reached. You can still open the matching YouTube search:";
+        const fallback = document.createElement("a");
+        fallback.href = (sourceType === "music" ? "https://music.youtube.com/search?q=" : "https://www.youtube.com/results?search_query=") + encodeURIComponent(term);
+        fallback.target = "_blank";
+        fallback.rel = "noopener noreferrer";
+        fallback.className = "dl-watch-search-fallback";
+        fallback.textContent = sourceType === "music" ? "Open YouTube Music results ↗" : "Open YouTube results ↗";
+        hint.append(" ",fallback);
       } finally {button.disabled=false;button.textContent="Search";}
     });
   }
