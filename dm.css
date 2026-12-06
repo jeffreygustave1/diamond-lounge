@@ -592,7 +592,7 @@ body.dm-mode #dmSidebar .dm-contact-request-actions button{
   padding:5px 9px;
   color:#eaf4ff;
   background:rgba(120,170,220,.10);
-  font:600 11px/1.2 inherit;
+  font-family:inherit;font-size:11px;font-weight:600;line-height:1.2;
   cursor:pointer;
 }
 body.dm-mode #dmSidebar .dm-contact-request-actions button.primary{
