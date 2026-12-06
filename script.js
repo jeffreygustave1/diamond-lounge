@@ -1902,7 +1902,7 @@ function renderMembers() {
     const byUid = new Map(members.map(member => [member.uid, member]));
     const incomingUids = dmIncomingFriendRequests.map(request => request.senderUid).filter(Boolean);
     const visible = [...new Set([...dmFriendUids, ...dmConversationUids, ...incomingUids, ...dmOutgoingFriendUids])]
-        .filter(uid => !dmHiddenUids.has(uid))
+        .filter(uid => !dmHiddenUids.has(uid) || incomingUids.includes(uid) || dmOutgoingFriendUids.has(uid))
         .map(uid => byUid.get(uid)).filter(Boolean);
 
     if (!visible.length) {
