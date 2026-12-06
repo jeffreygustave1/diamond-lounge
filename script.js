@@ -71,6 +71,7 @@ const dmMessageInput = document.getElementById("dmMessageInput");
 const dmSendButton = document.getElementById("dmSendButton");
 const dmStatus = document.getElementById("dmStatus");
 
+const discoverServersButton = document.getElementById("discoverServersButton");
 const createServerButton = document.getElementById("createServerButton");
 const serverModal = document.getElementById("serverModal");
 const closeServerModalButton = document.getElementById("closeServerModal");
@@ -2566,6 +2567,213 @@ await setDoc(
         }
     }
 });
+
+// ==================================================
+// SERVER DISCOVERY — PUBLIC JOIN + PRIVATE REQUESTS
+// ==================================================
+
+function renderServerDiscoveryRows(content, servers, searchTerm = "", filter = "all") {
+    const normalized = searchTerm.trim().toLowerCase();
+    const visible = servers
+        .filter(server => server.ownerUid !== currentUser?.uid)
+        .filter(server => filter === "all" || server.visibility === filter)
+        .filter(server => !normalized || String(server.name || "").toLowerCase().includes(normalized))
+        .sort((a, b) => (Number(b.memberCount) - Number(a.memberCount)) || String(a.name).localeCompare(String(b.name)));
+
+    const list = document.createElement("div");
+    list.className = "dl-discovery-list";
+    if (!visible.length) {
+        const empty = sfNode("p", normalized
+            ? "No servers match that search. Try another name or filter."
+            : "No servers are listed yet. Check back soon.");
+        empty.className = "dl-discovery-empty";
+        list.append(empty);
+    }
+
+    visible.forEach(server => {
+        const row = document.createElement("article");
+        row.className = "dl-discovery-card";
+        const avatar = sfNode("span", String(server.name || "S").trim().charAt(0).toUpperCase());
+        avatar.className = "dl-discovery-avatar";
+        const details = document.createElement("div");
+        details.className = "dl-discovery-details";
+        const title = sfNode("strong", server.name || "Community");
+        const meta = sfNode("small", (server.visibility === "public" ? "Public" : "Private · approval required")
+            + " · " + (server.memberCount || 0) + " members");
+        const owner = sfNode("small", server.ownerName ? "Owner: " + server.ownerName : "Diamond Lounge community");
+        details.append(title, meta, owner);
+        const action = document.createElement("button");
+        action.type = "button";
+        action.className = "created-server-feature-action dl-discovery-action";
+        const status = server.discoveryStatus || "available";
+        if (status === "member") action.textContent = "Open server";
+        else if (status === "pending") action.textContent = "Cancel request";
+        else action.textContent = server.visibility === "public" ? "Join server" : "Request to join";
+        row.append(avatar, details, action);
+        list.append(row);
+
+        action.addEventListener("click", async () => {
+            if (!currentUser || isGuestAccount()) {
+                alert("Create a member account to join or request access to servers.");
+                return;
+            }
+            action.disabled = true;
+            const serverRef = doc(db, "servers", server.id);
+            const requestRef = doc(db, "servers", server.id, "joinRequests", currentUser.uid);
+            try {
+                if (status === "member") {
+                    const button = [...(createdServers?.querySelectorAll(".created-server") || [])]
+                        .find(item => item.dataset.serverId === server.id);
+                    if (button) button.click();
+                    else {
+                        const localServer = { ...server, button: makeServerIcon(server) };
+                        createdServers?.append(localServer.button);
+                        openServer(localServer);
+                    }
+                    return;
+                }
+                if (status === "pending") {
+                    await deleteDoc(requestRef);
+                    server.discoveryStatus = "available";
+                    action.textContent = server.visibility === "public" ? "Join server" : "Request to join";
+                    action.disabled = false;
+                    action.dataset.status = "available";
+                    return;
+                }
+
+                const banSnapshot = await getDoc(doc(db, "servers", server.id, "bans", currentUser.uid));
+                if (banSnapshot.exists()) throw new Error("You are banned from this server.");
+                const requestMarker = server.visibility === "public" ? "public-discovery" : "private-discovery";
+                await setDoc(requestRef, {
+                    uid: currentUser.uid,
+                    inviteCode: requestMarker,
+                    displayName: (currentUser.displayName || currentUser.email?.split("@")[0] || "Member").slice(0, 80),
+                    createdAt: serverTimestamp()
+                });
+
+                if (server.visibility === "public") {
+                    await runTransaction(db, async transaction => {
+                        const [serverSnapshot, requestSnapshot, currentBan] = await Promise.all([
+                            transaction.get(serverRef),
+                            transaction.get(requestRef),
+                            transaction.get(doc(db, "servers", server.id, "bans", currentUser.uid))
+                        ]);
+                        if (!serverSnapshot.exists() || !requestSnapshot.exists()) throw new Error("This server is no longer available.");
+                        if (currentBan.exists()) throw new Error("You are banned from this server.");
+                        const data = serverSnapshot.data();
+                        if (data.visibility !== "public") throw new Error("This server is now private. Send a join request instead.");
+                        const members = Array.isArray(data.memberUids) ? data.memberUids : [];
+                        if (!members.includes(currentUser.uid)) {
+                            transaction.update(serverRef, { memberUids: arrayUnion(currentUser.uid) });
+                            transaction.set(doc(db, "servers", server.id, "members", currentUser.uid), {
+                                uid: currentUser.uid,
+                                displayName: (currentUser.displayName || "Member").slice(0, 80),
+                                roleIds: ["member"],
+                                permissions: ["viewChannels", "sendMessages", "connectVoice", "speak"],
+                                joinedAt: serverTimestamp()
+                            });
+                        }
+                        transaction.delete(requestRef);
+                    });
+                    server.discoveryStatus = "member";
+                    action.textContent = "Open server";
+                    action.disabled = false;
+                    const localServer = { ...server, ownerUid: server.ownerUid, button: makeServerIcon(server) };
+                    createdServers?.append(localServer.button);
+                    content.closest("#serverFeatureDialog")?.remove();
+                    openServer(localServer);
+                } else {
+                    server.discoveryStatus = "pending";
+                    action.textContent = "Cancel request";
+                    action.disabled = false;
+                    const note = sfNode("small", "Request sent. The server owner can approve or decline it.");
+                    note.className = "dl-discovery-note";
+                    row.append(note);
+                }
+            } catch (error) {
+                console.error("Server discovery action failed:", error);
+                try {
+                    const marker = await getDoc(requestRef);
+                    if (marker.exists() && marker.data().inviteCode === "public-discovery") await deleteDoc(requestRef);
+                } catch {}
+                alert(error.message || (error.code === "permission-denied"
+                    ? "Firestore blocked this action. Check the latest Firestore rules."
+                    : "Could not complete that server action."));
+                action.disabled = false;
+            }
+        });
+    });
+    content.append(list);
+}
+
+async function openServerDiscovery() {
+    if (!currentUser || isGuestAccount()) {
+        alert("Sign in with a member account to discover and join servers.");
+        return;
+    }
+    const content = serverFeatureDialog("Discover servers");
+    const modal = document.getElementById("serverFeatureDialog");
+    if (modal) modal.dataset.dialogType = "server-discovery";
+    content.append(sfNode("p", "Find communities across Diamond Lounge. Public servers are open to join; private servers require owner approval."));
+    const controls = document.createElement("div");
+    controls.className = "dl-discovery-controls";
+    const search = document.createElement("input");
+    search.type = "search";
+    search.placeholder = "Search server names…";
+    search.setAttribute("aria-label", "Search servers");
+    const filter = document.createElement("select");
+    filter.setAttribute("aria-label", "Filter servers");
+    [["all","All servers"],["public","Public"],["private","Private"]].forEach(([value,label]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        filter.append(option);
+    });
+    controls.append(search, filter);
+    content.append(controls);
+    const status = sfNode("p", "Loading communities…");
+    status.className = "dl-discovery-status";
+    content.append(status);
+
+    try {
+        const snapshot = await getDocs(collection(db, "servers"));
+        const servers = await Promise.all(snapshot.docs.map(async entry => {
+            const data = entry.data();
+            const memberUids = Array.isArray(data.memberUids) ? data.memberUids : [];
+            let discoveryStatus = memberUids.includes(currentUser.uid) ? "member" : "available";
+            if (discoveryStatus !== "member") {
+                const request = await getDoc(doc(db, "servers", entry.id, "joinRequests", currentUser.uid));
+                if (request.exists()) discoveryStatus = "pending";
+            }
+            return {
+                id: entry.id,
+                name: data.name || "Community",
+                ownerUid: data.ownerUid || "",
+                visibility: data.visibility === "public" ? "public" : "private",
+                memberCount: memberUids.length,
+                discoveryStatus
+            };
+        }));
+        status.remove();
+        const results = document.createElement("div");
+        results.className = "dl-discovery-results";
+        content.append(results);
+        const render = () => {
+            results.replaceChildren();
+            renderServerDiscoveryRows(results, servers, search.value, filter.value);
+        };
+        search.addEventListener("input", render);
+        filter.addEventListener("change", render);
+        render();
+    } catch (error) {
+        console.error("Server discovery loading failed:", error);
+        status.textContent = error.code === "permission-denied"
+            ? "Server discovery is blocked by Firestore rules. Publish the latest rules and try again."
+            : "Could not load server listings. Please try again.";
+    }
+}
+
+discoverServersButton?.addEventListener("click", openServerDiscovery);
 
 // ==================================================
 // CREATED SERVER CHANNELS AND MESSAGES
