@@ -143,6 +143,8 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
   let ownControls = null;
   let apiReady = !!window.YT?.Player, apiLoading = false, apiPromise = null, remoteVideosUnsub = null, remoteChatUnsub = null;
   let chatRoom = null, queueRoom = null, syncTimer = null, remoteCards = new Map(), remoteVideoData = new Map(), activeVoiceUids = new Set(), attachedRoomId = null, presenceUnsub = null;
+  let activityUnsub = null;
+  const activityCards = new Map();
   const muteButton = $("dlWatchMuteVoice"), deafenButton = $("dlWatchDeafenVoice");
 
   function setStatus(message) { status.textContent = message; }
@@ -735,13 +737,15 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     });
   }
   function detachRoom() {
-    remoteVideosUnsub?.(); remoteChatUnsub?.(); presenceUnsub?.(); queueUnsub?.();
-    remoteVideosUnsub=remoteChatUnsub=presenceUnsub=queueUnsub=null;
+    remoteVideosUnsub?.(); remoteChatUnsub?.(); presenceUnsub?.(); queueUnsub?.(); activityUnsub?.();
+    remoteVideosUnsub=remoteChatUnsub=presenceUnsub=queueUnsub=activityUnsub=null;
     queueRoom=null; queueItems=[]; renderWatchQueue();
     remoteVideoData.clear(); activeVoiceUids.clear();
     chatRoom=null; messages.replaceChildren(); clearInterval(syncTimer); syncTimer=null;
     for (const entry of remoteCards.values()) { try { entry.player?.destroy(); } catch {} entry.tile.remove(); }
     remoteCards.clear();
+    for (const entry of activityCards.values()) entry.tile.remove();
+    activityCards.clear();
   }
   function attachRoom() {
     const nextRoomId = voice.connected && voice.roomId && user ? voice.roomId : null;
@@ -770,6 +774,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
       if (previousRoomId && user) {
         deleteDoc(doc(db,"voiceRooms",previousRoomId,"watch","state","videos",user.uid))
           .catch(error => console.warn("Could not remove Watch video after leaving voice:",error));
+        ["music","video"].forEach(source => deleteDoc(doc(db,"voiceRooms",previousRoomId,"watch","state","activities",user.uid+"_"+source)).catch(()=>{}));
       }
       setStatus("Connect to a voice channel to use Watch.");
       return;
@@ -778,6 +783,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     if (previousRoomId && previousRoomId !== nextRoomId && user) {
       deleteDoc(doc(db,"voiceRooms",previousRoomId,"watch","state","videos",user.uid))
         .catch(error => console.warn("Could not remove Watch video after changing voice rooms:",error));
+      ["music","video"].forEach(source => deleteDoc(doc(db,"voiceRooms",previousRoomId,"watch","state","activities",user.uid+"_"+source)).catch(()=>{}));
     }
     attachedRoomId = nextRoomId;
     // A video document alone does not prove its owner is still in this voice room.
@@ -801,6 +807,16 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
         if(fresh.has(uid) && uid!==user?.uid && data.videoId) void buildRemotePlayer(uid,data);
       }
     },error=>console.warn("Watch voice roster:",error));
+    activityUnsub=onSnapshot(collection(db,"voiceRooms",nextRoomId,"watch","state","activities"),snapshot=>{
+      const live = new Set();
+      snapshot.forEach(item=>{
+        const data=item.data();
+        if (!data.uid || !["music","video"].includes(data.sourceType) || !data.videoId) return;
+        live.add(item.id);
+        if (data.uid !== user.uid && activeVoiceUids.has(data.uid)) renderVoiceActivity(item.id,data);
+      });
+      for (const [id,entry] of activityCards) if (!live.has(id) || (entry.uid !== user.uid && !activeVoiceUids.has(entry.uid))) { entry.tile.remove(); activityCards.delete(id); }
+    },error=>{ console.error("Watch activity listener:",error); setStatus("Could not load YouTube activities. Check voice activity permissions."); });
     remoteVideosUnsub=onSnapshot(roomVideos(),snapshot=>{
       const active = new Set();
       remoteVideoData.clear();
@@ -829,6 +845,48 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
       if (ownShared && ownVideoId && ownPlaybackAction === "play") void publishOwnState("play");
     },5000);
   }
+  function renderVoiceActivity(id,data) {
+    if (!activeVoiceUids.has(data.uid) && data.uid !== user?.uid) return;
+    const stage=currentStage(); if (!stage) return;
+    let entry=activityCards.get(id);
+    const label=data.sourceType === "music" ? "YouTube Music" : "YouTube";
+    if (!entry) {
+      const card=makeTile(data.name || "Member",false);
+      card.tile.classList.add("dl-watch-source-activity","dl-watch-source-"+data.sourceType);
+      card.tile.dataset.dlWatchUid=data.uid; card.tile.dataset.dlWatchActivity=data.sourceType;
+      card.title.textContent=label+" · "+(data.title || "Now playing");
+      card.screen.style.position="relative"; card.screen.style.aspectRatio="16 / 9";
+      const frame=document.createElement("iframe"); frame.className="dl-watch-video-host";
+      frame.title=label+" shared by "+(data.name || "member"); frame.loading="lazy";
+      frame.allow="autoplay; encrypted-media; picture-in-picture; fullscreen"; frame.allowFullscreen=true;
+      frame.referrerPolicy="strict-origin-when-cross-origin";
+      const embed=new URL("https://www.youtube.com/embed/"+encodeURIComponent(data.videoId));
+      embed.searchParams.set("autoplay","1"); embed.searchParams.set("mute","1"); embed.searchParams.set("controls","1");
+      embed.searchParams.set("rel","0"); embed.searchParams.set("playsinline","1"); embed.searchParams.set("enablejsapi","1"); embed.searchParams.set("origin",location.origin);
+      frame.src=embed.toString(); card.screen.append(frame);
+      entry={...card,uid:data.uid,sourceType:data.sourceType,videoId:data.videoId};
+      stage.append(card.tile); applyResponsiveWatchTileSizing(card.tile); activityCards.set(id,entry);
+    } else {
+      entry.title.textContent=label+" · "+(data.title || "Now playing");
+      if (entry.videoId !== data.videoId) {
+        entry.videoId=data.videoId;
+        const frame=entry.screen.querySelector("iframe");
+        if(frame){const url=new URL("https://www.youtube.com/embed/"+encodeURIComponent(data.videoId));url.searchParams.set("autoplay","1");url.searchParams.set("mute","1");url.searchParams.set("controls","1");url.searchParams.set("playsinline","1");url.searchParams.set("enablejsapi","1");url.searchParams.set("origin",location.origin);frame.src=url.toString();}
+      }
+      if(entry.tile.parentElement!==stage) stage.append(entry.tile);
+    }
+  }
+  async function loadCatalogActivity(sourceType,item) {
+    if(!voice.connected||!voice.roomId||!user){setStatus("Join a voice channel first to start this activity.");return false;}
+    if(!["music","video"].includes(sourceType)||!/^[A-Za-z0-9_-]{11}$/.test(item?.videoId||""))return false;
+    const id=user.uid+"_"+sourceType;
+    try {
+      const data={uid:user.uid,name:user.displayName||user.email||"Member",sourceType,videoId:item.videoId,title:String(item.title||"Now playing").slice(0,160),action:"play",updatedAt:Date.now()};
+      await setDoc(doc(db,"voiceRooms",voice.roomId,"watch","state","activities",id),data);
+      renderVoiceActivity(id,data); setStatus((sourceType==="music"?"YouTube Music":"YouTube")+" is running in its own card. Your other activity cards stay active."); return true;
+    } catch(error){console.error("Watch activity share failed:",error);setStatus("This activity could not be shared. Check Firestore voice activity permissions.");return false;}
+  }
+
   function renderChat(items) {
     messages.replaceChildren();
     items.forEach(message=>{
@@ -898,7 +956,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
         searchResults.querySelectorAll("button").forEach(result => { result.disabled = true; });
         searchHint.textContent = "Loading " + (item.title || "your selection") + "…";
         try {
-          const loaded = await loadFromInput(true, "https://www.youtube.com/watch?v=" + item.videoId);
+          const loaded = await loadCatalogActivity(sourceType,item);
           searchHint.textContent = loaded
             ? "Playing in your voice room. Everyone can join the Watch lounge."
             : (status.textContent || "This selection could not be played. Choose another result.");
