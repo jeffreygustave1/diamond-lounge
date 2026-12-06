@@ -75,10 +75,10 @@ function setMode(next) {
         item.classList.toggle("is-selected", item.dataset.assistantMode === mode);
     });
     setStatus(mode === "handsfree"
-        ? "Hands-free mode selected. Start listening, then say “Hey DIAMOND”."
+        ? "Wake-word mode selected. Start listening, then say “Hey DIAMOND”. Keep this page open; background listening is not reliable."
         : mode === "text"
             ? "Text mode selected. Type a command below."
-            : "Tap-to-talk mode selected. Press Start listening before speaking.");
+            : "Push-to-talk selected. Press Start listening before speaking.");
 }
 
 function minimizeCards() {
@@ -159,27 +159,27 @@ function runCommand(raw) {
     if (/^(minimi[sz]e|collapse|hide) (all )?(the )?(cards|tiles)$/.test(normalized) ||
         /minimi[sz]e all cards/.test(normalized)) {
         const count = minimizeCards();
-        setStatus(count ? "Done — I minimized the expanded cards." : "I couldn’t find any expanded cards to minimize.");
+        setStatus(count ? "Done — I minimized the expanded cards." : "I couldn’t find any expanded cards to minimize.", listening);
         return;
     }
     if (/^(expand|open|enlarge) (the )?(screen|screen sharing|screen share)$/.test(normalized) ||
         /expand screen sharing/.test(normalized)) {
-        setStatus(expandScreenShare() ? "Opening the shared screen." : "I don’t see an active screen share to expand.");
+        setStatus(expandScreenShare() ? "Opening the shared screen." : "I don’t see an active screen share to expand.", listening);
         return;
     }
     const sendMatch = command.match(/^(?:send (?:a )?message(?: saying)?|message(?: saying)?)\s+(.+)$/i);
     if (sendMatch) {
-        setStatus(sendChatMessage(sendMatch[1]));
+        setStatus(sendChatMessage(sendMatch[1]), listening);
         return;
     }
-    const volumeMatch = command.match(/^(?:set )?(.+?)(?:'s)? volume (?:to )?(\d{1,3})$/i);
+    const volumeMatch = command.match(/^(?:set )?(?:volume\s+(\d{1,2})\s+for\s+(.+)|(.+?)(?:'s)?\s+volume(?:\s+to)?\s+(\d{1,2}))$/i);
     if (volumeMatch) {
-        const member = volumeMatch[1].trim();
-        const level = Math.max(0, Math.min(100, Number(volumeMatch[2])));
-        setStatus("I heard “" + member + "” at volume " + level + ". Individual member volume control is not connected yet; I won’t change the wrong person’s audio.");
+        const member = (volumeMatch[2] || volumeMatch[3] || "").trim();
+        const level = Number(volumeMatch[1] || volumeMatch[4]);
+        setStatus(setMemberVolume(member, level), listening);
         return;
     }
-    setStatus("I heard: “" + command + "”. I don’t have an action for that command yet.");
+    setStatus("I heard: “" + command + "”. I don’t have an action for that command yet.", listening);
 }
 
 function stopListening(message = "Listening stopped.") {
