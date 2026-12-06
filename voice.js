@@ -1214,7 +1214,10 @@ function makePeer(person, callRef, isOfferer = true) {
     if (microphoneTrack) {
         peer.audioSender = pc.addTrack(microphoneTrack, localStream);
         const mixedTrack = screenAudioMixStream?.getAudioTracks?.()[0];
-        if (mixedTrack) void peer.audioSender.replaceTrack(mixedTrack);
+        if (mixedTrack) {
+            void peer.audioSender.replaceTrack(mixedTrack);
+            peer.audioSender.setStreams?.(screenAudioMixStream);
+        }
     }
 
     // The offerer reserves the camera and screen m-lines.
@@ -2134,9 +2137,9 @@ async function rebuildScreenAudioMix() {
     const sharedAudioTrack = screenStream?.getAudioTracks?.()[0];
     if (!screenAudioEnabled || !microphoneTrack || !sharedAudioTrack || sharedAudioTrack.readyState !== "live") {
         await Promise.all([...peers.values()].map(peer =>
-            peer.audioSender?.replaceTrack(microphoneTrack || null).catch(error =>
-                console.warn("Could not restore microphone audio:", error)
-            )
+            peer.audioSender?.replaceTrack(microphoneTrack || null).then(() => {
+                if (localStream) peer.audioSender.setStreams?.(localStream);
+            }).catch(error => console.warn("Could not restore microphone audio:", error))
         ));
         return;
     }
@@ -2156,9 +2159,9 @@ async function rebuildScreenAudioMix() {
     screenAudioMixStream = destination.stream;
     const mixedTrack = screenAudioMixStream.getAudioTracks()[0];
     await Promise.all([...peers.values()].map(peer =>
-        peer.audioSender?.replaceTrack(mixedTrack).catch(error =>
-            console.warn("Could not enable shared screen audio:", error)
-        )
+        peer.audioSender?.replaceTrack(mixedTrack).then(() => {
+            peer.audioSender.setStreams?.(screenAudioMixStream);
+        }).catch(error => console.warn("Could not enable shared screen audio:", error))
     ));
     await context.resume().catch(() => {});
 }
@@ -2550,6 +2553,15 @@ async function leaveVoice(knownUid = user?.uid) {
     });
 
     stopAllVoiceActivityMeters();
+    screenAudioSources.forEach(source => { try { source.disconnect(); } catch (_) {} });
+    screenAudioSources = [];
+    if (screenAudioContext && screenAudioContext.state !== "closed") {
+        void screenAudioContext.close().catch(() => {});
+    }
+    screenAudioContext = null;
+    screenAudioMixStream = null;
+    screenAudioEnabled = false;
+    document.getElementById("diamondScreenShareMenu")?.remove();
     localStream = null;
     cameraStream = null;
     screenStream = null;
