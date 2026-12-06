@@ -1237,6 +1237,78 @@ function makeClickableMemberName(uid, displayName, systemName = false) {
 // PUBLIC MESSAGES
 // ==================================================
 
+let activeChatReply = null;
+
+function setChatReply(scope, target) {
+    if (!currentUser || isGuestAccount()) return;
+    const form = scope === "public"
+        ? messageForm
+        : document.getElementById("createdServerMessageForm");
+    const field = scope === "public"
+        ? input
+        : document.getElementById("createdServerMessageInput");
+    if (!form || !field) return;
+    activeChatReply = { scope, target };
+    let banner = form.querySelector(".dl-reply-composer");
+    if (!banner) {
+        banner = document.createElement("div");
+        banner.className = "dl-reply-composer";
+        banner.setAttribute("role", "status");
+        form.insertBefore(banner, field);
+    }
+    banner.replaceChildren();
+    const label = document.createElement("span");
+    label.className = "dl-reply-composer-label";
+    label.textContent = "Replying to " + (target.username || "Member");
+    const excerpt = document.createElement("span");
+    excerpt.className = "dl-reply-composer-excerpt";
+    excerpt.textContent = (target.text || "").slice(0, 180);
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "dl-reply-cancel";
+    cancel.setAttribute("aria-label", "Cancel reply");
+    cancel.textContent = "×";
+    cancel.addEventListener("click", () => clearChatReply(scope));
+    banner.append(label, excerpt, cancel);
+    field.focus();
+}
+
+function clearChatReply(scope) {
+    if (scope && activeChatReply?.scope !== scope) return;
+    const activeScope = activeChatReply?.scope;
+    activeChatReply = null;
+    const form = activeScope === "public"
+        ? messageForm
+        : document.getElementById("createdServerMessageForm");
+    form?.querySelector(".dl-reply-composer")?.remove();
+}
+
+function addChatReplyControl(message, data, messageId, scope) {
+    const reply = data.replyTo;
+    if (reply && typeof reply === "object") {
+        const quote = document.createElement("div");
+        quote.className = "dl-message-reply-quote";
+        const quoteAuthor = document.createElement("strong");
+        quoteAuthor.textContent = reply.username || "Member";
+        const quoteText = document.createElement("span");
+        quoteText.textContent = (reply.text || "").slice(0, 180);
+        quote.append(quoteAuthor, quoteText);
+        message.appendChild(quote);
+    }
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "dl-message-reply-button";
+    button.textContent = "Reply";
+    button.setAttribute("aria-label", "Reply to " + (data.username || "Member") + "'s message");
+    button.addEventListener("click", () => setChatReply(scope, {
+        id: messageId,
+        uid: data.uid || "",
+        username: (data.username || data.displayName || "Member").slice(0, 80),
+        text: (data.text || "").slice(0, 180)
+    }));
+    message.appendChild(button);
+}
+
 function loadMessages(channelName) {
     if (!messagesElement || !channelName) return;
 
@@ -1285,6 +1357,7 @@ function loadMessages(channelName) {
                 const author = makeClickableMemberName(data.uid, authorName, isSystemWelcome);
                 message.append(author, document.createTextNode(": "));
                 appendRichMessageText(message, data.text || "", isSystemWelcome ? data.uid : null);
+                if (!isSystemWelcome) addChatReplyControl(message, data, entry.id, "public");
 
                 messagesElement.appendChild(message);
             });
@@ -1318,10 +1391,12 @@ async function sendMessage() {
             username: (currentUser.displayName || "Member").slice(0, 30),
             channelId: activeTextChannel,
             text: text.slice(0, 2000),
+            ...(activeChatReply?.scope === "public" ? { replyTo: activeChatReply.target } : {}),
             timestamp: serverTimestamp()
         });
 
         input.value = "";
+        clearChatReply("public");
         input.focus();
     } catch (error) {
         console.error("Message send failed:", error);
@@ -2367,6 +2442,7 @@ async function sendDirectMessage() {
                 uid: currentUser.uid,
                 username: (currentUser.displayName || "Member").slice(0, 30),
                 text: text.slice(0, 2000),
+                ...(activeChatReply?.scope === "server" ? { replyTo: activeChatReply.target } : {}),
                 timestamp: serverTimestamp()
             }
         );
@@ -3577,6 +3653,7 @@ function loadCreatedServerMessages(serverId, channelId) {
                     document.createTextNode(": "),
                     document.createTextNode(data.text || "")
                 );
+                addChatReplyControl(message, data, entry.id, "server");
 
                 createdServerMessages.appendChild(message);
             });
@@ -3665,6 +3742,7 @@ async function sendCreatedServerMessage() {
             activeCreatedServerChannelId === channelId
         ) {
             createdServerMessageInput.value = "";
+            clearChatReply("server");
             createdServerMessageInput.focus();
         }
     } catch (error) {
