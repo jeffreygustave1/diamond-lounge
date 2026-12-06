@@ -7248,14 +7248,41 @@ window.logout = logoutUser;
         document.querySelectorAll(".dl-composer-popover").forEach(popover => popover.remove());
     }
 
-    function showComposerPopover(form, title, content) {
+    function showComposerPopover(form, title, content, trigger) {
         closeComposerPopovers();
         const popover = document.createElement("div");
         popover.className = "dl-composer-popover";
         const heading = document.createElement("strong");
         heading.textContent = title;
         popover.append(heading, content);
-        form.appendChild(popover);
+        document.documentElement.appendChild(popover);
+
+        // Anchor each picker to the exact toolbar button that opened it.
+        // A fixed document-level layer avoids offsets from transformed chat columns.
+        popover.style.setProperty("position", "fixed", "important");
+        popover.style.setProperty("right", "auto", "important");
+        popover.style.setProperty("bottom", "auto", "important");
+        const place = () => {
+            if (!popover.isConnected || !trigger?.isConnected) return;
+            const rect = trigger.getBoundingClientRect();
+            const width = popover.getBoundingClientRect().width || Math.min(340, window.innerWidth - 24);
+            const height = Math.min(popover.scrollHeight || 310, window.innerHeight - 16);
+            const gap = 9;
+            let left = rect.left;
+            if (left + width > window.innerWidth - 8) left = rect.right - width;
+            left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
+            let top = rect.top - height - gap;
+            if (top < 8 || (rect.top < height + gap && rect.bottom + height + gap < window.innerHeight - 8)) {
+                top = rect.bottom + gap;
+            }
+            top = Math.max(8, Math.min(top, window.innerHeight - height - 8));
+            popover.style.setProperty("left", left + "px", "important");
+            popover.style.setProperty("top", top + "px", "important");
+            popover.style.setProperty("max-height", "min(62vh,440px)", "important");
+        };
+        place();
+        popover._diamondAnchor = trigger;
+        popover._diamondReposition = place;
         return popover;
     }
 
@@ -7291,7 +7318,7 @@ window.logout = logoutUser;
         form.insertBefore(plus, input);
         form.insertBefore(toolbar, submit);
 
-        plus.addEventListener("click", () => {
+        plus.addEventListener("click", event => {
             const content = document.createElement("div");
             const upload = document.createElement("button");
             upload.type = "button";
@@ -7314,7 +7341,7 @@ window.logout = logoutUser;
                 closeComposerPopovers();
             });
             content.appendChild(upload);
-            showComposerPopover(form, "Add to your message", content);
+            showComposerPopover(form, "Add to your message", content, event.currentTarget);
         });
 
         function insertComposerText(value) {
@@ -7324,7 +7351,7 @@ window.logout = logoutUser;
             input.focus();
         }
 
-        gift.addEventListener("click", () => {
+        gift.addEventListener("click", event => {
             const content = document.createElement("div");
             const intro = document.createElement("p");
             intro.className = "dl-composer-picker-note";
@@ -7363,10 +7390,10 @@ window.logout = logoutUser;
                 grid.append(choice);
             });
             content.append(intro,note,grid);
-            showComposerPopover(form, "Send a free gift", content);
+            showComposerPopover(form, "Send a free gift", content, event.currentTarget);
         });
 
-        gif.addEventListener("click", () => {
+        gif.addEventListener("click", event => {
             const content = document.createElement("div");
             const searchForm = document.createElement("div");
             searchForm.className = "dl-composer-gif-search";
@@ -7388,7 +7415,7 @@ window.logout = logoutUser;
             status.className = "dl-composer-picker-note";
             status.textContent = "Enter a search above to find GIFs.";
             content.append(searchForm,note,status,results);
-            const popover = showComposerPopover(form, "GIF picker", content);
+            const popover = showComposerPopover(form, "GIF picker", content, event.currentTarget);
             async function runGifSearch() {
                 const term = search.value.trim();
                 if (!term) { search.focus(); return; }
@@ -7459,7 +7486,7 @@ window.logout = logoutUser;
             search.focus();
         });
 
-        sticker.addEventListener("click", () => {
+        sticker.addEventListener("click", event => {
             const content = document.createElement("div");
             const intro = document.createElement("p");
             intro.className = "dl-composer-picker-note";
@@ -7506,10 +7533,10 @@ window.logout = logoutUser;
                 if (!index) showPack(pack);
             });
             content.append(intro,packTabs,grid);
-            showComposerPopover(form, "Sticker packs", content);
+            showComposerPopover(form, "Sticker packs", content, event.currentTarget);
         });
 
-        emoji.addEventListener("click", () => {
+        emoji.addEventListener("click", event => {
             const content = document.createElement("div");
             const search = document.createElement("input");
             search.type = "search";
@@ -7542,7 +7569,7 @@ window.logout = logoutUser;
             }
             search.addEventListener("input",renderEmojiResults);
             content.append(search,count,grid);
-            showComposerPopover(form, "Emoji", content);
+            showComposerPopover(form, "Emoji", content, event.currentTarget);
             renderEmojiResults();
             search.focus();
         });
