@@ -10206,6 +10206,28 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .dl-message-reply-button{flex:0 0 auto}
 @media(max-width:900px){.dl-message-reply-button{opacity:1;min-height:30px;touch-action:manipulation}}
 
+/* Keep chat messages aligned to the full third-column feed width. The legacy
+   780px cap made the feed look like a narrow second pane beside empty space. */
+.messages > .message {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+/* Reply context occupies its own row above the composer controls. */
+#messageForm,
+#createdServerMessageForm {
+  flex-wrap: wrap;
+}
+#messageForm > .dl-reply-composer,
+#createdServerMessageForm > .dl-reply-composer {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 0;
+  order: -1;
+  box-sizing: border-box;
+}
+
 /* DIAMOND AI assistant — gold rail gem and full workspace listening halo */
 .dl-ai-assistant-rail { margin-top: 0; border-color: rgba(225,201,143,.34); background: linear-gradient(145deg,rgba(199,169,107,.18),rgba(30,26,20,.92)); }
 .dl-ai-assistant-gem { width: 100%; height: 100%; object-fit: contain; filter: sepia(1) saturate(5) hue-rotate(2deg) brightness(1.18) drop-shadow(0 0 9px rgba(255,203,91,.72)); }
