@@ -373,7 +373,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     return apiPromise;
   }
 
-  function attachInAppRecommendations(card, sourceType, playSelection) {
+  function attachInAppRecommendations(card, sourceType, playSelection, destination = "this activity") {
     if (!card?.tile || card.tile.querySelector(".dl-watch-recommendations")) return;
     const panel=document.createElement("section");
     panel.className="dl-watch-recommendations";
@@ -383,7 +383,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     const form=document.createElement("form"); form.className="dl-watch-more-form";
     const field=document.createElement("input"); field.type="search"; field.maxLength=160; field.placeholder=sourceType==="music"?"Search more music…":"Search more videos…"; field.setAttribute("aria-label",field.placeholder);
     const submit=document.createElement("button"); submit.type="submit"; submit.textContent="Search";
-    const hint=document.createElement("small"); hint.className="dl-watch-more-hint"; hint.textContent="Search and play another selection here without leaving Diamond Lounge.";
+    const hint=document.createElement("small"); hint.className="dl-watch-more-hint"; hint.textContent=destination==="your own Shared Video card"?"Choose a result to play it in your own Shared Video card. The other member’s video will keep playing.":"Search and play another selection here without leaving Diamond Lounge.";
     const results=document.createElement("div"); results.className="dl-watch-more-results";
     form.append(field,submit); body.append(form,hint,results); panel.append(toggle,body);
     const host=card.screen||card.tile; host.style.position="relative"; host.append(panel);
@@ -399,10 +399,10 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
           const title=document.createElement("span"); title.textContent=item.title||"Video";
           pick.append(img,title);
           pick.addEventListener("click",async()=>{
-            pick.disabled=true; hint.textContent="Loading inside this activity…";
+            pick.disabled=true; hint.textContent=destination==="your own Shared Video card"?"Loading into your own Shared Video card…":"Loading inside this activity…";
             try {
               const ok=await playSelection(item);
-              hint.textContent=ok?"Playing in Diamond Lounge. You stayed in this activity.":"This video could not be loaded here. Try another result.";
+              hint.textContent=ok?(destination==="your own Shared Video card"?"Playing in your own Shared Video card. The other member’s card is unchanged.":"Playing in Diamond Lounge. You stayed in this activity."):"This video could not be loaded here. Try another result.";
             } finally {pick.disabled=false;}
           });
           results.append(pick);
@@ -526,7 +526,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
         setVolume: value => postYouTubeCommand(entry.frame, "setVolume", [value])
       } : null);
       remoteCards.set(uid, entry);
-      attachInAppRecommendations(entry,"video",item=>loadFromInput(true,"https://www.youtube.com/watch?v="+item.videoId));
+      attachInAppRecommendations(entry,"video",item=>loadFromInput(true,"https://www.youtube.com/watch?v="+item.videoId),"your own Shared Video card");
     }
     entry.title.textContent = data.name || "Member's Watch";
     if (entry.videoId === data.videoId && entry.frame) {
