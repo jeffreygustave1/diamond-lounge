@@ -127,6 +127,10 @@ let sessionId = null;
 let localStream = null;
 let cameraStream = null;
 let screenStream = null;
+let screenAudioEnabled = false;
+let screenAudioContext = null;
+let screenAudioMixStream = null;
+let screenAudioSources = [];
 let localCameraCanvasPreview = null;
 
 let heartbeatTimer = null;
@@ -1193,7 +1197,8 @@ function makePeer(person, callRef, isOfferer = true) {
         waitingCandidates: [],
 
         videoTransceivers: [],
-        videoSenders: {}
+        videoSenders: {},
+        audioSender: null
     };
 
     peers.set(person.uid, peer);
@@ -1204,10 +1209,13 @@ function makePeer(person, callRef, isOfferer = true) {
         callPath: callRef.path
     });
 
-    // Add microphone audio.
-    localStream?.getAudioTracks().forEach((track) => {
-        pc.addTrack(track, localStream);
-    });
+    // Keep microphone and optional shared-system audio on one negotiated sender.
+    const microphoneTrack = localStream?.getAudioTracks()[0];
+    if (microphoneTrack) {
+        peer.audioSender = pc.addTrack(microphoneTrack, localStream);
+        const mixedTrack = screenAudioMixStream?.getAudioTracks?.()[0];
+        if (mixedTrack) void peer.audioSender.replaceTrack(mixedTrack);
+    }
 
     // The offerer reserves the camera and screen m-lines.
     // The answerer MUST reuse the transceivers created by the incoming offer;
@@ -2113,96 +2121,176 @@ async function toggleCamera() {
    STOP SCREEN SHARING
 ========================================== */
 
+async function rebuildScreenAudioMix() {
+    screenAudioSources.forEach(source => { try { source.disconnect(); } catch (_) {} });
+    screenAudioSources = [];
+    const oldContext = screenAudioContext;
+    screenAudioContext = null;
+    screenAudioMixStream = null;
+    if (oldContext && oldContext.state !== "closed") {
+        try { await oldContext.close(); } catch (_) {}
+    }
+    const microphoneTrack = localStream?.getAudioTracks?.()[0];
+    const sharedAudioTrack = screenStream?.getAudioTracks?.()[0];
+    if (!screenAudioEnabled || !microphoneTrack || !sharedAudioTrack || sharedAudioTrack.readyState !== "live") {
+        await Promise.all([...peers.values()].map(peer =>
+            peer.audioSender?.replaceTrack(microphoneTrack || null).catch(error =>
+                console.warn("Could not restore microphone audio:", error)
+            )
+        ));
+        return;
+    }
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) {
+        setStatus("This browser cannot mix screen audio with your microphone.");
+        return;
+    }
+    const context = new AudioContextClass();
+    screenAudioContext = context;
+    const destination = context.createMediaStreamDestination();
+    const micSource = context.createMediaStreamSource(new MediaStream([microphoneTrack]));
+    const screenSource = context.createMediaStreamSource(new MediaStream([sharedAudioTrack]));
+    micSource.connect(destination);
+    screenSource.connect(destination);
+    screenAudioSources = [micSource, screenSource];
+    screenAudioMixStream = destination.stream;
+    const mixedTrack = screenAudioMixStream.getAudioTracks()[0];
+    await Promise.all([...peers.values()].map(peer =>
+        peer.audioSender?.replaceTrack(mixedTrack).catch(error =>
+            console.warn("Could not enable shared screen audio:", error)
+        )
+    ));
+    await context.resume().catch(() => {});
+}
+
+function showScreenShareMenu() {
+    if (!screenButton) return;
+    document.getElementById("diamondScreenShareMenu")?.remove();
+    const menu = document.createElement("div");
+    menu.id = "diamondScreenShareMenu";
+    menu.setAttribute("role", "dialog");
+    menu.setAttribute("aria-label", screenOn ? "Screen share options" : "Screen sharing options");
+    Object.assign(menu.style, {
+        position: "fixed", zIndex: "10050", minWidth: "220px", padding: "12px",
+        border: "1px solid rgba(116,174,255,.42)", borderRadius: "14px",
+        background: "rgba(247,251,255,.97)", color: "#18304d",
+        boxShadow: "0 14px 38px rgba(24,66,120,.2)", backdropFilter: "blur(18px)",
+        display: "grid", gap: "10px", fontSize: "13px"
+    });
+    const styleButton = button => Object.assign(button.style, {
+        width: "100%", padding: "10px 12px", border: "1px solid rgba(85,145,220,.28)",
+        borderRadius: "10px", background: "rgba(220,237,255,.78)", color: "#18304d",
+        font: "600 13px inherit", textAlign: "left", cursor: "pointer"
+    });
+    const addAction = (label, action, danger = false) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        styleButton(button);
+        if (danger) {
+            button.style.background = "rgba(255,235,235,.92)";
+            button.style.color = "#9c3440";
+        }
+        button.addEventListener("click", async () => { menu.remove(); await action(); });
+        menu.append(button);
+    };
+    if (screenOn) {
+        addAction("Change screen", () => startScreenShare(true));
+        addAction("End stream", stopScreenShare, true);
+    } else {
+        const label = document.createElement("label");
+        Object.assign(label.style, { display: "flex", alignItems: "center", gap: "9px", padding: "4px 2px", cursor: "pointer", fontWeight: "600" });
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = screenAudioEnabled;
+        checkbox.addEventListener("change", () => { screenAudioEnabled = checkbox.checked; });
+        const copy = document.createElement("span");
+        copy.textContent = "Share audio";
+        label.append(checkbox, copy);
+        menu.append(label);
+        addAction("Share screen", () => startScreenShare(false));
+    }
+    const rect = screenButton.getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 236)) + "px";
+    menu.style.top = Math.max(8, Math.min(rect.top - 12, window.innerHeight - 150)) + "px";
+    document.body.append(menu);
+    const dismiss = event => {
+        if (!menu.contains(event.target) && event.target !== screenButton) {
+            menu.remove();
+            document.removeEventListener("pointerdown", dismiss, true);
+        }
+    };
+    document.addEventListener("pointerdown", dismiss, true);
+    menu.addEventListener("keydown", event => { if (event.key === "Escape") menu.remove(); });
+}
+
 async function stopScreenShare() {
     if (!screenOn) return;
-
     screenOn = false;
-
     const oldStream = screenStream;
     screenStream = null;
-
-    oldStream?.getTracks().forEach((track) => {
-        track.stop();
-    });
-
+    oldStream?.getTracks().forEach(track => track.stop());
     await replaceVideoTrack("screen", null);
+    await rebuildScreenAudioMix();
     syncLocalScreenPreview();
-
     setPressed(screenButton, false);
     setButtonLabel(screenButton, "Screen");
-
     setStatus("Screen share stopped");
-
     await refreshPresenceFlags();
 }
 
-/* ==========================================
-   SCREEN SHARING
-========================================== */
-
-async function toggleScreen() {
+async function startScreenShare(replacing = false) {
     if (!localStream) return;
-
-    if (screenOn) {
-        await stopScreenShare();
-        return;
-    }
-
     if (!navigator.mediaDevices?.getDisplayMedia) {
         setStatus("Screen sharing is not supported by this browser.");
         return;
     }
-
+    let nextStream = null;
     try {
-        screenStream = await navigator.mediaDevices.getDisplayMedia({
-            video: true,
-            audio: false
+        nextStream = await navigator.mediaDevices.getDisplayMedia({
+            video: { frameRate: { ideal: 30, max: 60 } },
+            audio: screenAudioEnabled,
+            ...(screenAudioEnabled ? { systemAudio: "include", surfaceSwitching: "include" } : {})
         });
-
-        const track = screenStream.getVideoTracks()[0];
-
-        if (!track) {
-            throw new Error("No screen video track was created.");
-        }
-
+        const nextTrack = nextStream.getVideoTracks()[0];
+        if (!nextTrack) throw new Error("No screen video track was created.");
+        const previousStream = screenStream;
+        screenStream = nextStream;
         screenOn = true;
+        nextTrack.addEventListener("ended", () => {
+            if (screenStream === nextStream && screenOn) void stopScreenShare();
+        }, { once: true });
+        await replaceVideoTrack("screen", nextTrack);
+        previousStream?.getTracks().forEach(track => track.stop());
+        await rebuildScreenAudioMix();
         syncLocalScreenPreview();
-
-        track.onended = () => {
-            if (screenOn) {
-                void stopScreenShare();
-            }
-        };
-
-        await replaceVideoTrack("screen", track);
-
         setPressed(screenButton, true);
         setButtonLabel(screenButton, "Sharing");
-
-        setStatus("Sharing your screen");
-
+        setStatus(screenAudioEnabled && nextStream.getAudioTracks().length
+            ? "Sharing your screen with audio"
+            : screenAudioEnabled
+                ? "Screen shared; this source did not provide audio"
+                : "Sharing your screen");
         await refreshPresenceFlags();
-
     } catch (error) {
         console.error("Screen share failed:", error);
-
-        screenStream?.getTracks().forEach((track) => {
-            track.stop();
-        });
-
-        screenStream = null;
-        screenOn = false;
-        syncLocalScreenPreview();
-
-        setPressed(screenButton, false);
-        setButtonLabel(screenButton, "Screen");
-
-        setStatus(
-            error.name === "NotAllowedError"
-                ? "Screen share was cancelled."
-                : "Could not start screen sharing."
-        );
+        if (nextStream && nextStream !== screenStream) nextStream.getTracks().forEach(track => track.stop());
+        if (!replacing && !screenOn) {
+            screenStream = null;
+            screenOn = false;
+            syncLocalScreenPreview();
+            setPressed(screenButton, false);
+            setButtonLabel(screenButton, "Screen");
+        }
+        setStatus(error.name === "NotAllowedError"
+            ? "Screen share was cancelled."
+            : "Could not start or change screen sharing.");
     }
+}
+
+async function toggleScreen() {
+    if (!localStream) return;
+    showScreenShareMenu();
 }
 
 /* ==========================================
