@@ -824,7 +824,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
         if (!data.uid || !["music","video"].includes(data.sourceType) || !data.videoId) return;
         live.add(item.id);
         activityData.set(item.id,data);
-        if (data.uid !== user.uid && activeVoiceUids.has(data.uid)) renderVoiceActivity(item.id,data);
+        if (data.uid === user.uid || activeVoiceUids.has(data.uid)) renderVoiceActivity(item.id,data);
       });
       for (const [id,entry] of activityCards) if (!live.has(id) || (entry.uid !== user.uid && !activeVoiceUids.has(entry.uid))) { entry.tile.remove(); activityCards.delete(id); }
       for (const id of activityData.keys()) if (!live.has(id)) activityData.delete(id);
