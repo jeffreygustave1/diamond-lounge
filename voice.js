@@ -2213,10 +2213,20 @@ function showScreenShareMenu() {
         menu.append(label);
         addAction("Share screen", () => startScreenShare(false));
     }
-    const rect = screenButton.getBoundingClientRect();
-    menu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 236)) + "px";
-    menu.style.top = Math.max(8, Math.min(rect.top - 12, window.innerHeight - 150)) + "px";
     document.body.append(menu);
+    // Measure after insertion so the menu is positioned beside the actual
+    // control, rather than guessing its height and drifting toward the top.
+    const rect = screenButton.getBoundingClientRect();
+    const menuRect = menu.getBoundingClientRect();
+    const edge = 8;
+    let left = rect.left;
+    if (left + menuRect.width > window.innerWidth - edge) left = rect.right - menuRect.width;
+    left = Math.max(edge, Math.min(left, window.innerWidth - menuRect.width - edge));
+    let top = rect.bottom + 8;
+    if (top + menuRect.height > window.innerHeight - edge) top = rect.top - menuRect.height - 8;
+    top = Math.max(edge, Math.min(top, window.innerHeight - menuRect.height - edge));
+    menu.style.left = left + "px";
+    menu.style.top = top + "px";
     const dismiss = event => {
         if (!menu.contains(event.target) && event.target !== screenButton) {
             menu.remove();
