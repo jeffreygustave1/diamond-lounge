@@ -45,8 +45,8 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
             <div class="dl-watch-search-hint" id="dlWatchVideoHint">Your YouTube searches and results stay in this card.</div>
             <div class="dl-watch-search-results" id="dlWatchVideoResults" aria-live="polite"></div>
           </section>
-          <section class="dl-watch-search dl-watch-source-card dl-watch-link-card" aria-label="Play a YouTube link">
-            <div class="dl-watch-source-heading"><span class="dl-watch-source-icon">↗</span><div><b>Video link</b><small>Paste a YouTube or YouTube Music link</small></div></div>
+          <section class="dl-watch-search dl-watch-source-card dl-watch-link-card" aria-label="Shared Video">
+            <div class="dl-watch-source-heading"><span class="dl-watch-source-icon">↗</span><div><b>Shared Video</b><small>Its own card, separate from YouTube and YouTube Music</small></div></div>
             <label class="dl-watch-field-label" for="dlWatchUrl">YOUTUBE LINK</label>
             <input class="dl-watch-url" id="dlWatchUrl" type="url" placeholder="Paste a YouTube link…" autocomplete="url">
             <div class="dl-watch-link-actions">
@@ -73,7 +73,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
             <button type="button" id="dlWatchReload">↻ <span><b>Reload my video</b><small>Restart your current video</small></span><i>↻</i></button>
             <button type="button" id="dlWatchClear">⌫ <span><b>Clear my video</b><small>Remove your video card</small></span><i>×</i></button>
           </div>
-          <p class="dl-watch-note">Every member has a separate video card. Shared videos appear for everyone; personal videos appear only to you.</p>
+          <p class="dl-watch-note">Shared Video, YouTube Music, and YouTube each have their own independent card. You can run all three at the same time in this voice channel.</p>
         </aside>
       </div>
     </div>`;
