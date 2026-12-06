@@ -119,7 +119,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     .dl-watch-result-queue{margin-left:auto;flex:none}.dl-watch-queue-empty{margin:4px 2px}
     .dl-watch-queue-actions button:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.5)}
     @media(max-width:900px){.dl-watch-search-results{max-height:210px}.dl-watch-queue-items{max-height:210px}}
-    .dl-watch-recommendations{position:absolute;z-index:12;left:8px;bottom:7px;display:grid;gap:7px;max-width:min(320px,90%);min-width:0}
+    .dl-watch-recommendations{position:absolute;z-index:2147483000;pointer-events:auto;left:8px;bottom:7px;display:grid;gap:7px;max-width:min(320px,90%);min-width:0}
     .dl-watch-more-button{justify-self:start;border:1px solid rgba(150,190,255,.25);border-radius:9px;padding:7px 11px;background:rgba(105,155,245,.16);color:inherit;font:inherit;font-size:11px;cursor:pointer}
     .dl-watch-more-body{position:absolute;left:0;bottom:38px;display:grid;gap:7px;width:min(300px,82vw);max-height:220px;overflow:auto;padding:9px;border:1px solid rgba(150,190,255,.28);border-radius:12px;background:rgba(8,18,38,.96);box-shadow:0 12px 30px rgba(0,0,0,.35);min-width:0}
     .dl-watch-more-form{display:flex;gap:6px}
@@ -387,6 +387,9 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     const results=document.createElement("div"); results.className="dl-watch-more-results";
     form.append(field,submit); body.append(form,hint,results); panel.append(toggle,body);
     const host=card.screen||card.tile; host.style.position="relative"; host.append(panel);
+    panel.style.pointerEvents="auto";
+    panel.addEventListener("pointerdown",event=>event.stopPropagation());
+    panel.addEventListener("click",event=>event.stopPropagation());
     toggle.addEventListener("click",()=>{body.hidden=!body.hidden; if(!body.hidden)field.focus();});
     form.addEventListener("submit",async event=>{
       event.preventDefault(); const term=field.value.trim(); if(!term)return;
