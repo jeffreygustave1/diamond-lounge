@@ -4891,7 +4891,128 @@ async function serverInviteDialog(channel=null){
     }
 }
 async function serverVoiceChannelSettings(channel){if(!currentUser||!activeCreatedServerId)return;const c=serverFeatureDialog("Voice Channel Settings");const label=sfNode("label","Channel name");const input=document.createElement("input");input.value=channel.name||"";input.maxLength=40;c.append(label,input);const save=sfNode("button","Save");save.className="created-server-feature-action";c.append(save);save.onclick=async()=>{try{await updateDoc(doc(db,"servers",activeCreatedServerId,"channels",channel.id),{name:input.value.trim(),nameLower:normalizeServerName(input.value)});channel.name=input.value.trim();renderCreatedServerChannels();if(activeCreatedServerChannelId===channel.id&&createdServerActiveChannel)createdServerActiveChannel.textContent=channel.name;save.textContent="Saved";}catch(e){alert("Channel update failed. Check Firebase rules.");}};if(currentServerCanManageChannels||activeCreatedServerOwnerUid===currentUser.uid){const del=sfNode("button","Delete channel");del.className="created-server-feature-action";del.style.background="#ed4245";c.append(del);del.onclick=()=>{if(confirm("Delete this voice channel?"))void deleteCreatedServerChannel(channel);};}}
-async function openCreatedServerVoiceChat(channel){if(!currentUser||!activeCreatedServerId)return;const c=serverFeatureDialog(channel.name+" — Chat");c.className="created-server-feature-content created-server-voice-chat-content";const log=document.createElement("div");log.className="created-server-voice-chat-log";c.append(log);const form=document.createElement("form");form.className="created-server-voice-chat-form";const input=document.createElement("input");input.placeholder="Message #"+channel.name;input.maxLength=2000;input.required=true;const send=sfNode("button","Send");send.className="created-server-feature-action";form.append(input,send);c.append(form);const ref=collection(db,"servers",activeCreatedServerId,"channels",channel.id,"messages");const unsub=onSnapshot(query(ref,orderBy("timestamp","asc")),snap=>{log.replaceChildren();snap.forEach(d=>{const data=d.data(),row=document.createElement("div");row.className="created-server-voice-chat-message";const name=makeClickableMemberName(data.uid,data.displayName||data.username||"Member");const body=sfNode("span",data.text||"");row.append(name,body);log.append(row);});log.scrollTop=log.scrollHeight;},e=>{console.error(e);log.textContent="Chat could not be loaded. Firebase rules may need updating.";});form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text)return;send.disabled=true;try{await addDoc(ref,{uid:currentUser.uid,displayName:currentUser.displayName||currentUser.email?.split("@")[0]||"Member",text,timestamp:serverTimestamp()});input.value="";}catch(e){console.error(e);alert("Message failed to send. Firebase rules may need updating.");}finally{send.disabled=false;}};const modal=document.getElementById("serverFeatureDialog");modal?.querySelector(".created-server-feature-close")?.addEventListener("click",unsub,{once:true});modal?.addEventListener("DOMNodeRemoved",unsub,{once:true});}
+async function openCreatedServerVoiceChat(channel) {
+    if (!currentUser || !activeCreatedServerId || !channel?.id) return;
+    document.getElementById("createdServerVoiceChatPopover")?.remove();
+    const serverId = activeCreatedServerId;
+    const channelId = channel.id;
+    const ref = collection(db, "servers", serverId, "channels", channelId, "messages");
+
+    const popover = document.createElement("section");
+    popover.id = "createdServerVoiceChatPopover";
+    popover.setAttribute("role", "dialog");
+    popover.setAttribute("aria-label", channel.name + " voice channel chat");
+    popover.style.cssText = "position:fixed;z-index:10060;width:min(360px,calc(100vw - 24px));max-height:min(520px,calc(100dvh - 24px));display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid rgba(135,180,255,.38);border-radius:18px;background:rgba(245,249,255,.97);color:#20334d;box-shadow:0 18px 55px rgba(10,28,55,.28);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);";
+    const header = document.createElement("header");
+    header.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;";
+    const title = sfNode("strong", channel.name + " — Voice chat");
+    title.style.cssText = "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;";
+    const close = sfNode("button", "×");
+    close.type = "button";
+    close.setAttribute("aria-label", "Close voice chat");
+    close.style.cssText = "flex:none;width:30px;height:30px;border:1px solid rgba(85,145,220,.2);border-radius:9px;background:rgba(210,230,255,.7);color:#20334d;font-size:21px;line-height:1;cursor:pointer;";
+    header.append(title, close);
+    const log = document.createElement("div");
+    log.className = "created-server-voice-chat-log";
+    log.setAttribute("role", "log");
+    log.setAttribute("aria-live", "polite");
+    log.style.cssText = "min-height:180px;max-height: min(42vh,360px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:10px;border:1px solid rgba(120,160,210,.16);border-radius:12px;background:rgba(225,237,252,.55);color:#20334d;";
+    log.textContent = "Loading messages…";
+    const form = document.createElement("form");
+    form.className = "created-server-voice-chat-form";
+    form.style.cssText = "display:flex;gap:8px;min-width:0;";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.placeholder = "Message #" + channel.name;
+    input.maxLength = 2000;
+    input.autocomplete = "off";
+    input.required = true;
+    input.style.cssText = "flex:1;min-width:0;padding:10px 12px;border:1px solid rgba(100,150,210,.28);border-radius:10px;background:rgba(255,255,255,.86);color:#20334d;font:inherit;";
+    const send = sfNode("button", "Send");
+    send.type = "submit";
+    send.style.cssText = "padding:0 14px;border:1px solid rgba(90,145,220,.3);border-radius:10px;background:linear-gradient(135deg,#dcecff,#bcd8ff);color:#18304d;font-weight:700;cursor:pointer;";
+    form.append(input, send);
+    popover.append(header, log, form);
+    document.body.append(popover);
+
+    const anchor = document.querySelector('#createdServerTextChannels .created-server-channel-item[data-channel-id="' + CSS.escape(channelId) + '"]');
+    const place = () => {
+        const width = popover.getBoundingClientRect().width || Math.min(360, window.innerWidth - 24);
+        const height = popover.getBoundingClientRect().height || 360;
+        const rect = anchor?.getBoundingClientRect();
+        let left = rect ? rect.right + 10 : window.innerWidth - width - 16;
+        if (left + width > window.innerWidth - 8 && rect && rect.left - width - 10 >= 8) left = rect.left - width - 10;
+        if (left + width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - width - 8);
+        let top = rect ? rect.top : Math.max(8, (window.innerHeight - height) / 2);
+        top = Math.max(8, Math.min(top, window.innerHeight - height - 8));
+        popover.style.left = left + "px";
+        popover.style.top = top + "px";
+    };
+    place();
+    const cleanup = () => {
+        unsub();
+        document.removeEventListener("pointerdown", outside, true);
+        document.removeEventListener("keydown", escape);
+        window.removeEventListener("resize", place);
+        window.removeEventListener("scroll", place, true);
+        popover.remove();
+    };
+    const outside = event => {
+        if (!popover.contains(event.target) && !anchor?.contains(event.target)) cleanup();
+    };
+    const escape = event => { if (event.key === "Escape") cleanup(); };
+    close.addEventListener("click", cleanup);
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("keydown", escape);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+
+    const unsub = onSnapshot(query(ref, orderBy("timestamp", "asc")), snap => {
+        log.replaceChildren();
+        if (snap.empty) {
+            const empty = sfNode("p", "This is the beginning of the " + channel.name + " voice chat.");
+            empty.style.margin = "0";
+            log.append(empty);
+        }
+        snap.forEach(item => {
+            const data = item.data();
+            const row = document.createElement("div");
+            row.className = "created-server-voice-chat-message";
+            const name = makeClickableMemberName(data.uid, data.displayName || data.username || "Member");
+            const body = sfNode("span", data.text || "");
+            body.style.color = "#20334d";
+            row.append(name, body);
+            log.append(row);
+        });
+        log.scrollTop = log.scrollHeight;
+    }, error => {
+        console.error("Voice chat listener failed:", error);
+        log.textContent = "Chat could not be loaded. Please try again.";
+    });
+
+    form.onsubmit = async event => {
+        event.preventDefault();
+        const message = input.value.trim();
+        if (!message || !currentUser) return;
+        send.disabled = true;
+        try {
+            await addDoc(ref, {
+                uid: currentUser.uid,
+                displayName: currentUser.displayName || currentUser.email?.split("@")[0] || "Member",
+                text: message,
+                timestamp: serverTimestamp()
+            });
+            input.value = "";
+            input.focus();
+        } catch (error) {
+            console.error("Voice chat message failed:", error);
+            alert("Message failed to send. Please try again.");
+        } finally {
+            send.disabled = false;
+        }
+    };
+    input.focus({ preventScroll: true });
+}
 function cropServerImage(file) {
     return new Promise((resolve, reject) => {
         const image = new Image();
