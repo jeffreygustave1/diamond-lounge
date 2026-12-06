@@ -7174,7 +7174,7 @@ window.logout = logoutUser;
 
         gif.addEventListener("click", () => {
             const content = document.createElement("div");
-            const searchForm = document.createElement("form");
+            const searchForm = document.createElement("div");
             searchForm.className = "dl-composer-gif-search";
             const search = document.createElement("input");
             search.type = "search";
@@ -7182,7 +7182,7 @@ window.logout = logoutUser;
             search.maxLength = 90;
             search.setAttribute("aria-label", "Search GIFs");
             const searchButton = document.createElement("button");
-            searchButton.type = "submit";
+            searchButton.type = "button";
             searchButton.textContent = "Search";
             searchForm.append(search,searchButton);
             const note = document.createElement("p");
@@ -7195,8 +7195,7 @@ window.logout = logoutUser;
             status.textContent = "Enter a search above to find GIFs.";
             content.append(searchForm,note,status,results);
             const popover = showComposerPopover(form, "GIF picker", content);
-            searchForm.addEventListener("submit", async event => {
-                event.preventDefault();
+            async function runGifSearch() {
                 const term = search.value.trim();
                 if (!term) { search.focus(); return; }
                 searchButton.disabled = true;
@@ -7254,6 +7253,13 @@ window.logout = logoutUser;
                 } finally {
                     searchButton.disabled = false;
                     searchButton.textContent = "Search";
+                }
+            }
+            searchButton.addEventListener("click", () => void runGifSearch());
+            search.addEventListener("keydown", event => {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    void runGifSearch();
                 }
             });
             search.focus();
