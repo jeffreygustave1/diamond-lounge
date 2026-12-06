@@ -163,15 +163,16 @@ service cloud.firestore {
           || (request.resource.data.badges is list && request.resource.data.badges.size() <= 4))
         && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
       allow delete: if false;
+    }
 
-      match /watchFavorites/{videoId} {
-        allow read: if request.auth != null && request.auth.uid == userId;
-        allow create, update: if request.auth != null
-          && request.auth.uid == userId
-          && request.resource.data.keys().hasOnly(['uid','videoId','title','thumbnail','savedAt'])
-          && request.resource.data.uid == userId
-          && request.resource.data.videoId == videoId
-          && videoId.matches('^[A-Za-z0-9_-]{11}
+    match /users/{userId}/watchFavorites/{videoId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['uid','videoId','title','thumbnail','savedAt'])
+        && request.resource.data.uid == userId
+        && request.resource.data.videoId == videoId
+        && videoId.matches('^[A-Za-z0-9_-]{11}
       allow read: if request.auth != null;
 
       allow create: if isMemberAccount()
@@ -1091,14 +1092,13 @@ service cloud.firestore {
     }
   }
 })
-          && request.resource.data.title is string
-          && request.resource.data.title.size() > 0
-          && request.resource.data.title.size() <= 160
-          && request.resource.data.thumbnail is string
-          && request.resource.data.thumbnail.size() <= 500
-          && request.resource.data.savedAt == request.time;
-        allow delete: if request.auth != null && request.auth.uid == userId;
-      }
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 160
+        && request.resource.data.thumbnail is string
+        && request.resource.data.thumbnail.size() <= 500
+        && request.resource.data.savedAt == request.time;
+      allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
     match /messages/{messageId} {
