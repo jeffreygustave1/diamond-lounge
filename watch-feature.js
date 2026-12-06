@@ -1,6 +1,6 @@
 import { auth, db } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSnapshot, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 /* Diamond Lounge Watch — independent per-member video cards, shared across desktop/mobile. */
 (() => {
@@ -38,6 +38,10 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
             </form>
             <div class="dl-watch-search-hint" id="dlWatchSearchHint">Search a song and choose a result to play it in your Watch lounge.</div>
             <div class="dl-watch-search-results" id="dlWatchSearchResults" aria-live="polite"></div>
+          </section>
+          <section class="dl-watch-queue" aria-label="Shared Watch queue">
+            <div class="dl-watch-queue-heading"><div><b>♫ ROOM QUEUE</b><small>Shared picks from everyone in this voice room</small></div><span id="dlWatchQueueCount">0</span></div>
+            <div id="dlWatchQueueItems" class="dl-watch-queue-items"><p class="dl-watch-queue-empty">Join a voice room to see its shared queue.</p></div>
           </section>
           <label class="dl-watch-field-label" for="dlWatchUrl">VIDEO LINK</label>
           <input class="dl-watch-url" id="dlWatchUrl" type="url" placeholder="Paste a YouTube link…">
@@ -81,7 +85,16 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     .dl-watch-result-copy strong{font-size:12px;line-height:1.35;white-space:normal}
     .dl-watch-result-copy small{font-size:11px;opacity:.68}
     .dl-watch-result:disabled{opacity:.55;cursor:wait}
-    @media(max-width:900px){.dl-watch-search-results{max-height:210px}}
+    .dl-watch-queue{margin:12px 0;padding:12px;border:1px solid rgba(150,190,255,.2);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(115,160,235,.05))}
+    .dl-watch-queue-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+    .dl-watch-queue-heading>div{display:grid;gap:3px}.dl-watch-queue-heading b{font-size:12px;letter-spacing:.08em}.dl-watch-queue-heading small,.dl-watch-queue-empty{font-size:11px;opacity:.68}
+    .dl-watch-queue-heading>span{border-radius:20px;padding:3px 8px;background:rgba(110,160,255,.18);font-size:11px}
+    .dl-watch-queue-items{display:grid;gap:7px;max-height:280px;overflow:auto}
+    .dl-watch-queue-row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px;border:1px solid rgba(160,195,255,.13);border-radius:11px;background:rgba(255,255,255,.035)}
+    .dl-watch-queue-row img{width:48px;height:36px;object-fit:cover;border-radius:6px}.dl-watch-queue-copy{display:grid;gap:3px;min-width:0}.dl-watch-queue-copy b{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dl-watch-queue-copy small{font-size:10px;opacity:.65}
+    .dl-watch-queue-actions{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.dl-watch-queue-actions button,.dl-watch-result-queue{border:1px solid rgba(150,190,255,.2);border-radius:8px;padding:6px 8px;background:rgba(100,155,255,.13);color:inherit;font:inherit;font-size:10px;cursor:pointer}
+    .dl-watch-result-queue{margin-left:auto;flex:none}.dl-watch-queue-empty{margin:4px 2px}
+    @media(max-width:900px){.dl-watch-search-results{max-height:210px}.dl-watch-queue-items{max-height:210px}}
   `;
   document.head.append(watchSearchStyle);
 
@@ -94,14 +107,14 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     overlay.addEventListener(type, event => event.stopPropagation(), { passive: type.startsWith("touch") })
   );
 
-  let user = null;
+  let user = null;\n  let queueUnsub = null, queueItems = [];\n  const queueBox = $("dlWatchQueueItems"), queueCount = $("dlWatchQueueCount");
   let voice = { connected:false, roomId:null, selectedChannel:null };
   let voiceStage = window.diamondActiveVoiceStage || document.querySelector(".created-server-voice-stage");
   let ownTile = null, ownPlayer = null, ownVideoId = null, ownShared = false, ownUrl = "";
   let ownPlaybackPosition = 0, ownPlaybackStartedAt = 0, ownPlaybackAction = "pause";
   let ownControls = null;
   let apiReady = !!window.YT?.Player, apiLoading = false, apiPromise = null, remoteVideosUnsub = null, remoteChatUnsub = null;
-  let chatRoom = null, syncTimer = null, remoteCards = new Map(), remoteVideoData = new Map(), activeVoiceUids = new Set(), attachedRoomId = null, presenceUnsub = null;
+  let chatRoom = null, queueRoom = null, syncTimer = null, remoteCards = new Map(), remoteVideoData = new Map(), activeVoiceUids = new Set(), attachedRoomId = null, presenceUnsub = null;
   const muteButton = $("dlWatchMuteVoice"), deafenButton = $("dlWatchDeafenVoice");
 
   function setStatus(message) { status.textContent = message; }
@@ -567,9 +580,63 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
 
   function roomVideos() { return voice.roomId ? collection(db,"voiceRooms",voice.roomId,"watch","state","videos") : null; }
   function chatCollection() { return voice.roomId ? collection(db,"voiceRooms",voice.roomId,"watch","state","messages") : null; }
+  function queueCollection() { return voice.roomId ? collection(db,"voiceRooms",voice.roomId,"watch","state","queue") : null; }
+  async function addWatchQueueItem(item) {
+    if (!voice.connected || !voice.roomId || !user) { setStatus("Join a voice channel before adding to the room queue."); return; }
+    try {
+      await addDoc(queueCollection(), {
+        uid:user.uid, name:user.displayName||user.email||"Member",
+        title:String(item.title||"YouTube video").slice(0,160),
+        videoId:item.videoId, thumbnail:String(item.thumbnail||"").slice(0,500),
+        votes:[user.uid], createdAt:serverTimestamp()
+      });
+      setStatus("Added to the shared room queue.");
+    } catch(error) { console.error("Watch queue add failed:",error); setStatus("Could not add that item. Check Watch permissions."); }
+  }
+  function renderWatchQueue() {
+    if (!queueBox) return;
+    queueBox.replaceChildren();
+    const sorted=[...queueItems].sort((a,b)=>(b.votes?.length||0)-(a.votes?.length||0));
+    queueCount.textContent=String(sorted.length);
+    if (!sorted.length) {
+      const empty=document.createElement("p"); empty.className="dl-watch-queue-empty";
+      empty.textContent=voice.connected?"No songs or videos queued yet. Search above and add one.":"Join a voice room to see its shared queue.";
+      queueBox.append(empty); return;
+    }
+    sorted.forEach(item=>{
+      const row=document.createElement("article"); row.className="dl-watch-queue-row";
+      const img=document.createElement("img"); img.loading="lazy"; img.alt=""; img.src=item.thumbnail||("https://i.ytimg.com/vi/"+item.videoId+"/mqdefault.jpg");
+      const copy=document.createElement("div"); copy.className="dl-watch-queue-copy";
+      const title=document.createElement("b"); title.textContent=item.title||"YouTube video";
+      const meta=document.createElement("small"); meta.textContent=(item.name||"Member")+" · "+(item.votes?.length||0)+" votes";
+      copy.append(title,meta);
+      const actions=document.createElement("div"); actions.className="dl-watch-queue-actions";
+      const vote=document.createElement("button"); vote.type="button"; vote.textContent=(item.votes||[]).includes(user?.uid)?"♥ Voted":"♡ Vote";
+      vote.addEventListener("click",async()=>{
+        if(!user)return;
+        try { await updateDoc(doc(db,"voiceRooms",voice.roomId,"watch","state","queue",item.id),{votes:arrayUnion(user.uid)}); }
+        catch(error){console.error(error);setStatus("Your queue vote could not be saved.");}
+      });
+      const play=document.createElement("button"); play.type="button"; play.textContent="▶ Play";
+      play.addEventListener("click",async()=>{
+        input.value="https://www.youtube.com/watch?v="+item.videoId;
+        const ok=await loadFromInput(true);
+        if(ok)setStatus("Playing your queue selection in your Watch lounge.");
+      });
+      actions.append(vote,play);
+      if(item.uid===user?.uid){
+        const remove=document.createElement("button"); remove.type="button"; remove.textContent="×";
+        remove.setAttribute("aria-label","Remove your queue item");
+        remove.addEventListener("click",async()=>{try{await deleteDoc(doc(db,"voiceRooms",voice.roomId,"watch","state","queue",item.id));}catch(error){console.error(error);setStatus("Could not remove that queue item.");}});
+        actions.append(remove);
+      }
+      row.append(img,copy,actions); queueBox.append(row);
+    });
+  }
   function detachRoom() {
-    remoteVideosUnsub?.(); remoteChatUnsub?.(); presenceUnsub?.();
-    remoteVideosUnsub=remoteChatUnsub=presenceUnsub=null;
+    remoteVideosUnsub?.(); remoteChatUnsub?.(); presenceUnsub?.(); queueUnsub?.();
+    remoteVideosUnsub=remoteChatUnsub=presenceUnsub=queueUnsub=null;
+    queueRoom=null; queueItems=[]; renderWatchQueue();
     remoteVideoData.clear(); activeVoiceUids.clear();
     chatRoom=null; messages.replaceChildren(); clearInterval(syncTimer); syncTimer=null;
     for (const entry of remoteCards.values()) { try { entry.player?.destroy(); } catch {} entry.tile.remove(); }
@@ -650,6 +717,10 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     },error=>{ console.error("Watch video listener:",error); setStatus("Could not load shared videos."); });
     chatRoom=chatCollection();
     remoteChatUnsub=onSnapshot(query(chatRoom,orderBy("createdAt","asc"),limit(60)),snapshot=>renderChat(snapshot.docs.map(d=>d.data())),error=>console.warn("Watch chat listener:",error));
+    queueRoom=queueCollection();
+    queueUnsub=onSnapshot(query(queueRoom,orderBy("createdAt","asc"),limit(40)),snapshot=>{
+      queueItems=snapshot.docs.map(item=>({id:item.id,...item.data()})); renderWatchQueue();
+    },error=>{console.warn("Watch queue listener:",error);setStatus("Could not load the shared Watch queue.");});
     setStatus("Connected to "+(voice.selectedChannel||"voice")+" — Watch is ready.");
     clearInterval(syncTimer);
     syncTimer=setInterval(()=>{
@@ -724,6 +795,9 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
       const play = document.createElement("span");
       play.textContent = "▶";
       button.append(image, copy, play);
+      const queueButton=document.createElement("button"); queueButton.type="button"; queueButton.className="dl-watch-result-queue"; queueButton.textContent="+ Queue";
+      queueButton.addEventListener("click",event=>{event.stopPropagation();void addWatchQueueItem(item);});
+      button.append(queueButton);
       button.addEventListener("click", async () => {
         if (!voice.connected || !voice.roomId || !user) {
           setStatus("Join a voice channel first to play Watch activities.");
@@ -873,6 +947,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, onSnapshot, query, orderBy,
     removeOwnTile(); ownControls=null; setStatus("Your video card was removed.");
   });
 
+  renderWatchQueue();
   window.addEventListener("diamond-voice-state",event=>{ voice=event.detail||{}; attachRoom(); });
   onAuthStateChanged(auth,nextUser=>{ user=nextUser; if(voice.connected) attachRoom(); });
 })();
