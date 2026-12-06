@@ -378,7 +378,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     const panel=document.createElement("section");
     panel.className="dl-watch-recommendations";
     const toggle=document.createElement("button");
-    toggle.type="button"; toggle.className="dl-watch-more-button"; toggle.textContent="▶ More videos";
+    toggle.type="button"; toggle.className="dl-watch-more-button"; toggle.textContent=sourceType==="music"?"♫ More music":"▶ More videos";
     const body=document.createElement("div"); body.className="dl-watch-more-body"; body.hidden=true;
     const form=document.createElement("form"); form.className="dl-watch-more-form";
     const field=document.createElement("input"); field.type="search"; field.maxLength=160; field.placeholder=sourceType==="music"?"Search more music…":"Search more videos…"; field.setAttribute("aria-label",field.placeholder);
@@ -1098,14 +1098,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
         if(items.length)hint.textContent="Choose a result to play it in your voice room.";
       } catch(error) {
         console.warn(sourceType+" search failed:",error);
-        hint.textContent="The public search catalogs could not be reached. You can still open the matching YouTube search:";
-        const fallback = document.createElement("a");
-        fallback.href = (sourceType === "music" ? "https://music.youtube.com/search?q=" : "https://www.youtube.com/results?search_query=") + encodeURIComponent(term);
-        fallback.target = "_blank";
-        fallback.rel = "noopener noreferrer";
-        fallback.className = "dl-watch-search-fallback";
-        fallback.textContent = sourceType === "music" ? "Open YouTube Music results ↗" : "Open YouTube results ↗";
-        hint.append(" ",fallback);
+        hint.textContent="In-app search is temporarily unavailable. Please try again shortly; Diamond Lounge will keep you on this page.";
       } finally {button.disabled=false;button.textContent="Search";}
     });
   }
