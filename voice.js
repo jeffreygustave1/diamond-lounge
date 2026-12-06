@@ -618,7 +618,7 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
     panel.hidden = true;
     panel.setAttribute("role", "menu");
     root._panel = panel;
-    const close = () => { panel.hidden = true; root.classList.remove("is-open"); trigger.setAttribute("aria-expanded", "false"); };
+    const close = () => { panel.hidden = true; panel.remove(); root.classList.remove("is-open"); trigger.setAttribute("aria-expanded", "false"); };
     const addAction = (label, handler, className = "") => {
         const button = document.createElement("button");
         button.type = "button";
@@ -804,7 +804,7 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
             if (menu !== root) {
                 menu.classList.remove("is-open");
                 const menuPanel = menu._panel || menu.querySelector(".dl-card-menu-panel");
-                if (menuPanel) menuPanel.hidden = true;
+                if (menuPanel) { menuPanel.hidden = true; menuPanel.remove(); }
                 menu.querySelector(".dl-card-menu-trigger")?.setAttribute("aria-expanded", "false");
             }
         });
@@ -814,12 +814,18 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
         if (opening) {
             root.refreshMute?.();
             root.refreshActions?.();
+            // Render outside transformed app/card ancestors and use document coordinates.
+            if (panel.parentElement !== document.documentElement) document.documentElement.append(panel);
+            panel.style.setProperty("position", "absolute", "important");
             const rect = trigger.getBoundingClientRect();
+            const panelRect = panel.getBoundingClientRect();
             const panelHeight = Math.min(panel.scrollHeight || 260, window.innerHeight - 16);
-            const left = Math.max(8, Math.min(window.innerWidth - 232, rect.right - 224));
-            const top = Math.max(8, Math.min(window.innerHeight - panelHeight - 8, rect.top - panelHeight - 8));
-            panel.style.left = left + "px";
-            panel.style.top = top + "px";
+            const left = Math.max(8, Math.min(window.innerWidth - panelRect.width - 8, rect.right - panelRect.width));
+            let top = rect.top - panelHeight - 8;
+            if (top < 8) top = rect.bottom + 8;
+            top = Math.max(8, Math.min(window.innerHeight - panelHeight - 8, top));
+            panel.style.left = (left + window.scrollX) + "px";
+            panel.style.top = (top + window.scrollY) + "px";
         }
     });
     panel.addEventListener("click", event => event.stopPropagation());
@@ -848,7 +854,8 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
     tile.append(root);
     // Render the popup at document level so card transforms, overflow and stacking
     // contexts can never paint over it (including while reopening a muted member menu).
-    document.body.append(panel);
+    panel.style.setProperty("position", "absolute", "important");
+    document.documentElement.append(panel);
     return { root, panel, trigger, close };
 };
 
