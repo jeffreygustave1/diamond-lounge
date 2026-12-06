@@ -569,3 +569,40 @@ body.dm-mode #dmSidebar .dm-member-identity .dl-cosmetic-badge-chip {
 .dm-suggestion-copy small,.dm-suggestion-empty{color:#96929a;font-size:10px;}
 .dm-suggestion-empty{padding:12px 10px;text-align:center;}
 @media(max-width:700px){.dm-member-suggestions{max-height:45vh}.dm-member-suggestion{padding:10px 8px;}}
+
+
+/* Pending friend requests live directly in the Contacts list. */
+body.dm-mode #dmSidebar .dm-contact-state{
+  display:block;
+  margin-top:2px;
+  color:rgba(218,229,245,.68);
+  font-size:10px;
+  line-height:1.35;
+  white-space:normal;
+}
+body.dm-mode #dmSidebar .dm-contact-request-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  padding:0 8px 8px 44px;
+}
+body.dm-mode #dmSidebar .dm-contact-request-actions button{
+  border:1px solid rgba(142,190,235,.24);
+  border-radius:8px;
+  padding:5px 9px;
+  color:#eaf4ff;
+  background:rgba(120,170,220,.10);
+  font:600 11px/1.2 inherit;
+  cursor:pointer;
+}
+body.dm-mode #dmSidebar .dm-contact-request-actions button.primary{
+  color:#fff;
+  border-color:rgba(100,180,245,.5);
+  background:linear-gradient(135deg,rgba(76,157,225,.38),rgba(104,187,238,.2));
+}
+body.dm-mode #dmSidebar .dm-contact-request-actions button.danger{
+  border-color:rgba(220,130,150,.3);
+  color:#ffdce4;
+  background:rgba(190,85,110,.10);
+}
+body.dm-mode #dmSidebar .dm-contact-request-actions button:disabled{opacity:.5;cursor:wait}
