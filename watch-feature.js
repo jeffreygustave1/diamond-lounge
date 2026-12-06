@@ -847,7 +847,14 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     catch(error) { setStatus("Chat message could not be sent."); console.error(error); }
   });
 
-  const searchInstances = ["https://pipedapi.adminforge.de", "https://pipedapi.kavin.rocks"];
+  // Public Invidious instances replace the retired/unreliable Piped endpoints.
+  // Each endpoint is tried independently because community instances can rate-limit or go offline.
+  const searchInstances = [
+    "https://inv.nadeko.net",
+    "https://invidious.nerdvpn.de",
+    "https://yt.chocolatemoo53.com",
+    "https://invidious.tiekoetter.com"
+  ];
   function renderWatchSearchResults(items, searchResults, searchHint, sourceType) {
     searchResults.replaceChildren();
     if (!items.length) {
@@ -903,34 +910,50 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     });
   }
   async function searchWatchCatalog(term, sourceType) {
-    const filter = sourceType === "music" ? "music_songs" : "videos";
-    const queryText = encodeURIComponent(term);
+    const queryText = new URLSearchParams({ q: term, type: "video" }).toString();
     let lastError = null;
     for (const base of searchInstances) {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 9000);
+      const timeout = setTimeout(() => controller.abort(), 10000);
       try {
-        const response = await fetch(base + "/search?q=" + queryText + "&filter=" + filter, {
+        const response = await fetch(base + "/api/v1/search?" + queryText, {
           signal: controller.signal,
+          mode: "cors",
           headers: { "Accept": "application/json" }
         });
-        if (!response.ok) throw new Error("Search provider returned " + response.status);
+        if (!response.ok) throw new Error("YouTube catalog returned HTTP " + response.status);
         const data = await response.json();
-        const items = (Array.isArray(data) ? data : data.items || [])
-          .filter(item => item && item.type !== "channel" && item.type !== "playlist" && item.videoId)
-          .map(item => ({
-            videoId: item.videoId,
-            title: item.title,
-            uploader: item.uploader,
-            uploaderName: item.uploaderName,
-            duration: item.duration,
-            thumbnail: item.thumbnail || item.thumbnails?.[0]?.url
-          }));
-        if (items.length) return items;
-      } catch (error) { lastError = error; }
-      finally { clearTimeout(timeout); }
+        if (!Array.isArray(data)) throw new Error("The catalog returned an unexpected response.");
+        const items = data
+          .filter(item => item && item.type === "video" && item.videoId)
+          .map(item => {
+            const thumbnails = Array.isArray(item.videoThumbnails) ? item.videoThumbnails : [];
+            const thumbnail = thumbnails.find(image => image.quality === "medium")
+              || thumbnails.find(image => image.quality === "high")
+              || thumbnails[0];
+            const seconds = Number(item.lengthSeconds || 0);
+            const duration = seconds > 0
+              ? Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0")
+              : "";
+            return {
+              videoId: item.videoId,
+              title: item.title || (sourceType === "music" ? "YouTube Music result" : "YouTube video"),
+              uploader: item.author || "",
+              uploaderName: item.author || (sourceType === "music" ? "YouTube Music" : "YouTube"),
+              duration,
+              thumbnail: thumbnail?.url || "https://i.ytimg.com/vi/" + item.videoId + "/mqdefault.jpg"
+            };
+          });
+        if (items.length) return items.slice(0, 20);
+        lastError = new Error("No matching videos were returned by this catalog.");
+      } catch (error) {
+        lastError = error;
+        console.warn("Watch catalog endpoint failed:", base, error?.message || error);
+      } finally {
+        clearTimeout(timeout);
+      }
     }
-    throw lastError || new Error("The YouTube search service did not return any results.");
+    throw lastError || new Error("All public YouTube search catalogs are unavailable.");
   }
   function connectCatalogSearch({formId,inputId,buttonId,hintId,resultsId,sourceType}) {
     const form=$(formId), field=$(inputId), button=$(buttonId), hint=$(hintId), results=$(resultsId);
