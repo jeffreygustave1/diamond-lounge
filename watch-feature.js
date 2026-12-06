@@ -795,8 +795,10 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
       const play = document.createElement("span");
       play.textContent = "▶";
       button.append(image, copy, play);
-      const queueButton=document.createElement("button"); queueButton.type="button"; queueButton.className="dl-watch-result-queue"; queueButton.textContent="+ Queue";
-      queueButton.addEventListener("click",event=>{event.stopPropagation();void addWatchQueueItem(item);});
+      const queueButton=document.createElement("span"); queueButton.className="dl-watch-result-queue"; queueButton.textContent="+ Queue"; queueButton.setAttribute("role","button"); queueButton.tabIndex=0;
+      const queuePick=event=>{event.stopPropagation();void addWatchQueueItem(item);};
+      queueButton.addEventListener("click",queuePick);
+      queueButton.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();queuePick(event);}});
       button.append(queueButton);
       button.addEventListener("click", async () => {
         if (!voice.connected || !voice.roomId || !user) {
