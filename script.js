@@ -2605,7 +2605,7 @@ function renderServerDiscoveryRows(content, servers, searchTerm = "", filter = "
         const action = document.createElement("button");
         action.type = "button";
         action.className = "created-server-feature-action dl-discovery-action";
-        const status = server.discoveryStatus || "available";
+        let status = server.discoveryStatus || "available";
         if (status === "member") action.textContent = "Open server";
         else if (status === "pending") action.textContent = "Cancel request";
         else action.textContent = server.visibility === "public" ? "Join server" : "Request to join";
@@ -2634,7 +2634,7 @@ function renderServerDiscoveryRows(content, servers, searchTerm = "", filter = "
                 }
                 if (status === "pending") {
                     await deleteDoc(requestRef);
-                    server.discoveryStatus = "available";
+                    status = server.discoveryStatus = "available";
                     action.textContent = server.visibility === "public" ? "Join server" : "Request to join";
                     action.disabled = false;
                     action.dataset.status = "available";
@@ -2675,7 +2675,7 @@ function renderServerDiscoveryRows(content, servers, searchTerm = "", filter = "
                         }
                         transaction.delete(requestRef);
                     });
-                    server.discoveryStatus = "member";
+                    status = server.discoveryStatus = "member";
                     action.textContent = "Open server";
                     action.disabled = false;
                     const localServer = { ...server, ownerUid: server.ownerUid, button: makeServerIcon(server) };
@@ -2683,7 +2683,7 @@ function renderServerDiscoveryRows(content, servers, searchTerm = "", filter = "
                     content.closest("#serverFeatureDialog")?.remove();
                     openServer(localServer);
                 } else {
-                    server.discoveryStatus = "pending";
+                    status = server.discoveryStatus = "pending";
                     action.textContent = "Cancel request";
                     action.disabled = false;
                     const note = sfNode("small", "Request sent. The server owner can approve or decline it.");
