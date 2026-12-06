@@ -120,6 +120,34 @@ function sendChatMessage(message) {
     return "Sending your message.";
 }
 
+function setMemberVolume(name, level) {
+    const target = String(name || "").trim().toLocaleLowerCase();
+    const candidates = [...document.querySelectorAll("[data-uid], [data-peer-uid], [data-member-uid]")];
+    const matches = candidates.map(card => {
+        const labels = [...card.querySelectorAll(".created-server-voice-name-pill, .voice-member-name, .member-name, [data-member-name]")];
+        const exact = labels.some(label => label.textContent.trim().toLocaleLowerCase() === target);
+        return { card, exact, size: card.getBoundingClientRect().width * card.getBoundingClientRect().height };
+    }).filter(item => item.exact && item.card.querySelector(".dl-card-menu-trigger"));
+    matches.sort((x, y) => x.size - y.size);
+    const match = matches[0];
+    if (!match) return "I couldn’t find “" + name + "” in the current voice cards. Make sure they’re in this voice lounge.";
+    const menu = match.card.querySelector(".dl-card-menu");
+    const trigger = menu?.querySelector(".dl-card-menu-trigger");
+    if (!menu || !trigger) return "I found “" + name + "”, but their audio controls aren’t available right now.";
+    if (menu._panel?.hidden !== false) trigger.click();
+    const panel = menu._panel || menu.querySelector(".dl-card-menu-panel");
+    const slider = [...(panel?.querySelectorAll("label.dl-card-menu-slider") || [])]
+        .find(label => /member volume/i.test(label.textContent))?.querySelector('input[type="range"]');
+    if (!slider) {
+        trigger.click();
+        return "I found “" + name + "”, but their volume slider isn’t available.";
+    }
+    slider.value = String(Math.max(0, Math.min(10, Number(level))) * 10);
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+    trigger.click();
+    return "Set " + name + "’s volume to " + level + " out of 10.";
+}
+
 function runCommand(raw) {
     const command = String(raw || "").trim().replace(/[.!?]+$/, "");
     if (!command) return;
@@ -230,6 +258,25 @@ function startListening() {
 }
 
 button?.addEventListener("click", () => panel?.hidden ? openPanel() : closePanel());
+const micTestButton = document.getElementById("diamondAssistantMicTest");
+micTestButton?.addEventListener("click", async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+        setStatus("This browser does not expose microphone permission checks. Try a current version of Chrome or Edge, or use Text mode.");
+        return;
+    }
+    micTestButton.disabled = true;
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach(track => track.stop());
+        setStatus("Microphone permission is working. Press Start listening to give DIAMOND a command.");
+    } catch (error) {
+        setStatus(error?.name === "NotAllowedError"
+            ? "Microphone access is blocked. Allow it in your browser’s site settings, then try again."
+            : "Microphone check failed. Check that a microphone is connected, or use Text mode.");
+    } finally {
+        micTestButton.disabled = false;
+    }
+});
 closeButton?.addEventListener("click", closePanel);
 panel?.querySelectorAll("[data-assistant-mode]").forEach(item => item.addEventListener("click", () => setMode(item.dataset.assistantMode)));
 listenButton?.addEventListener("click", startListening);
