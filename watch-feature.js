@@ -638,8 +638,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
       });
       const play=document.createElement("button"); play.type="button"; play.textContent="▶ Play";
       play.addEventListener("click",async()=>{
-        input.value="https://www.youtube.com/watch?v="+item.videoId;
-        const ok=await loadFromInput(true);
+        const ok=await loadFromInput(true,"https://www.youtube.com/watch?v="+item.videoId);
         if(ok)setStatus("Playing your queue selection in your Watch lounge.");
       });
       actions.append(vote,play);
@@ -801,10 +800,9 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
           return;
         }
         searchResults.querySelectorAll("button").forEach(result => { result.disabled = true; });
-        input.value = "https://www.youtube.com/watch?v=" + item.videoId;
         searchHint.textContent = "Loading " + (item.title || "your selection") + "…";
         try {
-          const loaded = await loadFromInput(true);
+          const loaded = await loadFromInput(true, "https://www.youtube.com/watch?v=" + item.videoId);
           searchHint.textContent = loaded
             ? "Playing in your voice room. Everyone can join the Watch lounge."
             : (status.textContent || "This selection could not be played. Choose another result.");
@@ -866,8 +864,8 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
   connectCatalogSearch({formId:"dlWatchMusicForm",inputId:"dlWatchMusicInput",buttonId:"dlWatchMusicButton",hintId:"dlWatchMusicHint",resultsId:"dlWatchMusicResults",sourceType:"music"});
   connectCatalogSearch({formId:"dlWatchVideoForm",inputId:"dlWatchVideoInput",buttonId:"dlWatchVideoButton",hintId:"dlWatchVideoHint",resultsId:"dlWatchVideoResults",sourceType:"video"});
 
-  async function loadFromInput(shared) {
-    const id=parseVideo(input.value.trim());
+  async function loadFromInput(shared, sourceValue = input.value) {
+    const id=parseVideo(String(sourceValue || "").trim());
     if(!id||!/^[A-Za-z0-9_-]{11}$/.test(id)) { input.setCustomValidity("Please enter a valid YouTube video link."); input.reportValidity(); return; }
     input.setCustomValidity("");
     if(!voice.connected||!voice.roomId||!user) { setStatus("Join a voice channel first."); return; }
