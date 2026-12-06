@@ -191,8 +191,20 @@ service cloud.firestore {
         ])
         && request.resource.data.keys().hasOnly([
           'uid', 'username', 'channelId', 'text', 'timestamp',
-          'attachment'
+          'attachment', 'replyTo'
         ])
+        && (!('replyTo' in request.resource.data) || (
+          request.resource.data.replyTo is map
+          && request.resource.data.replyTo.keys().hasOnly(['id', 'uid', 'username', 'text'])
+          && request.resource.data.replyTo.id is string
+          && request.resource.data.replyTo.id.size() <= 160
+          && request.resource.data.replyTo.uid is string
+          && request.resource.data.replyTo.uid.size() <= 128
+          && request.resource.data.replyTo.username is string
+          && request.resource.data.replyTo.username.size() <= 80
+          && request.resource.data.replyTo.text is string
+          && request.resource.data.replyTo.text.size() <= 180
+        ))
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.username is string
         && request.resource.data.username.size() > 0
@@ -395,8 +407,20 @@ service cloud.firestore {
             && isServerMember()
             && (isServerOwner() || hasServerPermission('sendMessages'))
             && request.resource.data.keys().hasOnly([
-              'uid', 'username', 'displayName', 'text', 'timestamp'
+              'uid', 'username', 'displayName', 'text', 'timestamp', 'replyTo'
             ])
+            && (!('replyTo' in request.resource.data) || (
+              request.resource.data.replyTo is map
+              && request.resource.data.replyTo.keys().hasOnly(['id', 'uid', 'username', 'text'])
+              && request.resource.data.replyTo.id is string
+              && request.resource.data.replyTo.id.size() <= 160
+              && request.resource.data.replyTo.uid is string
+              && request.resource.data.replyTo.uid.size() <= 128
+              && request.resource.data.replyTo.username is string
+              && request.resource.data.replyTo.username.size() <= 80
+              && request.resource.data.replyTo.text is string
+              && request.resource.data.replyTo.text.size() <= 180
+            ))
             && request.resource.data.uid == request.auth.uid
             // Enforce server timeouts at the database layer so clients cannot bypass them.
             && (
