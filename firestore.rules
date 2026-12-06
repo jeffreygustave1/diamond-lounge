@@ -899,7 +899,7 @@ service cloud.firestore {
       }
       allow read: if isVoiceParticipant();
       allow create: if isVoiceParticipant()
-        && request.resource.data.keys().hasOnly(['uid','name','title','videoId','thumbnail','votes','createdAt'])
+        && request.resource.data.keys().hasOnly(['uid','name','title','videoId','thumbnail','votes','skipVotes','createdAt'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
@@ -914,14 +914,31 @@ service cloud.firestore {
         && request.resource.data.votes is list
         && request.resource.data.votes.size() == 1
         && request.auth.uid in request.resource.data.votes
+        && request.resource.data.skipVotes is list
+        && request.resource.data.skipVotes.size() == 0
         && request.resource.data.createdAt == request.time;
       allow update: if isVoiceParticipant()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
-        && request.resource.data.votes is list
-        && request.resource.data.votes.size() == resource.data.votes.size() + 1
-        && request.resource.data.votes.hasAll(resource.data.votes)
-        && request.auth.uid in request.resource.data.votes
-        && !(request.auth.uid in resource.data.votes);
+        && (
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
+            && request.resource.data.votes is list
+            && request.resource.data.votes.size() == resource.data.votes.size() + 1
+            && request.resource.data.votes.hasAll(resource.data.votes)
+            && request.auth.uid in request.resource.data.votes
+            && !(request.auth.uid in resource.data.votes)
+            && request.resource.data.get('skipVotes', []) == resource.data.get('skipVotes', [])
+          )
+          ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['skipVotes'])
+            && request.resource.data.get('votes', []) == resource.data.get('votes', [])
+            && request.resource.data.skipVotes is list
+            && request.resource.data.skipVotes.size() == resource.data.get('skipVotes', []).size() + 1
+            && request.resource.data.skipVotes.hasAll(resource.data.get('skipVotes', []))
+            && request.auth.uid in request.resource.data.skipVotes
+            && !(request.auth.uid in resource.data.get('skipVotes', []))
+          )
+        );
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
 
