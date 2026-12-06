@@ -82,24 +82,35 @@ function setMode(next) {
 }
 
 function minimizeCards() {
-    const candidates = [...document.querySelectorAll(
-        ".dl-screen-share-expanded, .dl-card-focused, .dl-card-pinned, .dl-watch-card-expanded, .social-card-expanded"
-    )];
+    const selectors = ".dl-screen-share-expanded, .dl-card-focused, .dl-card-pinned, .dl-watch-card-expanded, .social-card-expanded";
+    const candidates = [...document.querySelectorAll(selectors)];
+    let changed = 0;
     candidates.forEach(card => {
-        card.classList.remove("dl-screen-share-expanded", "dl-card-focused", "dl-card-pinned", "dl-watch-card-expanded", "social-card-expanded");
-        const toggle = card.querySelector('[aria-label*="Minimize"],[title*="Minimize"]');
-        if (toggle && /minimize/i.test(toggle.getAttribute("aria-label") || toggle.title || "")) toggle.click();
+        const toggle = [...card.querySelectorAll('button[aria-label],button[title]')]
+            .find(button => /minimize|collapse/i.test((button.getAttribute("aria-label") || "") + " " + (button.title || "")));
+        if (toggle) {
+            toggle.click();
+            changed++;
+        } else {
+            const before = card.classList.contains("dl-screen-share-expanded") ||
+                card.classList.contains("dl-card-focused") ||
+                card.classList.contains("dl-card-pinned") ||
+                card.classList.contains("dl-watch-card-expanded") ||
+                card.classList.contains("social-card-expanded");
+            card.classList.remove("dl-screen-share-expanded", "dl-card-focused", "dl-card-pinned", "dl-watch-card-expanded", "social-card-expanded");
+            if (before) changed++;
+        }
     });
     const expanded = [...document.querySelectorAll('[aria-expanded="true"]')].filter(el =>
-        /card|screen|share|watch/i.test((el.getAttribute("aria-label") || "") + " " + (el.title || ""))
+        !el.closest(selectors) && /card|screen|share|watch/i.test((el.getAttribute("aria-label") || "") + " " + (el.title || ""))
     );
-    expanded.forEach(el => el.click());
-    return candidates.length + expanded.length;
+    expanded.forEach(el => { el.click(); changed++; });
+    return changed;
 }
 
 function expandScreenShare() {
     const screenCard = document.querySelector(
-        "#remoteScreenStage video, #remoteScreenStage .screen-share-card, .remote-screen-stage video, .dl-screen-share-card, .created-server-voice-stage .screen-share-tile"
+        "#remoteScreenStage video, #remoteScreenStage .screen-share-card, .remote-screen-stage video, .dl-screen-share-card, .created-server-screen-share-tile, .remote-video-screen, .created-server-voice-stage .screen-share-tile"
     );
     if (!screenCard) return false;
     const tile = screenCard.closest(".dl-screen-share-tile, .screen-share-card, .remote-screen-tile, .voice-screen-card, .created-server-voice-stage") || screenCard;
