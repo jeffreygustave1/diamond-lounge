@@ -2236,8 +2236,9 @@ function showScreenShareMenu(trigger = screenButton) {
     let left = rect.left;
     if (left + menuRect.width > window.innerWidth - edge) left = rect.right - menuRect.width;
     left = Math.max(edge, Math.min(left, window.innerWidth - menuRect.width - edge));
-    let top = rect.bottom + 8;
-    if (top + menuRect.height > window.innerHeight - edge) top = rect.top - menuRect.height - 8;
+    // Keep the menu directly above the clicked control so it never covers
+    // the Screen button or risks a second accidental click on that control.
+    let top = rect.top - menuRect.height - 8;
     top = Math.max(edge, Math.min(top, window.innerHeight - menuRect.height - edge));
     menu.style.left = left + "px";
     menu.style.top = top + "px";
