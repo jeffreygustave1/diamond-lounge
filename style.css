@@ -10180,3 +10180,11 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 
 .dl-social-live-share{width:100%;margin-top:8px;border:1px solid rgba(102,157,255,.5);border-radius:12px;padding:11px 14px;background:linear-gradient(120deg,rgba(91,155,255,.25),rgba(255,255,255,.16));color:inherit;font:inherit;font-weight:700;cursor:pointer}
 .dl-social-live-share:hover{border-color:rgba(80,143,255,.8);background:linear-gradient(120deg,rgba(91,155,255,.34),rgba(255,255,255,.2))}
+
+
+/* Social card stop controls: keep the title and owner actions usable on narrow voice stages. */
+.dl-social-stage-tile .dl-watch-voice-title{flex-wrap:wrap;row-gap:7px}
+.dl-social-stage-tile .dl-watch-voice-title small{margin-left:0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dl-social-stage-stop{min-height:34px;touch-action:manipulation;white-space:nowrap}
+.dl-social-stage-stop:disabled{opacity:.6;cursor:wait}
+@media(max-width:600px){.dl-social-stage-tile .dl-watch-voice-title{gap:7px;padding:9px}.dl-social-stage-tile .dl-watch-voice-title strong{flex:1 1 45%;min-width:0}.dl-social-stage-tile .dl-watch-voice-title small{flex:1 1 35%;font-size:10px}.dl-social-stage-stop{min-height:36px;padding:7px 10px!important}}
