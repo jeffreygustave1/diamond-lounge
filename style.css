@@ -257,6 +257,116 @@ button {
     border-color: rgba(199,169,107,.44);
 }
 
+/* DISCOVER SERVERS — compact rail control and glass directory */
+#discoverServersButton {
+    background: linear-gradient(145deg, rgba(142,190,220,.13), rgba(255,255,255,.035));
+    border: 1px solid rgba(164,211,239,.28);
+    color: #d9edf7;
+    font-size: 25px;
+    font-weight: 400;
+}
+#discoverServersButton:hover {
+    background: linear-gradient(145deg, rgba(142,190,220,.25), rgba(255,255,255,.08));
+    border-color: rgba(185,224,246,.7);
+    color: #fff;
+    border-radius: 13px;
+    transform: translateY(-1px);
+}
+.dl-discovery-controls {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 116px;
+    gap: 9px;
+    margin: 14px 0;
+}
+.dl-discovery-controls input,
+.dl-discovery-controls select {
+    width: 100%;
+    min-width: 0;
+    padding: 11px 12px;
+    border: 1px solid rgba(164,211,239,.22);
+    border-radius: 12px;
+    outline: none;
+    background: rgba(255,255,255,.055);
+    color: #edf6fb;
+}
+.dl-discovery-controls input:focus,
+.dl-discovery-controls select:focus {
+    border-color: rgba(164,211,239,.7);
+    box-shadow: 0 0 0 3px rgba(117,184,225,.1);
+}
+.dl-discovery-controls option { color: #18212a; }
+.dl-discovery-list {
+    display: grid;
+    gap: 10px;
+    max-height: min(52vh, 520px);
+    overflow: auto;
+    padding: 2px 3px 4px 0;
+}
+.dl-discovery-card {
+    display: grid;
+    grid-template-columns: 44px minmax(0,1fr) auto;
+    align-items: center;
+    gap: 11px;
+    padding: 12px;
+    border: 1px solid rgba(164,211,239,.17);
+    border-radius: 15px;
+    background: linear-gradient(145deg, rgba(255,255,255,.085), rgba(255,255,255,.025));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+}
+.dl-discovery-avatar {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(164,211,239,.42);
+    border-radius: 14px;
+    background: linear-gradient(145deg, rgba(139,197,231,.22), rgba(255,255,255,.05));
+    color: #e9f7ff;
+    font-weight: 700;
+    font-size: 17px;
+}
+.dl-discovery-details {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.dl-discovery-details strong {
+    overflow: hidden;
+    color: #f2f8fb;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.dl-discovery-details small,
+.dl-discovery-note,
+.dl-discovery-status {
+    color: rgba(205,222,232,.72);
+    font-size: 10px;
+    line-height: 1.45;
+}
+.dl-discovery-action {
+    white-space: nowrap;
+    padding: 8px 10px;
+    font-size: 11px;
+}
+.dl-discovery-empty {
+    padding: 22px 12px;
+    color: rgba(205,222,232,.72);
+    text-align: center;
+    font-size: 12px;
+}
+.dl-discovery-note {
+    grid-column: 2 / -1;
+    margin: -3px 0 0;
+}
+@media (max-width: 600px) {
+    .dl-discovery-controls { grid-template-columns: minmax(0,1fr) 104px; }
+    .dl-discovery-card { grid-template-columns: 38px minmax(0,1fr); }
+    .dl-discovery-avatar { width: 38px; height: 38px; }
+    .dl-discovery-action { grid-column: 2; justify-self: start; }
+}
+
 /* =========================================================
    CHANNEL SIDEBAR
 ========================================================= */
