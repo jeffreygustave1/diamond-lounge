@@ -525,6 +525,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
         setVolume: value => postYouTubeCommand(entry.frame, "setVolume", [value])
       } : null);
       remoteCards.set(uid, entry);
+      attachInAppRecommendations(entry,"video",item=>loadFromInput(true,"https://www.youtube.com/watch?v="+item.videoId));
     }
     entry.title.textContent = data.name || "Member's Watch";
     if (entry.videoId === data.videoId && entry.frame) {
