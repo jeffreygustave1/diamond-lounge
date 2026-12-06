@@ -10160,3 +10160,6 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .dl-social-disclaimer{margin:15px 2px}
 .dl-settings-social-launch{margin-top:14px;width:100%}
 @media(max-width:650px){.dl-social-panel{width:100vw;border-left:0}.dl-social-layout{grid-template-columns:86px minmax(0,1fr)}.dl-social-nav{padding:10px 6px}.dl-social-nav button{justify-content:center;padding:9px 4px}.dl-social-nav button strong{font-size:9px}.dl-social-nav button span{width:25px;height:25px}.dl-social-main{padding:10px}.dl-social-cards{grid-template-columns:1fr}.dl-social-embed iframe{height:330px}}
+
+.dl-social-open-app{display:block;padding:9px 11px;border:1px solid rgba(164,211,239,.18);border-radius:10px;color:#c8e9fb;text-align:center;text-decoration:none;font-size:11px;background:rgba(255,255,255,.045)}
+.dl-social-post-title{overflow:hidden;color:#d5eaf5!important;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
