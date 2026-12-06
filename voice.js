@@ -2183,7 +2183,7 @@ function showScreenShareMenu() {
     const styleButton = button => Object.assign(button.style, {
         width: "100%", padding: "10px 12px", border: "1px solid rgba(85,145,220,.28)",
         borderRadius: "10px", background: "rgba(220,237,255,.78)", color: "#18304d",
-        font: "600 13px inherit", textAlign: "left", cursor: "pointer"
+        fontFamily: "inherit", fontSize: "13px", fontWeight: "600", textAlign: "left", cursor: "pointer"
     });
     const addAction = (label, action, danger = false) => {
         const button = document.createElement("button");
@@ -2258,12 +2258,25 @@ async function startScreenShare(replacing = false) {
         const nextTrack = nextStream.getVideoTracks()[0];
         if (!nextTrack) throw new Error("No screen video track was created.");
         const previousStream = screenStream;
+        const wasScreenOn = screenOn;
         screenStream = nextStream;
         screenOn = true;
         nextTrack.addEventListener("ended", () => {
             if (screenStream === nextStream && screenOn) void stopScreenShare();
         }, { once: true });
-        await replaceVideoTrack("screen", nextTrack);
+        nextStream.getAudioTracks().forEach(audioTrack => {
+            audioTrack.addEventListener("ended", () => {
+                if (screenStream === nextStream && screenOn) void rebuildScreenAudioMix();
+            }, { once: true });
+        });
+        try {
+            await replaceVideoTrack("screen", nextTrack);
+        } catch (replaceError) {
+            screenStream = previousStream || null;
+            screenOn = wasScreenOn;
+            nextStream.getTracks().forEach(track => track.stop());
+            throw replaceError;
+        }
         previousStream?.getTracks().forEach(track => track.stop());
         await rebuildScreenAudioMix();
         syncLocalScreenPreview();
