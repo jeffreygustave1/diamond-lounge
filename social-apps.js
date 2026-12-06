@@ -35,6 +35,16 @@ import {doc,collection,setDoc,deleteDoc,onSnapshot,serverTimestamp} from "https:
    const frameUrl=embed(item.platform,item.url);
    if(frameUrl){const frame=el("iframe");frame.src=frameUrl;frame.loading="lazy";frame.title=a[1]+" shared card";frame.allow="autoplay; encrypted-media; picture-in-picture";frame.referrerPolicy="strict-origin-when-cross-origin";frame.allowFullscreen=true;screen.append(frame);}
    else {const link=el("a","dl-social-stage-link","Open "+a[1]+" ↗");link.href=item.url;link.target="_blank";link.rel="noopener noreferrer";screen.append(link);}
+   if(item.uid===user?.uid){
+    const stop=el("button","dl-social-stage-stop","Stop sharing");stop.type="button";stop.title="Remove this card from the voice room";
+    stop.style.cssText="margin:0 0 0 auto;flex:none;border:1px solid rgba(150,190,255,.28);border-radius:9px;padding:5px 9px;background:rgba(10,25,50,.58);color:inherit;font:inherit;font-size:11px;cursor:pointer";
+    stop.addEventListener("click",async event=>{
+     event.preventDefault();event.stopPropagation();stop.disabled=true;stop.textContent="Stopping…";
+     try{await deleteDoc(doc(db,"voiceRooms",voice.roomId,"socialCards",user.uid+"_"+item.platform));status("Stopped sharing your "+a[1]+" card. Your private saved card is unchanged.");}
+     catch(error){console.error("Stop social card:",error);stop.disabled=false;stop.textContent="Stop sharing";status("Could not stop sharing this card. Check room permissions.");}
+    });
+    head.append(stop);
+   }
    tile.append(head,screen);stage.append(tile);
   });
  }
@@ -48,7 +58,7 @@ import {doc,collection,setDoc,deleteDoc,onSnapshot,serverTimestamp} from "https:
    if(frameUrl){const frame=el("iframe");frame.src=frameUrl;frame.loading="lazy";frame.title=a[1]+" post";frame.allow="autoplay; encrypted-media; picture-in-picture";frame.referrerPolicy="strict-origin-when-cross-origin";frame.allowFullscreen=true;body.append(frame);}
    else body.append(el("p","", "Preview is not available for this post. Open it on "+a[1]+"."));
    const actions=el("footer","dl-social-card-actions"),link=el("a","", "Open on "+a[1]);link.href=item.url;link.target="_blank";link.rel="noopener noreferrer";actions.append(link);
-   if(item.mine){const rm=el("button","","Remove");rm.type="button";rm.onclick=()=>remove(item.platform,item.scope);actions.append(rm);}
+   if(item.mine){const rm=el("button","",item.scope==="room"?"Stop sharing":"Remove");rm.type="button";rm.onclick=()=>remove(item.platform,item.scope);actions.append(rm);}
    card.append(body,actions);host.append(card);
   });
  }
