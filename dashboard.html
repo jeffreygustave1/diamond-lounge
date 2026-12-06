@@ -642,14 +642,15 @@
         </header>
         <p class="dl-ai-assistant-description">Choose how you want to talk to DIAMOND.</p>
         <div class="dl-ai-assistant-modes">
-            <button type="button" data-assistant-mode="handsfree">Hands-free</button>
-            <button type="button" data-assistant-mode="push">Tap to talk</button>
+            <button type="button" data-assistant-mode="handsfree">Wake-word</button>
+            <button type="button" data-assistant-mode="push">Push-to-talk</button>
             <button type="button" data-assistant-mode="text">Text</button>
         </div>
         <div class="dl-ai-assistant-status" id="diamondAssistantStatus" role="status" aria-live="polite">Ready when you are</div>
         <div class="dl-ai-assistant-actions">
             <button type="button" id="diamondAssistantListen">Start listening</button>
             <button type="button" id="diamondAssistantStop" disabled>Stop listening</button>
+            <button type="button" id="diamondAssistantMicTest">Check microphone</button>
         </div>
         <form id="diamondAssistantTextForm" class="dl-ai-assistant-text-form">
             <input id="diamondAssistantText" type="text" maxlength="500" autocomplete="off" placeholder="Type a command…" aria-label="Type a command">
@@ -1034,7 +1035,7 @@
     <script type="module" src="supportbot.js?v=24"></script>
 <script type="module" src="dm-call.js?v=12"></script>
 <script type="module" src="voice.js?v=100"></script>
-<script type="module" src="assistant.js?v=1"></script>
+<script type="module" src="assistant.js?v=2"></script>
 <script type="module" src="social-apps.js?v=8"></script>
 <script src="watchdog.js?v=23"></script>
 
