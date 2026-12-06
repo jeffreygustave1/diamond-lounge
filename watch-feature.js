@@ -59,7 +59,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
             <div id="dlWatchFavoriteItems" class="dl-watch-queue-items"><p class="dl-watch-queue-empty">Your saved songs and videos will appear here.</p></div>
           </section>
           <section class="dl-watch-queue" aria-label="Shared Watch queue">
-            <div class="dl-watch-queue-heading"><div><b>♫ ROOM QUEUE</b><small>A majority of active members can vote to skip a pick</small></div><span id="dlWatchQueueCount">0</span></div>
+            <div class="dl-watch-queue-heading"><div><b>♫ ROOM QUEUE</b><small>Two different members can vote to skip a queue pick</small></div><span id="dlWatchQueueCount">0</span></div>
             <div id="dlWatchQueueItems" class="dl-watch-queue-items"><p class="dl-watch-queue-empty">Join a voice room to see its shared queue.</p></div>
           </section>
           <div class="dl-watch-voice-controls" style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap">
@@ -131,7 +131,11 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     overlay.addEventListener(type, event => event.stopPropagation(), { passive: type.startsWith("touch") })
   );
 
-  let user = null;\n  let queueUnsub = null, queueItems = [], favoriteUnsub = null, favoriteItems = [];\n  const queueBox = $("dlWatchQueueItems"), queueCount = $("dlWatchQueueCount");\n  const favoriteBox = $("dlWatchFavoriteItems"), favoriteCount = $("dlWatchFavoriteCount");
+  let user = null;
+  let queueUnsub = null, queueItems = [], favoriteUnsub = null, favoriteItems = [];
+  const queueBox = $("dlWatchQueueItems"), queueCount = $("dlWatchQueueCount");
+  const favoriteBox = $("dlWatchFavoriteItems"), favoriteCount = $("dlWatchFavoriteCount");
+  const skipCleanupInFlight = new Set();
   let voice = { connected:false, roomId:null, selectedChannel:null };
   let voiceStage = window.diamondActiveVoiceStage || document.querySelector(".created-server-voice-stage");
   let ownTile = null, ownPlayer = null, ownVideoId = null, ownShared = false, ownUrl = "";
@@ -683,8 +687,16 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
       const copy=document.createElement("div"); copy.className="dl-watch-queue-copy";
       const title=document.createElement("b"); title.textContent=item.title||"YouTube video";
       const skipVotes=item.skipVotes||[];
-      const quorum=Math.floor(Math.max(1,activeVoiceUids.size)/2)+1;
+      const quorum=2;
       const skipped=skipVotes.length>=quorum;
+      if(skipped && !skipCleanupInFlight.has(item.id)) {
+        skipCleanupInFlight.add(item.id);
+        deleteDoc(doc(db,"voiceRooms",voice.roomId,"watch","state","queue",item.id))
+          .catch(error=>{
+            if(error.code!=="not-found") console.warn("Watch queue skip cleanup:",error);
+          })
+          .finally(()=>skipCleanupInFlight.delete(item.id));
+      }
       const meta=document.createElement("small");
       meta.textContent=skipped?"Skipped by room vote · "+skipVotes.length+" votes":(item.name||"Member")+" · "+(item.votes?.length||0)+" votes";
       copy.append(title,meta);
@@ -700,7 +712,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
       const alreadySkipped=(skipVotes||[]).includes(user?.uid);
       skip.textContent=skipped?"✓ Skipped":alreadySkipped?"♥ Skip voted":"↷ Skip ("+skipVotes.length+"/"+quorum+")";
       skip.disabled=skipped||alreadySkipped||!voice.connected||!activeVoiceUids.has(user?.uid);
-      skip.title=skipped?"The room voted to skip this pick":alreadySkipped?"You already voted to skip this pick":"A majority of active voice members must vote to skip";
+      skip.title=skipped?"The room voted to skip this pick":alreadySkipped?"You already voted to skip this pick":"Two different voice-room members must vote to skip";
       skip.addEventListener("click",async()=>{
         if(!user||skipped||alreadySkipped)return;
         try { await updateDoc(doc(db,"voiceRooms",voice.roomId,"watch","state","queue",item.id),{skipVotes:arrayUnion(user.uid)}); }
