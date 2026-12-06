@@ -9870,3 +9870,203 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   }
   .dl-card-menu-trigger { opacity:.9!important; }
 }
+
+
+/* DIAMOND COMPOSER MEDIA PICKERS — gifts, GIFs, stickers and searchable emoji */
+.dl-composer-picker-note {
+    margin: 7px 0 10px !important;
+    color: rgba(218,235,246,.72) !important;
+    font-size: 11px !important;
+    line-height: 1.45 !important;
+}
+.dl-composer-gif-search {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) auto !important;
+    gap: 7px !important;
+    align-items: center !important;
+}
+.dl-composer-gif-search input {
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+.dl-composer-gif-search button {
+    padding: 9px 12px !important;
+    border: 1px solid rgba(157,207,239,.32) !important;
+    background: rgba(127,184,220,.14) !important;
+}
+.dl-composer-gif-results {
+    display: grid !important;
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 8px !important;
+    max-height: 270px !important;
+    overflow: auto !important;
+}
+.dl-composer-gif-result {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+    min-width: 0 !important;
+    padding: 5px !important;
+    border: 1px solid rgba(157,207,239,.15) !important;
+    border-radius: 10px !important;
+    background: rgba(255,255,255,.045) !important;
+    text-align: left !important;
+}
+.dl-composer-gif-result img {
+    display: block !important;
+    width: 100% !important;
+    height: 88px !important;
+    object-fit: cover !important;
+    border-radius: 7px !important;
+}
+.dl-composer-gif-result small {
+    overflow: hidden !important;
+    color: rgba(231,243,250,.8) !important;
+    font-size: 9px !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+}
+.dl-composer-gift-grid,
+.dl-composer-sticker-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4,minmax(0,1fr)) !important;
+    gap: 7px !important;
+}
+.dl-composer-gift-choice,
+.dl-composer-sticker-choice {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    min-width: 0 !important;
+    min-height: 72px !important;
+    padding: 7px 3px !important;
+    border: 1px solid rgba(157,207,239,.16) !important;
+    border-radius: 11px !important;
+    background: linear-gradient(145deg,rgba(255,255,255,.08),rgba(125,180,220,.045)) !important;
+}
+.dl-composer-gift-choice > span,
+.dl-composer-sticker-choice > span {
+    font-size: 27px !important;
+    line-height: 1.1 !important;
+}
+.dl-composer-gift-choice small,
+.dl-composer-sticker-choice small {
+    color: rgba(231,243,250,.78) !important;
+    font-size: 9px !important;
+    text-align: center !important;
+}
+.dl-composer-sticker-tabs {
+    display: flex !important;
+    gap: 5px !important;
+    margin-bottom: 10px !important;
+    overflow-x: auto !important;
+}
+.dl-composer-sticker-tabs button {
+    flex: 0 0 auto !important;
+    padding: 7px 9px !important;
+    border: 1px solid rgba(157,207,239,.15) !important;
+    background: rgba(255,255,255,.04) !important;
+    font-size: 10px !important;
+}
+.dl-composer-sticker-tabs button.selected {
+    border-color: rgba(157,207,239,.5) !important;
+    background: rgba(127,184,220,.16) !important;
+}
+.dl-composer-emoji-search {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 2 !important;
+    margin: 0 0 8px !important;
+    background: rgba(22,29,36,.98) !important;
+}
+.dl-composer-emoji-grid {
+    grid-template-columns: repeat(8,minmax(0,1fr)) !important;
+    max-height: 250px !important;
+    overflow: auto !important;
+    padding: 2px !important;
+}
+.dl-composer-emoji-grid button {
+    min-width: 0 !important;
+    min-height: 34px !important;
+    border-radius: 8px !important;
+    font-size: 22px !important;
+}
+.dl-message-gift {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    max-width: min(340px,100%) !important;
+    margin: 5px 4px !important;
+    padding: 9px 13px !important;
+    border: 1px solid rgba(160,207,237,.34) !important;
+    border-radius: 14px !important;
+    background: linear-gradient(135deg,rgba(126,186,222,.19),rgba(255,255,255,.055)) !important;
+    vertical-align: middle !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+.dl-message-gift-art {
+    font-size: 29px !important;
+    line-height: 1 !important;
+}
+.dl-message-gift-copy {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 3px !important;
+}
+.dl-message-gift-copy strong {
+    color: #f2f8fc !important;
+    font-size: 12px !important;
+}
+.dl-message-gift-copy small {
+    color: rgba(218,235,246,.75) !important;
+    font-size: 10px !important;
+}
+.dl-message-sticker {
+    display: inline-flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 76px !important;
+    margin: 5px 4px !important;
+    padding: 7px 10px !important;
+    border: 1px solid rgba(160,207,237,.24) !important;
+    border-radius: 14px !important;
+    background: rgba(255,255,255,.055) !important;
+    vertical-align: middle !important;
+}
+.dl-message-sticker .dl-message-gift-art {
+    font-size: 42px !important;
+}
+.dl-message-sticker .dl-message-gift-copy strong {
+    font-size: 9px !important;
+    font-weight: 500 !important;
+}
+.dl-message-gif-link {
+    display: inline-block !important;
+    max-width: min(320px,100%) !important;
+    margin: 5px 0 !important;
+    vertical-align: middle !important;
+}
+.dl-message-gif {
+    display: block !important;
+    max-width: 100% !important;
+    max-height: 230px !important;
+    border: 1px solid rgba(160,207,237,.2) !important;
+    border-radius: 12px !important;
+    object-fit: contain !important;
+}
+@media (max-width: 600px) {
+    .dl-composer-popover {
+        width: min(340px,calc(100vw - 28px)) !important;
+        max-height: min(62vh,440px) !important;
+    }
+    .dl-composer-emoji-grid {
+        grid-template-columns: repeat(7,minmax(0,1fr)) !important;
+    }
+    .dl-composer-gift-grid,
+    .dl-composer-sticker-grid {
+        grid-template-columns: repeat(4,minmax(0,1fr)) !important;
+    }
+}
