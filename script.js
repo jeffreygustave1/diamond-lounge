@@ -1127,12 +1127,36 @@ function appendRichMessageText(container, value, welcomeMemberUid = null) {
         }
     }
 
-    const tokenPattern = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|(?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>"']*)?|@[\p{L}\p{N}_.-]{1,30})/giu;
+    const tokenPattern = /(\[\[dl-(?:gift|sticker)\|[^\]]+\]\]|https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|(?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>"']*)?|@[\p{L}\p{N}_.-]{1,30})/giu;
     let cursor = 0;
     for (const match of text.matchAll(tokenPattern)) {
         const token = match[0];
         const start = match.index ?? 0;
         if (start > cursor) container.append(document.createTextNode(text.slice(cursor, start)));
+        if (token.startsWith("[[dl-gift|") || token.startsWith("[[dl-sticker|")) {
+            const parts = token.slice(2,-2).split("|");
+            const kind = parts[0];
+            const art = document.createElement("span");
+            art.className = kind === "dl-gift" ? "dl-message-gift" : "dl-message-sticker";
+            const emojiArt = document.createElement("span");
+            emojiArt.className = "dl-message-gift-art";
+            emojiArt.textContent = parts[1] || "💎";
+            const copy = document.createElement("span");
+            copy.className = "dl-message-gift-copy";
+            const title = document.createElement("strong");
+            title.textContent = parts[2] || (kind === "dl-gift" ? "A gift" : "Sticker");
+            copy.append(title);
+            if (kind === "dl-gift") {
+                const detail = document.createElement("small");
+                try { detail.textContent = decodeURIComponent(parts[3] || "A little something for you"); }
+                catch { detail.textContent = "A little something for you"; }
+                copy.append(detail);
+            }
+            art.append(emojiArt,copy);
+            container.append(art);
+            cursor = start + token.length;
+            continue;
+        }
         const isUrl = /^(?:https?:\/\/|www\.)/i.test(token)
             || /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:\/|$)/i.test(token);
         if (isUrl) {
@@ -1141,12 +1165,23 @@ function appendRichMessageText(container, value, welcomeMemberUid = null) {
             try {
                 const url = new URL(/^https?:\/\//i.test(cleanUrl) ? cleanUrl : "https://" + cleanUrl);
                 if (url.protocol === "http:" || url.protocol === "https:") {
+                    const isCommonsGif = url.hostname === "upload.wikimedia.org"
+                        && /\.gif$/i.test(url.pathname);
                     const link = document.createElement("a");
-                    link.className = "dl-message-link";
+                    link.className = isCommonsGif ? "dl-message-gif-link" : "dl-message-link";
                     link.href = url.href;
                     link.target = "_blank";
                     link.rel = "noopener noreferrer";
-                    link.textContent = cleanUrl;
+                    if (isCommonsGif) {
+                        const preview = document.createElement("img");
+                        preview.className = "dl-message-gif";
+                        preview.src = url.href;
+                        preview.alt = "Shared GIF";
+                        preview.loading = "lazy";
+                        link.append(preview);
+                    } else {
+                        link.textContent = cleanUrl;
+                    }
                     container.append(link);
                 } else container.append(document.createTextNode(cleanUrl));
             } catch {
@@ -7010,11 +7045,10 @@ window.logout = logoutUser;
         "#dmMessageForm",
         "#supportBotForm"
     ];
-    const emojiChoices = [
-        "😀","😃","😄","😁","😆","😅","😂","🤣","😊","😉","😍","🥰","😎","🤩",
-        "🥳","😭","😡","🤔","👍","👎","👏","🙌","🙏","❤️","💜","🔥","✨","⭐",
-        "💎","🎉","🎁","💯","👀","🤝","🚀","🎮","🎵","🐱","😴","🤗","💀","🫡"
+    const emojiCatalog = [
+        ["😀","grinning face smile happy"],["😃","grinning face big eyes"],["😄","smiling face open mouth"],["😁","beaming grin"],["😆","laughing squint"],["😅","grin sweat nervous"],["😂","face tears joy laugh"],["🤣","rolling floor laughing"],["🥹","holding back tears touched"],["😊","blush smile"],["😇","angel halo"],["🙂","slight smile"],["🙃","upside down"],["😉","wink"],["😍","heart eyes love"],["🥰","smiling hearts affection"],["😘","blowing kiss"],["😗","kissing face"],["😋","yum delicious"],["😛","tongue"],["😜","wink tongue"],["🤪","zany goofy"],["😎","sunglasses cool"],["🤓","nerd glasses"],["🧐","monocle"],["🤩","star struck"],["🥳","party celebration"],["😏","smirk"],["😒","unamused"],["😔","sad pensive"],["😢","cry"],["😭","loud crying"],["😤","triumph frustrated"],["😡","angry mad"],["🤬","cursing"],["🤯","mind blown"],["😳","flushed shocked"],["🥶","cold freezing"],["🥵","hot sweating"],["😱","scream fear"],["😴","sleep tired"],["🤔","thinking question"],["🫡","salute"],["🤗","hug"],["🤫","shush quiet"],["🤭","hand over mouth"],["🫣","peeking"],["🤥","lying"],["😶","no mouth silent"],["🙄","eye roll"],["😬","grimace awkward"],["🤐","zipper mouth"],["🤧","sneeze"],["🤒","sick fever"],["🤕","injured"],["🥴","woozy"],["😵","dizzy"],["🤠","cowboy"],["👻","ghost"],["💀","skull"],["☠️","skull crossbones"],["👽","alien"],["🤖","robot"],["💩","poop"],["😺","cat smile"],["😻","cat heart eyes"],["🙈","see no evil monkey"],["🙉","hear no evil monkey"],["🙊","speak no evil monkey"],["🐶","dog"],["🐱","cat"],["🦊","fox"],["🐼","panda"],["🐸","frog"],["🦋","butterfly"],["🐢","turtle"],["🌹","rose flower"],["🌻","sunflower"],["🌈","rainbow"],["☀️","sun"],["🌙","moon"],["⭐","star"],["✨","sparkles"],["🔥","fire lit"],["💧","water drop"],["❄️","snowflake"],["⚡","lightning"],["💎","diamond gem"],["💠","diamond shape"],["❤️","red heart love"],["🧡","orange heart"],["💛","yellow heart"],["💚","green heart"],["💙","blue heart"],["💜","purple heart"],["🤍","white heart"],["🖤","black heart"],["🤎","brown heart"],["💔","broken heart"],["💕","two hearts"],["💞","revolving hearts"],["💖","sparkling heart"],["💗","growing heart"],["💘","heart arrow"],["💝","heart ribbon"],["💯","hundred perfect"],["👍","thumbs up like"],["👎","thumbs down dislike"],["👏","clap applause"],["🙌","raised hands"],["🙏","pray please thanks"],["🤝","handshake deal"],["👋","wave hello"],["✌️","peace victory"],["🤞","crossed fingers luck"],["🤟","love you hand"],["👌","ok"],["💪","muscle strong"],["🫶","heart hands"],["👀","eyes look"],["💅","nail polish"],["🧠","brain"],["🎉","party popper"],["🎊","confetti"],["🎈","balloon"],["🎂","birthday cake"],["🎁","gift present"],["🏆","trophy winner"],["🥇","gold medal"],["🎮","video game"],["🎧","headphones music"],["🎵","music note"],["🎤","microphone"],["🎬","movie clapper"],["📸","camera"],["🚀","rocket"],["✈️","airplane"],["🚗","car"],["🏎️","race car"],["⚽","soccer"],["🏀","basketball"],["🎯","target"],["🧩","puzzle"],["📚","books"],["💻","laptop"],["📱","phone"],["☕","coffee"],["🍕","pizza"],["🍔","burger"],["🍟","fries"],["🍩","donut"],["🍓","strawberry"],["🍉","watermelon"],["🍰","cake"],["🥂","cheers"],["🍿","popcorn"],["🧋","bubble tea"],["🛸","UFO"],["🏡","house"],["🌍","earth"],["💰","money bag"],["💸","flying money"],["🔒","lock"],["🔑","key"],["💡","idea light bulb"],["📌","pin"],["✅","check"],["❌","cross"],["⚠️","warning"],["❓","question"],["❗","exclamation"],["♻️","recycle"],["©️","copyright"],["™️","trademark"],["🔔","bell"],["🎀","ribbon"],["👑","crown"],["🕶️","sunglasses"],["🧸","teddy bear"],["🪄","magic wand"],["🪩","disco ball"],["🧿","evil eye"],["🪷","lotus"],["🕊️","dove"],["🦄","unicorn"],["🐬","dolphin"],["🦁","lion"],["🐧","penguin"],["🐻","bear"],["🐰","rabbit"],["🐣","hatching chick"],["🦖","dinosaur"],["🍀","four leaf clover"],["🌸","cherry blossom"],["🌺","hibiscus"],["🌴","palm tree"],["🌊","ocean wave"],["⛅","cloud sun"],["🌧️","rain"],["☃️","snowman"],["🎃","jack o lantern"],["👹","ogre"],["👺","goblin"],["🧛","vampire"],["🧙","mage wizard"],["🧚","fairy"],["🧜","merperson"],["🧞","genie"],["🧟","zombie"]
     ];
+    const emojiChoices = emojiCatalog.map(item => item[0]);
 
     function closeComposerPopovers() {
         document.querySelectorAll(".dl-composer-popover").forEach(popover => popover.remove());
@@ -7089,48 +7123,228 @@ window.logout = logoutUser;
             showComposerPopover(form, "Add to your message", content);
         });
 
+        function insertComposerText(value) {
+            const start = input.selectionStart ?? input.value.length;
+            const end = input.selectionEnd ?? start;
+            input.setRangeText(value, start, end, "end");
+            input.focus();
+        }
+
         gift.addEventListener("click", () => {
             const content = document.createElement("div");
-            content.textContent = "Gift options are not connected yet.";
-            showComposerPopover(form, "Gift options", content);
+            const intro = document.createElement("p");
+            intro.className = "dl-composer-picker-note";
+            intro.textContent = "Send a free virtual gift as a message. No purchase or payment is required.";
+            const note = document.createElement("input");
+            note.type = "text";
+            note.maxLength = 90;
+            note.placeholder = "Add a little note (optional)";
+            note.setAttribute("aria-label", "Gift note");
+            const grid = document.createElement("div");
+            grid.className = "dl-composer-gift-grid";
+            const gifts = [
+                ["💎","Diamond Heart","A little sparkle for you"],
+                ["🌹","Red Rose","Sending you a rose"],
+                ["👑","Royal Crown","You deserve the crown"],
+                ["🎁","Surprise Box","A surprise just for you"],
+                ["🏆","Golden Trophy","You are a champion"],
+                ["🧸","Teddy Bear","A warm virtual hug"],
+                ["🎂","Birthday Cake","Make a wish"],
+                ["✨","Starlight","Keep shining"]
+            ];
+            gifts.forEach(([character,label,defaultNote]) => {
+                const choice = document.createElement("button");
+                choice.type = "button";
+                choice.className = "dl-composer-gift-choice";
+                const art = document.createElement("span");
+                art.textContent = character;
+                const caption = document.createElement("small");
+                caption.textContent = label;
+                choice.append(art,caption);
+                choice.addEventListener("click", () => {
+                    const message = note.value.trim() || defaultNote;
+                    insertComposerText("[[dl-gift|" + character + "|" + label + "|" + encodeURIComponent(message) + "]]");
+                    closeComposerPopovers();
+                });
+                grid.append(choice);
+            });
+            content.append(intro,note,grid);
+            showComposerPopover(form, "Send a free gift", content);
         });
 
         gif.addEventListener("click", () => {
             const content = document.createElement("div");
+            const searchForm = document.createElement("form");
+            searchForm.className = "dl-composer-gif-search";
             const search = document.createElement("input");
             search.type = "search";
             search.placeholder = "Search GIFs...";
+            search.maxLength = 90;
+            search.setAttribute("aria-label", "Search GIFs");
+            const searchButton = document.createElement("button");
+            searchButton.type = "submit";
+            searchButton.textContent = "Search";
+            searchForm.append(search,searchButton);
             const note = document.createElement("p");
-            note.textContent = "GIF search integration is not connected yet.";
-            content.append(search, note);
-            showComposerPopover(form, "GIF picker", content);
+            note.className = "dl-composer-picker-note";
+            note.textContent = "Search public animated GIF files. Results are provided by Wikimedia Commons.";
+            const results = document.createElement("div");
+            results.className = "dl-composer-gif-results";
+            const status = document.createElement("p");
+            status.className = "dl-composer-picker-note";
+            status.textContent = "Enter a search above to find GIFs.";
+            content.append(searchForm,note,status,results);
+            const popover = showComposerPopover(form, "GIF picker", content);
+            searchForm.addEventListener("submit", async event => {
+                event.preventDefault();
+                const term = search.value.trim();
+                if (!term) { search.focus(); return; }
+                searchButton.disabled = true;
+                searchButton.textContent = "Searching…";
+                status.textContent = "Searching GIFs…";
+                results.replaceChildren();
+                try {
+                    const params = new URLSearchParams({
+                        action: "query",
+                        generator: "search",
+                        gsrsearch: "filemime:image/gif " + term,
+                        gsrnamespace: "6",
+                        gsrlimit: "18",
+                        prop: "imageinfo",
+                        iiprop: "url|mime",
+                        iiurlwidth: "280",
+                        format: "json",
+                        origin: "*"
+                    });
+                    const response = await fetch("https://commons.wikimedia.org/w/api.php?" + params.toString(), {
+                        headers: { "Accept": "application/json" }
+                    });
+                    if (!response.ok) throw new Error("GIF search returned HTTP " + response.status);
+                    const data = await response.json();
+                    const pages = Object.values(data.query?.pages || {})
+                        .filter(page => page.imageinfo?.[0]?.mime === "image/gif" && page.imageinfo?.[0]?.url)
+                        .slice(0,18);
+                    if (!pages.length) {
+                        status.textContent = "No GIFs found. Try a shorter or different search.";
+                        return;
+                    }
+                    status.textContent = "Choose a GIF to add it to your message.";
+                    pages.forEach(page => {
+                        const info = page.imageinfo[0];
+                        const mediaUrl = info.url;
+                        const card = document.createElement("button");
+                        card.type = "button";
+                        card.className = "dl-composer-gif-result";
+                        const image = document.createElement("img");
+                        image.loading = "lazy";
+                        image.alt = page.title.replace(/^File:/,"");
+                        image.src = info.thumburl || mediaUrl;
+                        const label = document.createElement("small");
+                        label.textContent = page.title.replace(/^File:/,"").replace(/_/g," ");
+                        card.append(image,label);
+                        card.addEventListener("click", () => {
+                            insertComposerText(mediaUrl);
+                            closeComposerPopovers();
+                        });
+                        results.append(card);
+                    });
+                } catch (error) {
+                    console.error("GIF search failed:", error);
+                    status.textContent = "GIF search is temporarily unavailable. Please try again.";
+                } finally {
+                    searchButton.disabled = false;
+                    searchButton.textContent = "Search";
+                }
+            });
             search.focus();
         });
 
         sticker.addEventListener("click", () => {
             const content = document.createElement("div");
-            content.textContent = "Sticker packs are not connected yet.";
-            showComposerPopover(form, "Stickers", content);
+            const intro = document.createElement("p");
+            intro.className = "dl-composer-picker-note";
+            intro.textContent = "Choose a Diamond Lounge sticker. Stickers are sent as expressive message cards.";
+            const packs = [
+                {name:"Diamond Lounge",items:[["💎","Diamond"],["🤍","White Heart"],["✨","Sparkles"],["👑","Royal"],["💠","Crystal"],["🦋","Butterfly"],["🌹","Rose"],["⭐","Starlight"]]},
+                {name:"Reactions",items:[["😂","Laughing"],["😭","Crying"],["🔥","Fire"],["👀","Eyes"],["👍","Like"],["🙌","Celebrate"],["😎","Cool"],["🤝","Handshake"]]},
+                {name:"Celebrations",items:[["🎉","Party"],["🎂","Birthday"],["🎊","Confetti"],["🏆","Winner"],["🎁","Gift"],["🥳","Party Face"],["🎈","Balloon"],["💯","Perfect"]]}
+            ];
+            const packTabs = document.createElement("div");
+            packTabs.className = "dl-composer-sticker-tabs";
+            const grid = document.createElement("div");
+            grid.className = "dl-composer-sticker-grid";
+            function showPack(pack) {
+                grid.replaceChildren();
+                pack.items.forEach(([character,label]) => {
+                    const choice = document.createElement("button");
+                    choice.type = "button";
+                    choice.className = "dl-composer-sticker-choice";
+                    const art = document.createElement("span");
+                    art.textContent = character;
+                    const caption = document.createElement("small");
+                    caption.textContent = label;
+                    choice.append(art,caption);
+                    choice.addEventListener("click", () => {
+                        insertComposerText("[[dl-sticker|" + character + "|" + label + "]]");
+                        closeComposerPopovers();
+                    });
+                    grid.append(choice);
+                });
+                packTabs.querySelectorAll("button").forEach(button => {
+                    const selected = button.dataset.pack === pack.name;
+                    button.classList.toggle("selected",selected);
+                    button.setAttribute("aria-pressed",String(selected));
+                });
+            }
+            packs.forEach((pack,index) => {
+                const tab = document.createElement("button");
+                tab.type = "button";
+                tab.textContent = pack.name;
+                tab.dataset.pack = pack.name;
+                tab.addEventListener("click", () => showPack(pack));
+                packTabs.append(tab);
+                if (!index) showPack(pack);
+            });
+            content.append(intro,packTabs,grid);
+            showComposerPopover(form, "Sticker packs", content);
         });
 
         emoji.addEventListener("click", () => {
+            const content = document.createElement("div");
+            const search = document.createElement("input");
+            search.type = "search";
+            search.className = "dl-composer-emoji-search";
+            search.placeholder = "Search emojis…";
+            search.setAttribute("aria-label", "Search emojis");
+            const count = document.createElement("p");
+            count.className = "dl-composer-picker-note";
             const grid = document.createElement("div");
             grid.className = "dl-composer-emoji-grid";
-            emojiChoices.forEach(character => {
-                const choice = document.createElement("button");
-                choice.type = "button";
-                choice.textContent = character;
-                choice.title = character;
-                choice.addEventListener("click", () => {
-                    const start = input.selectionStart ?? input.value.length;
-                    const end = input.selectionEnd ?? start;
-                    input.setRangeText(character, start, end, "end");
-                    input.focus();
-                    closeComposerPopovers();
+            function renderEmojiResults() {
+                const term = search.value.trim().toLowerCase();
+                const matches = emojiCatalog.filter(([character,keywords]) =>
+                    !term || (character + " " + keywords).toLowerCase().includes(term)
+                );
+                grid.replaceChildren();
+                count.textContent = matches.length ? matches.length + " emojis" : "No matching emojis. Try another search.";
+                matches.forEach(([character,keywords]) => {
+                    const choice = document.createElement("button");
+                    choice.type = "button";
+                    choice.textContent = character;
+                    choice.title = keywords;
+                    choice.setAttribute("aria-label",keywords);
+                    choice.addEventListener("click", () => {
+                        insertComposerText(character);
+                        closeComposerPopovers();
+                    });
+                    grid.append(choice);
                 });
-                grid.appendChild(choice);
-            });
-            showComposerPopover(form, "Emoji", grid);
+            }
+            search.addEventListener("input",renderEmojiResults);
+            content.append(search,count,grid);
+            showComposerPopover(form, "Emoji", content);
+            renderEmojiResults();
+            search.focus();
         });
     }
 
