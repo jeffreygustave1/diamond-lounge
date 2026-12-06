@@ -54,6 +54,17 @@
                     <img src="diamond.gif" alt="" class="rail-gem">
                 </button>
 
+                <button
+                    class="server-icon dl-ai-assistant-rail"
+                    id="diamondAssistantButton"
+                    type="button"
+                    title="DIAMOND AI Assistant"
+                    aria-label="Open DIAMOND AI Assistant"
+                    aria-expanded="false">
+                    <img src="diamond.gif" alt="" class="dl-ai-assistant-gem">
+                    <span class="dl-ai-assistant-dot" aria-hidden="true"></span>
+                </button>
+
                 <div id="createdServers" class="created-servers"></div>
 
 <!-- DISCOVER SERVERS -->
@@ -623,6 +634,38 @@
 
         </main>
 
+    <section class="dl-ai-assistant-panel" id="diamondAssistantPanel" aria-label="DIAMOND AI Assistant" hidden>
+        <header class="dl-ai-assistant-header">
+            <img src="diamond.gif" alt="" class="dl-ai-assistant-panel-gem">
+            <div><strong>DIAMOND</strong><span>AI ASSISTANT</span></div>
+            <button type="button" id="diamondAssistantClose" aria-label="Close assistant">×</button>
+        </header>
+        <p class="dl-ai-assistant-description">Choose how you want to talk to DIAMOND.</p>
+        <div class="dl-ai-assistant-modes">
+            <button type="button" data-assistant-mode="handsfree">Hands-free</button>
+            <button type="button" data-assistant-mode="push">Tap to talk</button>
+            <button type="button" data-assistant-mode="text">Text</button>
+        </div>
+        <div class="dl-ai-assistant-status" id="diamondAssistantStatus" role="status" aria-live="polite">Ready when you are</div>
+        <div class="dl-ai-assistant-actions">
+            <button type="button" id="diamondAssistantListen">Start listening</button>
+            <button type="button" id="diamondAssistantStop" disabled>Stop listening</button>
+        </div>
+        <form id="diamondAssistantTextForm" class="dl-ai-assistant-text-form">
+            <input id="diamondAssistantText" type="text" maxlength="500" autocomplete="off" placeholder="Type a command…" aria-label="Type a command">
+            <button type="submit">Send</button>
+        </form>
+        <details class="dl-ai-assistant-settings">
+            <summary>Assistant settings</summary>
+            <label><input type="checkbox" id="diamondAssistantWakeWord" checked> Require “Hey DIAMOND”</label>
+            <label>Language <select id="diamondAssistantLanguage"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="fr-FR">Français</option><option value="es-US">Español</option></select></label>
+            <p>Hands-free listening works only while this page is open and the browser keeps microphone access active. It is not a background always-on service.</p>
+        </details>
+        <div class="dl-ai-assistant-help"><strong>Try saying</strong><span>“Hey DIAMOND, minimize all cards”</span><span>“Hey DIAMOND, expand screen sharing”</span><span>“Hey DIAMOND, send a message…”</span></div>
+    </section>
+    <div class="dl-ai-listening-frame" id="diamondAssistantListeningFrame" aria-hidden="true" hidden></div>
+
+
 <!-- PRIVATE CALL WINDOW -->
         <div id="dmCallVideos" class="dm-call-videos dm-call-main-stage" hidden><video id="dmCallRemoteVideo" autoplay playsinline></video><video id="dmCallLocalVideo" autoplay playsinline muted></video></div>
 
@@ -991,6 +1034,7 @@
     <script type="module" src="supportbot.js?v=24"></script>
 <script type="module" src="dm-call.js?v=12"></script>
 <script type="module" src="voice.js?v=100"></script>
+<script type="module" src="assistant.js?v=1"></script>
 <script type="module" src="social-apps.js?v=8"></script>
 <script src="watchdog.js?v=23"></script>
 
