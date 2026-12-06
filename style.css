@@ -10200,3 +10200,8 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .dl-reply-composer-label{font-size:11px;font-weight:800;color:inherit}
 .dl-reply-composer-excerpt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;opacity:.76}
 .dl-reply-cancel{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:27px;height:27px;border:0;border-radius:7px;background:rgba(120,160,220,.16);color:inherit;font-size:20px;line-height:1;cursor:pointer}
+
+
+.dl-reply-composer{flex:0 0 100%;order:-1;min-width:0}
+.dl-message-reply-button{flex:0 0 auto}
+@media(max-width:900px){.dl-message-reply-button{opacity:1;min-height:30px;touch-action:manipulation}}
