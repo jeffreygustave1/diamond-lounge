@@ -145,6 +145,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
   let chatRoom = null, queueRoom = null, syncTimer = null, remoteCards = new Map(), remoteVideoData = new Map(), activeVoiceUids = new Set(), attachedRoomId = null, presenceUnsub = null;
   let activityUnsub = null;
   const activityCards = new Map();
+  const activityData = new Map();
   const muteButton = $("dlWatchMuteVoice"), deafenButton = $("dlWatchDeafenVoice");
 
   function setStatus(message) { status.textContent = message; }
@@ -605,6 +606,8 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
       if (!activeVoiceUids.has(uid)) continue;
       if (stage) stage.append(card.tile);
     }
+    for (const [id,data] of activityData) if(data.uid!==user?.uid && activeVoiceUids.has(data.uid)) renderVoiceActivity(id,data);
+    for (const entry of activityCards.values()) if(stage && (entry.uid===user?.uid || activeVoiceUids.has(entry.uid))) stage.append(entry.tile);
     requestAnimationFrame(() => requestAnimationFrame(resizePlayers));
   });
 
@@ -746,6 +749,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     remoteCards.clear();
     for (const entry of activityCards.values()) entry.tile.remove();
     activityCards.clear();
+    activityData.clear();
   }
   function attachRoom() {
     const nextRoomId = voice.connected && voice.roomId && user ? voice.roomId : null;
@@ -806,6 +810,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
       for(const [uid,data] of remoteVideoData) {
         if(fresh.has(uid) && uid!==user?.uid && data.videoId) void buildRemotePlayer(uid,data);
       }
+      for(const [id,data] of activityData) if(data.uid!==user?.uid && fresh.has(data.uid)) renderVoiceActivity(id,data);
     },error=>console.warn("Watch voice roster:",error));
     activityUnsub=onSnapshot(collection(db,"voiceRooms",nextRoomId,"watch","state","activities"),snapshot=>{
       const live = new Set();
@@ -813,9 +818,11 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
         const data=item.data();
         if (!data.uid || !["music","video"].includes(data.sourceType) || !data.videoId) return;
         live.add(item.id);
+        activityData.set(item.id,data);
         if (data.uid !== user.uid && activeVoiceUids.has(data.uid)) renderVoiceActivity(item.id,data);
       });
       for (const [id,entry] of activityCards) if (!live.has(id) || (entry.uid !== user.uid && !activeVoiceUids.has(entry.uid))) { entry.tile.remove(); activityCards.delete(id); }
+      for (const id of activityData.keys()) if (!live.has(id)) activityData.delete(id);
     },error=>{ console.error("Watch activity listener:",error); setStatus("Could not load YouTube activities. Check voice activity permissions."); });
     remoteVideosUnsub=onSnapshot(roomVideos(),snapshot=>{
       const active = new Set();
