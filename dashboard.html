@@ -13,7 +13,7 @@
     <link rel="icon" type="image/gif" href="diamond-animated.svg?v=1">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="style.css?v=201">
+    <link rel="stylesheet" href="style.css?v=202">
     <link rel="stylesheet" href="luxury.css?v=11">
     <link rel="stylesheet" href="branding-polish.css?v=9">
     <link rel="stylesheet" href="dm.css?v=16">
@@ -646,6 +646,7 @@
             <button type="button" data-assistant-mode="push">Push-to-talk</button>
             <button type="button" data-assistant-mode="text">Text</button>
         </div>
+        <div class="dl-ai-assistant-conversation" id="diamondAssistantConversation" aria-live="polite"><p class="dl-ai-line dl-ai-reply">Hi! I’m DIAMOND. Ask me the time, say hello, or tell me what you need.</p></div>
         <div class="dl-ai-assistant-status" id="diamondAssistantStatus" role="status" aria-live="polite">Ready when you are</div>
         <div class="dl-ai-assistant-actions">
             <button type="button" id="diamondAssistantListen">Start listening</button>
@@ -662,7 +663,8 @@
             <label>Language <select id="diamondAssistantLanguage"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="fr-FR">Français</option><option value="es-US">Español</option></select></label>
             <p>Hands-free listening works only while this page is open and the browser keeps microphone access active. It is not a background always-on service.</p>
         </details>
-        <div class="dl-ai-assistant-help"><strong>Try saying</strong><span>“Hey DIAMOND, minimize all cards”</span><span>“Hey DIAMOND, expand screen sharing”</span><span>“Hey DIAMOND, send a message…”</span></div>
+        <div class="dl-ai-assistant-help"><strong>Try saying</strong><span>“Hey DIAMOND, what time is it?”</span><span>“Hey DIAMOND, how are you doing today?”</span><span>“Hey DIAMOND, minimize all cards”</span><span>“Hey DIAMOND, expand screen sharing”</span><span>“Hey DIAMOND, send a message”</span><span>“Hey DIAMOND, set AGENT786’s volume to 7”</span><span>“Hey DIAMOND, help”</span></div>
+        <details class="dl-ai-assistant-settings dl-ai-indicator-shop"><summary>AI indicator light shop</summary><p>Green stays free and is the default. Premium options are previews until secure checkout and ownership checks are connected.</p><div class="dl-ai-indicator-options"><button type="button" data-ai-light="green">Green · Free</button><button type="button" data-ai-light="red">Red · Premium</button><button type="button" data-ai-light="pink">Pink · Premium</button><button type="button" data-ai-light="purple">Purple · Premium</button><button type="button" data-ai-light="neon">Neon · Premium</button><button type="button" data-ai-light="rgb">RGB · Premium</button></div><small id="diamondAssistantLightStatus">Current indicator: Green</small></details>
     </section>
     <div class="dl-ai-listening-frame" id="diamondAssistantListeningFrame" aria-hidden="true" hidden></div>
 
@@ -1035,7 +1037,7 @@
     <script type="module" src="supportbot.js?v=24"></script>
 <script type="module" src="dm-call.js?v=12"></script>
 <script type="module" src="voice.js?v=100"></script>
-<script type="module" src="assistant.js?v=4"></script>
+<script type="module" src="assistant.js?v=5"></script>
 <script type="module" src="social-apps.js?v=8"></script>
 <script src="watchdog.js?v=23"></script>
 
