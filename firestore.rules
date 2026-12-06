@@ -1014,7 +1014,7 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
       }
       function validActivity() {
-        return request.resource.data.keys().hasOnly(['uid','name','sourceType','videoId','title','action','updatedAt'])
+        return request.resource.data.keys().hasOnly(['uid','name','sourceType','videoId','title','action','updatedAt','localOnly'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.sourceType in ['music','video']
           && activityId == request.auth.uid + '_' + request.resource.data.sourceType
@@ -1027,7 +1027,8 @@ service cloud.firestore {
           && request.resource.data.name.size() > 0
           && request.resource.data.name.size() <= 80
           && request.resource.data.action == 'play'
-          && request.resource.data.updatedAt is number;
+          && request.resource.data.updatedAt is number
+          && request.resource.data.localOnly is bool;
       }
       allow read: if isVoiceParticipant();
       allow create, update: if isVoiceParticipant() && validActivity();
