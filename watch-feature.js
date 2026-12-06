@@ -119,6 +119,11 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     .dl-watch-result-queue{margin-left:auto;flex:none}.dl-watch-queue-empty{margin:4px 2px}
     .dl-watch-queue-actions button:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.5)}
     @media(max-width:900px){.dl-watch-search-results{max-height:210px}.dl-watch-queue-items{max-height:210px}}
+    .dl-watch-source-activity{overflow:hidden;min-width:0;border:1px solid rgba(135,180,255,.3);background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(95,145,235,.09));}
+    .dl-watch-source-activity .dl-watch-voice-title{display:flex;align-items:center;gap:8px;min-width:0;}
+    .dl-watch-source-activity .dl-watch-voice-title strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .dl-watch-source-activity .dl-watch-video-screen{width:100%;height:auto;min-height:0;aspect-ratio:16/9;background:#050b17;border-radius:10px;overflow:hidden;}
+    .dl-watch-source-activity iframe{display:block;width:100%;height:100%;min-height:0;border:0;}
   `;
   document.head.append(watchSearchStyle);
 
