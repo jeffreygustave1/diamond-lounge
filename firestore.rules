@@ -1129,6 +1129,58 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+    // Personal social cards are private to their owner.
+    match /users/{userId}/socialCards/{platform} {
+      function validSocialCard() {
+        return request.resource.data.keys().hasOnly(['uid','name','platform','url','title','updatedAt','createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.platform == platform
+          && platform in ['tiktok','instagram','youtube','x','facebook','reddit','twitch']
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 80
+          && request.resource.data.url is string
+          && request.resource.data.url.size() <= 2000
+          && request.resource.data.url.matches('^https://.*')
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 120
+          && request.resource.data.updatedAt is number
+          && request.resource.data.createdAt == request.time;
+      }
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if isMemberAccount() && request.auth.uid == userId && validSocialCard();
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Social cards shared only with current members of the matching voice room.
+    match /voiceRooms/{roomId}/socialCards/{cardId} {
+      function isVoiceParticipant() {
+        return isMemberAccount()
+          && exists(/databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(request.auth.uid));
+      }
+      function validSocialCard() {
+        return request.resource.data.keys().hasOnly(['uid','name','platform','url','title','updatedAt','createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && cardId == request.auth.uid + '_' + request.resource.data.platform
+          && request.resource.data.platform in ['tiktok','instagram','youtube','x','facebook','reddit','twitch']
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 80
+          && request.resource.data.url is string
+          && request.resource.data.url.size() <= 2000
+          && request.resource.data.url.matches('^https://.*')
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 120
+          && request.resource.data.updatedAt is number
+          && request.resource.data.createdAt == request.time;
+      }
+      allow read: if isVoiceParticipant();
+      allow create, update: if isVoiceParticipant() && validSocialCard();
+      allow delete: if isVoiceParticipant() && resource.data.uid == request.auth.uid;
+    }
+
     // Premium cosmetics entitlements: user can read their own flags; client writes forbidden.
     match /premiumEntitlements/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
