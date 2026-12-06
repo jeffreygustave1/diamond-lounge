@@ -3833,7 +3833,7 @@ function makeCreatedServerVoiceButton(action, icon, label, className = "") {
 }
 
 function openCreatedServerVoiceSettings() {
-    const content = serverFeatureDialog("Voice Settings");
+    const content = serverFeatureDialog("Settings");
     content.append(sfNode("p", "Adjust the volume of other people in this voice room."));
     const volume = document.createElement("input");
     volume.type = "range";
@@ -3846,6 +3846,16 @@ function openCreatedServerVoiceSettings() {
         window.diamondVoiceControls?.setOutputVolume?.(Number(volume.value) / 100);
     };
     content.append(sfNode("label", "Output volume"), volume, value);
+
+    const social = document.createElement("button");
+    social.type = "button";
+    social.className = "created-server-feature-action dl-settings-social-launch";
+    social.textContent = "◎  Social Apps";
+    social.addEventListener("click", () => {
+        document.getElementById("serverFeatureDialog")?.remove();
+        window.dispatchEvent(new CustomEvent("diamond-open-social-apps"));
+    });
+    content.append(social);
 }
 
 function openCreatedServerVoiceActivities() {
@@ -3885,9 +3895,6 @@ function openCreatedServerVoiceActivities() {
     });
     addApp("▱", "Screen share", "Share your screen with people in this room", () => {
         void window.diamondVoiceControls?.toggleScreen?.();
-    });
-    addApp("⚙", "Voice settings", "Adjust your output volume", () => {
-        openCreatedServerVoiceSettings();
     });
     addApp("＋", "Invite people", "Create an invite link for this server", () => {
         if (activeCreatedServerId) serverInviteDialog();
