@@ -10230,7 +10230,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 
 /* DIAMOND AI assistant — gold rail gem and full workspace listening halo */
 .dl-ai-assistant-rail { margin-top: 0; border-color: rgba(225,201,143,.34); background: linear-gradient(145deg,rgba(199,169,107,.18),rgba(30,26,20,.92)); }
-.dl-ai-assistant-gem { width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 5; transform: scale(4); transform-origin: center center; filter: hue-rotate(115deg) saturate(.82) drop-shadow(0 0 8px rgba(232,164,200,.58)); }
+.dl-ai-assistant-gem { width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 5; transform: scale(5); transform-origin: center center; filter: hue-rotate(115deg) saturate(.82) drop-shadow(0 0 8px rgba(232,164,200,.58)); }
 .dl-ai-assistant-rail:hover,.dl-ai-assistant-rail[aria-expanded="true"] { border-color: rgba(255,215,120,.85); box-shadow: 0 0 18px rgba(255,196,73,.24); }
 .dl-ai-assistant-dot { position:absolute; right:-2px; bottom:-2px; width:10px; height:10px; border-radius:50%; background:#87919a; border:2px solid #101114; }
 .dl-ai-assistant-rail.is-listening .dl-ai-assistant-dot { background:#38e58b; box-shadow:0 0 9px #38e58b; }
