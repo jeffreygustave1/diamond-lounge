@@ -119,9 +119,9 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     .dl-watch-result-queue{margin-left:auto;flex:none}.dl-watch-queue-empty{margin:4px 2px}
     .dl-watch-queue-actions button:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.5)}
     @media(max-width:900px){.dl-watch-search-results{max-height:210px}.dl-watch-queue-items{max-height:210px}}
-    .dl-watch-recommendations{position:relative;display:grid;gap:7px;padding:8px 2px 2px;min-width:0}
+    .dl-watch-recommendations{position:absolute;z-index:12;left:8px;bottom:7px;display:grid;gap:7px;max-width:min(320px,90%);min-width:0}
     .dl-watch-more-button{justify-self:start;border:1px solid rgba(150,190,255,.25);border-radius:9px;padding:7px 11px;background:rgba(105,155,245,.16);color:inherit;font:inherit;font-size:11px;cursor:pointer}
-    .dl-watch-more-body{display:grid;gap:7px;min-width:0}
+    .dl-watch-more-body{position:absolute;left:0;bottom:38px;display:grid;gap:7px;width:min(300px,82vw);max-height:220px;overflow:auto;padding:9px;border:1px solid rgba(150,190,255,.28);border-radius:12px;background:rgba(8,18,38,.96);box-shadow:0 12px 30px rgba(0,0,0,.35);min-width:0}
     .dl-watch-more-form{display:flex;gap:6px}
     .dl-watch-more-form input{min-width:0;flex:1;border:1px solid rgba(160,195,255,.24);border-radius:9px;padding:8px;background:rgba(5,12,24,.42);color:inherit;font:inherit;font-size:12px}
     .dl-watch-more-form button{border:1px solid rgba(150,190,255,.22);border-radius:9px;padding:0 10px;background:rgba(105,155,245,.16);color:inherit;font:inherit;font-size:11px}
@@ -385,7 +385,8 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     const submit=document.createElement("button"); submit.type="submit"; submit.textContent="Search";
     const hint=document.createElement("small"); hint.className="dl-watch-more-hint"; hint.textContent="Search and play another selection here without leaving Diamond Lounge.";
     const results=document.createElement("div"); results.className="dl-watch-more-results";
-    form.append(field,submit); body.append(form,hint,results); panel.append(toggle,body); card.tile.append(panel);
+    form.append(field,submit); body.append(form,hint,results); panel.append(toggle,body);
+    const host=card.screen||card.tile; host.style.position="relative"; host.append(panel);
     toggle.addEventListener("click",()=>{body.hidden=!body.hidden; if(!body.hidden)field.focus();});
     form.addEventListener("submit",async event=>{
       event.preventDefault(); const term=field.value.trim(); if(!term)return;
