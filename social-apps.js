@@ -1,0 +1,60 @@
+import {auth,db} from "./firebase.js";
+import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import {doc,collection,setDoc,deleteDoc,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+(()=>{
+ const apps=[["tiktok","TikTok","♪","https://www.tiktok.com/"],["instagram","Instagram","◎","https://www.instagram.com/"],["youtube","YouTube","▶","https://www.youtube.com/"],["x","X","𝕏","https://x.com/"],["facebook","Facebook","f","https://www.facebook.com/"],["reddit","Reddit","◉","https://www.reddit.com/"],["twitch","Twitch","▣","https://www.twitch.tv/"]];
+ const hosts={tiktok:["tiktok.com","www.tiktok.com","vm.tiktok.com","vt.tiktok.com"],instagram:["instagram.com","www.instagram.com"],youtube:["youtube.com","www.youtube.com","youtu.be"],x:["x.com","www.x.com","twitter.com","www.twitter.com"],facebook:["facebook.com","www.facebook.com","m.facebook.com"],reddit:["reddit.com","www.reddit.com","redd.it"],twitch:["twitch.tv","www.twitch.tv"]};
+ let user=null,voice={connected:false,roomId:null},personal=new Map(),shared=new Map(),unsub=[],panel=null,chosen="tiktok",scope="personal";
+ const app=id=>apps.find(x=>x[0]===id)||apps[0];
+ const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
+ const valid=url=>{try{const u=new URL(url);return u.protocol==="https:"&&Object.values(hosts).some(a=>a.includes(u.hostname));}catch{return false;}};
+ function embed(id,url){try{const u=new URL(url);if(id==="tiktok"){const m=u.pathname.match(/\/video\/(\d+)/);return m?"https://www.tiktok.com/embed/v2/"+m[1]:null;}if(id==="instagram"){const m=u.pathname.match(/\/(p|reel|tv)\/([^/]+)/);return m?"https://www.instagram.com/"+m[1]+"/"+m[2]+"/embed":null;}if(id==="youtube"){const v=u.hostname==="youtu.be"?u.pathname.slice(1):u.searchParams.get("v");return v?"https://www.youtube-nocookie.com/embed/"+v:null;}return null;}catch{return null;}}
+ function stop(){unsub.forEach(f=>f());unsub=[];personal.clear();shared.clear();}
+ function status(t){const n=panel?.querySelector("#dlSocialStatus");if(n)n.textContent=t;}
+ function render(){
+  const host=panel?.querySelector("#dlSocialCards");if(!host)return;host.replaceChildren();
+  const items=[...personal.values()].map(x=>({...x,mine:true})).concat([...shared.values()].filter(x=>x.uid!==user?.uid).map(x=>({...x,mine:false})));
+  if(!items.length){host.append(el("p","dl-social-empty","No social cards yet. Add a public post or video, then keep it private or share it with your voice room."));return;}
+  items.forEach(item=>{const a=app(item.platform),card=el("article","dl-social-card"),head=el("header","dl-social-card-head"),brand=el("span","dl-social-brand",a[2]),copy=el("div","dl-social-card-copy"),name=el("strong","",a[1]),by=el("small","",(item.name||"Member")+(item.mine?" · Only you":" · Shared with room"));copy.append(name,by);head.append(brand,copy);card.append(head);
+   const frameUrl=embed(item.platform,item.url),body=el("div","dl-social-embed");
+   if(frameUrl){const frame=el("iframe");frame.src=frameUrl;frame.loading="lazy";frame.title=a[1]+" post";frame.allow="autoplay; encrypted-media; picture-in-picture";frame.referrerPolicy="strict-origin-when-cross-origin";frame.allowFullscreen=true;body.append(frame);}
+   else body.append(el("p","", "Preview is not available for this post. Open it on "+a[1]+"."));
+   const actions=el("footer","dl-social-card-actions"),link=el("a","", "Open on "+a[1]);link.href=item.url;link.target="_blank";link.rel="noopener noreferrer";actions.append(link);
+   if(item.mine){const rm=el("button","","Remove");rm.type="button";rm.onclick=()=>remove(item.platform,item.scope);actions.append(rm);}
+   card.append(body,actions);host.append(card);
+  });
+ }
+ function listen(){
+  stop();if(!user||user.isAnonymous)return;
+  unsub.push(onSnapshot(collection(db,"users",user.uid,"socialCards"),s=>{personal.clear();s.forEach(d=>personal.set(d.id,{...d.data(),platform:d.id,scope:"personal"}));render();},e=>status("Private cards could not load: "+e.message)));
+  if(voice.connected&&voice.roomId)unsub.push(onSnapshot(collection(db,"voiceRooms",voice.roomId,"socialCards"),s=>{shared.clear();s.forEach(d=>shared.set(d.id,d.data()));render();},e=>status("Room sharing is blocked. Check Firestore rules.")));
+  render();
+ }
+ async function remove(id,where){try{if(where==="room"&&voice.roomId)await deleteDoc(doc(db,"voiceRooms",voice.roomId,"socialCards",user.uid+"_"+id));else await deleteDoc(doc(db,"users",user.uid,"socialCards",id));status("Social card removed.");}catch(e){status("Could not remove this card.");}}
+ async function publish(){
+  if(!user||user.isAnonymous){status("Sign in with a member account to use Social Apps.");return;}
+  if(scope==="room"&&(!voice.connected||!voice.roomId)){status("Join a voice room before sharing with everyone.");return;}
+  const url=panel.querySelector("#dlSocialUrl").value.trim();if(!valid(url)||!hosts[chosen].some(h=>{try{return new URL(url).hostname===h}catch{return false}})){status("Paste a valid HTTPS "+app(chosen)[1]+" link.");return;}
+  const title=(panel.querySelector("#dlSocialTitle").value.trim()||app(chosen)[1]+" post").slice(0,120),p=app(chosen),button=panel.querySelector("#dlSocialPublish");button.disabled=true;
+  try{
+   const ref=scope==="room"?doc(db,"voiceRooms",voice.roomId,"socialCards",user.uid+"_"+chosen):doc(db,"users",user.uid,"socialCards",chosen);
+   await setDoc(ref,{uid:user.uid,name:(user.displayName||user.email?.split("@")[0]||"Member").slice(0,80),platform:chosen,url,title,updatedAt:Date.now(),createdAt:serverTimestamp()});
+   if(scope==="room")await deleteDoc(doc(db,"users",user.uid,"socialCards",chosen)).catch(()=>{});else if(voice.roomId)await deleteDoc(doc(db,"voiceRooms",voice.roomId,"socialCards",user.uid+"_"+chosen)).catch(()=>{});
+   panel.querySelector("#dlSocialUrl").value="";panel.querySelector("#dlSocialTitle").value="";
+   status(scope==="room"?"Shared your "+p[1]+" card with everyone in this voice room.":"Saved your "+p[1]+" card privately.");
+  }catch(e){console.error(e);status("Could not save the card. Check Firestore rules.");}finally{button.disabled=false;}
+ }
+ function select(id){chosen=id;const p=app(id);panel.querySelector("#dlSocialSelected").textContent=p[1];panel.querySelectorAll("[data-social-app]").forEach(b=>b.classList.toggle("active",b.dataset.socialApp===id));panel.querySelector("#dlSocialUrl").placeholder="Paste a "+p[1]+" post or video link…";panel.querySelector("#dlSocialUrl").value="";panel.querySelector("#dlSocialTitle").value="";}
+ function open(){
+  if(!panel){panel=el("section","dl-social-panel");panel.id="dlSocialPanel";panel.innerHTML='<header class="dl-social-top"><div><small>DIAMOND LOUNGE</small><h2>Social Apps</h2><p>Separate cards for every social platform</p></div><button id="dlSocialClose" type="button" aria-label="Close">×</button></header><div class="dl-social-layout"><nav class="dl-social-nav"></nav><main class="dl-social-main"><section class="dl-social-compose"><h3 id="dlSocialSelected">TikTok</h3><p>Paste a public post, reel, video, or stream link.</p><label for="dlSocialUrl">Post or video link</label><input id="dlSocialUrl" type="url" placeholder="https://…"><label for="dlSocialTitle">Card title (optional)</label><input id="dlSocialTitle" maxlength="120" placeholder="Add a title"><div class="dl-social-scope"><button type="button" data-scope="personal" aria-pressed="true">◉ Only me</button><button type="button" data-scope="room" aria-pressed="false">♧ Share with everyone</button></div><button id="dlSocialPublish" type="button">Create social card</button><small id="dlSocialStatus" role="status"></small></section><section class="dl-social-cards-section"><h3>Social cards</h3><div id="dlSocialCards" class="dl-social-cards"></div></section><p class="dl-social-disclaimer">Phone app account linking and automatic feed/scroll mirroring are not provided by these platforms to ordinary websites. Public post embeds work only where each platform allows them.</p></main></div>';document.body.append(panel);
+   const nav=panel.querySelector(".dl-social-nav");apps.forEach(p=>{const b=el("button");b.type="button";b.dataset.socialApp=p[0];b.append(el("span","",p[2]),el("strong","",p[1]));b.onclick=()=>select(p[0]);nav.append(b);});
+   panel.querySelector("#dlSocialClose").onclick=()=>panel.classList.remove("is-open");panel.querySelector("#dlSocialPublish").onclick=publish;
+   panel.querySelectorAll("[data-scope]").forEach(b=>b.onclick=()=>{scope=b.dataset.scope;panel.querySelectorAll("[data-scope]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));status(scope==="room"?"Everyone in this voice room can see this card.":"This card is private to your account.");});
+   select(chosen);
+  }
+  panel.classList.add("is-open");listen();status(voice.connected?"Ready to share in this voice room.":"Private cards are available; join voice to share with everyone.");
+ }
+ window.addEventListener("diamond-open-social-apps",open);
+ window.addEventListener("diamond-voice-state",e=>{const d=e.detail||{},changed=voice.roomId!==d.roomId||voice.connected!==Boolean(d.connected);voice={connected:Boolean(d.connected),roomId:d.roomId||null};if(changed&&panel?.classList.contains("is-open"))listen();});
+ onAuthStateChanged(auth,u=>{user=u;if(panel?.classList.contains("is-open"))listen();});
+})();
