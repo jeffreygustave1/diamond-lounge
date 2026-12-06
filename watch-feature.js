@@ -103,6 +103,12 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     .dl-watch-search-hint{margin:8px 2px;color:rgba(220,232,250,.7);font-size:12px;line-height:1.45}
     .dl-watch-search-results{display:grid;gap:7px;max-height:250px;overflow:auto}
     .dl-watch-result{display:flex;align-items:center;gap:9px;padding:7px;text-align:left;width:100%;background:rgba(255,255,255,.045)}
+    .dl-watch-result-row{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:7px;border:1px solid rgba(150,190,255,.16);border-radius:12px;background:rgba(255,255,255,.035)}
+    .dl-watch-result-actions{display:flex;gap:6px;flex-wrap:wrap}
+    .dl-watch-result-actions button{flex:1 1 110px;min-width:0;border:1px solid rgba(150,190,255,.22);border-radius:9px;padding:8px 9px;background:rgba(105,155,245,.14);color:inherit;font:inherit;font-size:11px;cursor:pointer}
+    .dl-watch-result-actions .dl-watch-result-personal{background:rgba(255,255,255,.07)}
+    .dl-watch-result-row button:disabled{opacity:.55;cursor:wait}
+
     .dl-watch-result img{width:66px;height:46px;object-fit:cover;border-radius:7px;background:rgba(255,255,255,.08);flex:none}
     .dl-watch-result-copy{display:grid;gap:3px;min-width:0}
     .dl-watch-result-copy strong{font-size:12px;line-height:1.35;white-space:normal}
@@ -163,6 +169,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
   let activityUnsub = null;
   const activityCards = new Map();
   const activityData = new Map();
+  const localActivityIds = new Set();
   const muteButton = $("dlWatchMuteVoice"), deafenButton = $("dlWatchDeafenVoice");
 
   function setStatus(message) { status.textContent = message; }
@@ -644,17 +651,17 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     overlay.hidden = true; overlay.classList.remove("dl-watch-compact-open");
     launchButtons.forEach(button=>button.setAttribute("aria-expanded","false"));
   }
-  function toggle() { overlay.hidden ? show() : hide(); }
+  // The launcher is an Open action, not a toggle: reopening controls must never dismiss playback.
+  function toggle() { show(); }
   close.addEventListener("click",hide);
   // Close Watch when a member taps anywhere outside the Watch panel.
   // Listen on document capture so this still works if other dashboard
   // handlers stop propagation on the overlay or surrounding layout.
   const closeWatchOnOutsideTap = event => {
     if (overlay.hidden) return;
-    // On desktop, the Watch Activities launcher is a toggle, not an outside-dismiss target.
-    // Let its click handler close an already-open panel. Mobile behavior is unchanged.
-    if (window.matchMedia("(min-width: 901px)").matches &&
-        launchButtons.some(button => button === event.target || button.contains(event.target))) return;
+    // The Watch Activities launcher only opens controls; it must not dismiss the
+    // activity panel during pointerdown before its click handler runs.
+    if (launchButtons.some(button => button === event.target || button.contains(event.target))) return;
     const shell = overlay.querySelector(".dl-watch-shell");
     if (shell && !shell.contains(event.target)) hide();
   };
@@ -815,6 +822,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     for (const entry of activityCards.values()) entry.tile.remove();
     activityCards.clear();
     activityData.clear();
+    localActivityIds.clear();
   }
   function attachRoom() {
     const nextRoomId = voice.connected && voice.roomId && user ? voice.roomId : null;
@@ -886,7 +894,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
         activityData.set(item.id,data);
         if (data.uid === user.uid || activeVoiceUids.has(data.uid)) renderVoiceActivity(item.id,data);
       });
-      for (const [id,entry] of activityCards) if (!live.has(id) || (entry.uid !== user.uid && !activeVoiceUids.has(entry.uid))) { entry.tile.remove(); activityCards.delete(id); }
+      for (const [id,entry] of activityCards) if ((!live.has(id) && !localActivityIds.has(id)) || (entry.uid !== user.uid && !activeVoiceUids.has(entry.uid))) { entry.tile.remove(); activityCards.delete(id); }
       for (const id of activityData.keys()) if (!live.has(id)) activityData.delete(id);
     },error=>{ console.error("Watch activity listener:",error); setStatus("Could not load YouTube activities. Check voice activity permissions."); });
     remoteVideosUnsub=onSnapshot(roomVideos(),snapshot=>{
@@ -927,6 +935,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
       card.tile.classList.add("dl-watch-source-activity","dl-watch-source-"+data.sourceType);
       card.tile.dataset.dlWatchUid=data.uid; card.tile.dataset.dlWatchActivity=data.sourceType;
       card.title.textContent=label+" · "+(data.title || "Now playing");
+      card.tile.querySelector(".dl-watch-voice-title small").textContent=data.localOnly?"Only visible to you":"Shared with voice channel";
       card.screen.style.position="relative"; card.screen.style.aspectRatio="16 / 9";
       const frame=document.createElement("iframe"); frame.className="dl-watch-video-host";
       frame.title=label+" shared by "+(data.name || "member"); frame.loading="lazy";
@@ -950,15 +959,32 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
       if(entry.tile.parentElement!==stage) stage.append(entry.tile);
     }
   }
-  async function loadCatalogActivity(sourceType,item) {
+  async function loadCatalogActivity(sourceType,item,shared=true) {
     if(!voice.connected||!voice.roomId||!user){setStatus("Join a voice channel first to start this activity.");return false;}
     if(!["music","video"].includes(sourceType)||!/^[A-Za-z0-9_-]{11}$/.test(item?.videoId||""))return false;
-    const id=user.uid+"_"+sourceType;
+    const sharedId=user.uid+"_"+sourceType;
+    const localId=user.uid+"_local_"+sourceType;
+    const data={uid:user.uid,name:user.displayName||user.email||"Member",sourceType,videoId:item.videoId,title:String(item.title||"Now playing").slice(0,160),action:"play",updatedAt:Date.now(),localOnly:!shared};
     try {
-      const data={uid:user.uid,name:user.displayName||user.email||"Member",sourceType,videoId:item.videoId,title:String(item.title||"Now playing").slice(0,160),action:"play",updatedAt:Date.now()};
-      await setDoc(doc(db,"voiceRooms",voice.roomId,"watch","state","activities",id),data);
-      renderVoiceActivity(id,data); setStatus((sourceType==="music"?"YouTube Music":"YouTube")+" is running in its own card. Your other activity cards stay active."); return true;
-    } catch(error){console.error("Watch activity share failed:",error);setStatus("This activity could not be shared. Check Firestore voice activity permissions.");return false;}
+      if(shared){
+        localActivityIds.delete(localId);
+        const localEntry=activityCards.get(localId);
+        if(localEntry){localEntry.tile.remove();activityCards.delete(localId);}
+        await setDoc(doc(db,"voiceRooms",voice.roomId,"watch","state","activities",sharedId),data);
+        renderVoiceActivity(sharedId,data);
+        setStatus((sourceType==="music"?"YouTube Music":"YouTube")+" is playing for everyone in its own card. Your other activity cards stay active.");
+      } else {
+        localActivityIds.add(localId);
+        await deleteDoc(doc(db,"voiceRooms",voice.roomId,"watch","state","activities",sharedId)).catch(error=>{
+          if(error?.code!=="not-found") throw error;
+        });
+        const sharedEntry=activityCards.get(sharedId);
+        if(sharedEntry){sharedEntry.tile.remove();activityCards.delete(sharedId);}
+        renderVoiceActivity(localId,data);
+        setStatus((sourceType==="music"?"YouTube Music":"YouTube")+" is playing only for you. Other members will not see this card.");
+      }
+      return true;
+    } catch(error){console.error("Watch activity load failed:",error);setStatus("This activity could not be loaded. Check Firestore voice activity permissions.");return false;}
   }
 
   function renderChat(items) {
@@ -995,50 +1021,35 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     }
     items.slice(0, 12).forEach(item => {
       if (!/^[A-Za-z0-9_-]{11}$/.test(item.videoId || "")) return;
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "dl-watch-result";
-      const image = document.createElement("img");
-      image.loading = "lazy";
-      image.alt = "";
-      image.src = item.thumbnail || "https://i.ytimg.com/vi/" + item.videoId + "/mqdefault.jpg";
-      const copy = document.createElement("span");
-      copy.className = "dl-watch-result-copy";
-      const title = document.createElement("strong");
-      title.textContent = item.title || "YouTube video";
-      const meta = document.createElement("small");
-      meta.textContent = [item.uploaderName || item.uploader || (sourceType === "music" ? "YouTube Music" : "YouTube"), item.duration ? String(item.duration) : ""].filter(Boolean).join(" · ");
-      copy.append(title, meta);
-      const play = document.createElement("span");
-      play.textContent = "▶";
-      button.append(image, copy, play);
-      const queueButton=document.createElement("span"); queueButton.className="dl-watch-result-queue"; queueButton.textContent="+ Queue"; queueButton.setAttribute("role","button"); queueButton.tabIndex=0;
-      const queuePick=event=>{event.stopPropagation();void addWatchQueueItem(item);};
-      queueButton.addEventListener("click",queuePick);
-      queueButton.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();queuePick(event);}});
-      button.append(queueButton);
-      const saveButton=document.createElement("span"); saveButton.className="dl-watch-result-queue"; saveButton.textContent="♡ Save"; saveButton.setAttribute("role","button"); saveButton.tabIndex=0;
-      const savePick=event=>{event.stopPropagation();void saveWatchFavorite(item);};
-      saveButton.addEventListener("click",savePick);
-      saveButton.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();savePick(event);}});
-      button.append(saveButton);
-      button.addEventListener("click", async () => {
-        if (!voice.connected || !voice.roomId || !user) {
-          setStatus("Join a voice channel first to play Watch activities.");
-          return;
-        }
-        searchResults.querySelectorAll("button").forEach(result => { result.disabled = true; });
-        searchHint.textContent = "Loading " + (item.title || "your selection") + "…";
-        try {
-          const loaded = await loadCatalogActivity(sourceType,item);
-          searchHint.textContent = loaded
-            ? "Playing in your voice room. Everyone can join the Watch lounge."
-            : (status.textContent || "This selection could not be played. Choose another result.");
-        } finally {
-          searchResults.querySelectorAll("button").forEach(result => { result.disabled = false; });
-        }
-      });
-      searchResults.append(button);
+      const row=document.createElement("div"); row.className="dl-watch-result-row";
+      const pick=document.createElement("button"); pick.type="button"; pick.className="dl-watch-result";
+      const image=document.createElement("img"); image.loading="lazy"; image.alt="";
+      image.src=item.thumbnail||"https://i.ytimg.com/vi/"+item.videoId+"/mqdefault.jpg";
+      const copy=document.createElement("span"); copy.className="dl-watch-result-copy";
+      const title=document.createElement("strong"); title.textContent=item.title||"YouTube video";
+      const meta=document.createElement("small");
+      meta.textContent=[item.uploaderName||item.uploader||(sourceType==="music"?"YouTube Music":"YouTube"),item.duration?String(item.duration):""].filter(Boolean).join(" · ");
+      copy.append(title,meta); pick.append(image,copy);
+      const actions=document.createElement("div"); actions.className="dl-watch-result-actions";
+      const personal=document.createElement("button"); personal.type="button"; personal.className="dl-watch-result-personal"; personal.textContent="◉ Load for me";
+      const everyone=document.createElement("button"); everyone.type="button"; everyone.textContent="▶ Load for everyone";
+      const queue=document.createElement("button"); queue.type="button"; queue.textContent="+ Queue";
+      const save=document.createElement("button"); save.type="button"; save.textContent="♡ Save";
+      const setBusy=busy=>[pick,personal,everyone,queue,save].forEach(control=>control.disabled=busy);
+      const load=async shared=>{
+        if(!voice.connected||!voice.roomId||!user){setStatus("Join a voice channel first to play Watch activities.");searchHint.textContent="Join a voice channel first.";return;}
+        setBusy(true); searchHint.textContent="Loading "+(item.title||"your selection")+"…";
+        try{
+          const loaded=await loadCatalogActivity(sourceType,item,shared);
+          searchHint.textContent=loaded?(shared?"Playing for everyone in this voice room.":"Playing only for you. Other members will not see this card."):(status.textContent||"This selection could not be played.");
+        }finally{setBusy(false);}
+      };
+      personal.addEventListener("click",()=>void load(false));
+      everyone.addEventListener("click",()=>void load(true));
+      pick.addEventListener("click",()=>void load(true));
+      queue.addEventListener("click",()=>void addWatchQueueItem(item));
+      save.addEventListener("click",()=>void saveWatchFavorite(item));
+      actions.append(personal,everyone,queue,save); row.append(pick,actions); searchResults.append(row);
     });
   }
   async function searchWatchCatalog(term, sourceType) {
