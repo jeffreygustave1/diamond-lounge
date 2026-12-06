@@ -2637,9 +2637,8 @@ function sortDiscoveredServers(servers, mode = "recommended") {
 function renderServerDiscoveryRows(content, servers, searchTerm = "", filter = "recommended", options = {}) {
     const normalized = searchTerm.trim().toLowerCase();
     const visible = sortDiscoveredServers(servers
-        .filter(server => server.ownerUid !== currentUser?.uid)
-        .filter(server => filter === "private" ? server.visibility === "private" : server.visibility === "public")
-        .filter(server => !normalized || String(server.name || "").toLowerCase().includes(normalized)), filter === "private" ? "popular" : filter);
+        .filter(server => filter === "owned" ? server.ownerUid === currentUser?.uid : filter === "private" ? server.visibility === "private" : server.visibility === "public")
+        .filter(server => !normalized || String(server.name || "").toLowerCase().includes(normalized)), filter === "private" ? "popular" : filter === "owned" ? "newest" : filter);
     const rows = options.limit ? visible.slice(0, options.limit) : visible;
     const list = document.createElement("div");
     list.className = "dl-discovery-list";
@@ -2651,7 +2650,7 @@ function renderServerDiscoveryRows(content, servers, searchTerm = "", filter = "
     if (!rows.length) {
         const empty = sfNode("p", normalized
             ? "No servers match that search. Try another name."
-            : filter === "private" ? "No private communities are listed right now." : "No public communities are listed yet. Be the first to create one.");
+            : filter === "private" ? "No private communities are listed right now." : filter === "owned" ? "You have not created any communities yet." : "No public communities are listed yet. Be the first to create one.");
         empty.className = "dl-discovery-empty";
         list.append(empty);
     }
@@ -2682,7 +2681,7 @@ function renderServerDiscoveryRows(content, servers, searchTerm = "", filter = "
         action.type = "button";
         action.className = "created-server-feature-action dl-discovery-action";
         let status = server.discoveryStatus || "available";
-        if (status === "member") action.textContent = "Open server";
+        if (status === "member" || status === "owner") action.textContent = "Open server";
         else if (status === "pending") action.textContent = "Cancel request";
         else action.textContent = server.visibility === "public" ? "Join server" : "Request to join";
         row.append(avatar, details, action);
@@ -2697,7 +2696,7 @@ function renderServerDiscoveryRows(content, servers, searchTerm = "", filter = "
             const serverRef = doc(db, "servers", server.id);
             const requestRef = doc(db, "servers", server.id, "joinRequests", currentUser.uid);
             try {
-                if (status === "member") {
+                if (status === "member" || status === "owner") {
                     content.closest("#serverFeatureDialog")?.remove();
                     const button = [...(createdServers?.querySelectorAll(".created-server") || [])]
                         .find(item => item.dataset.serverId === server.id);
@@ -2817,8 +2816,8 @@ async function openServerDiscovery() {
         const servers = await Promise.all(snapshot.docs.map(async entry => {
             const data = entry.data();
             const memberUids = Array.isArray(data.memberUids) ? data.memberUids : [];
-            let discoveryStatus = memberUids.includes(currentUser.uid) ? "member" : "available";
-            if (discoveryStatus !== "member") {
+            let discoveryStatus = data.ownerUid === currentUser.uid ? "owner" : memberUids.includes(currentUser.uid) ? "member" : "available";
+            if (discoveryStatus !== "member" && discoveryStatus !== "owner") {
                 const request = await getDoc(doc(db, "servers", entry.id, "joinRequests", currentUser.uid));
                 if (request.exists()) discoveryStatus = "pending";
             }
@@ -2841,12 +2840,17 @@ async function openServerDiscovery() {
             results.replaceChildren();
             const term = search.value.trim();
             if (filter.value === "recommended" && !term) {
-                const publicServers = servers.filter(server => server.visibility === "public" && server.ownerUid !== currentUser?.uid);
+                // Keep discovery populated: ranked public servers are suggestions, while every
+                // remaining public server stays available in Explore more. Include the owner's
+                // own public servers too, and show their private servers in a separate owner-only section.
+                const publicServers = servers.filter(server => server.visibility === "public");
                 const ranked = sortDiscoveredServers(publicServers, "recommended");
                 const featured = ranked.slice(0, 3);
                 const featuredIds = new Set(featured.map(server => server.id));
                 renderServerDiscoveryRows(results, featured, "", "recommended", { title: "Suggested for you" });
                 renderServerDiscoveryRows(results, ranked.filter(server => !featuredIds.has(server.id)), "", "recommended", { title: "Explore more communities" });
+                const ownedPrivate = servers.filter(server => server.ownerUid === currentUser?.uid && server.visibility === "private");
+                if (ownedPrivate.length) renderServerDiscoveryRows(results, ownedPrivate, "", "owned", { title: "Your private communities" });
             } else {
                 renderServerDiscoveryRows(results, servers, term, filter.value, {
                     title: filter.value === "popular" ? "Most popular communities" : filter.value === "newest" ? "New & recent communities" : filter.value === "private" ? "Private communities" : "Search results"
