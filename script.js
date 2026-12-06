@@ -1449,12 +1449,18 @@ function loadMembers() {
     stops.push(onSnapshot(query(collection(db, "friendRequests"), where("recipientUid", "==", currentUser.uid)), snapshot => {
         dmIncomingFriendRequests = snapshot.docs.map(entry => ({ id: entry.id, ...entry.data() }));
         refresh();
-    }, error => console.error("Incoming friend requests failed:", error)));
+    }, error => {
+        console.error("Incoming friend requests failed:", error);
+        if(dmStatus){dmStatus.textContent="Friend requests could not load ("+(error.code||"permission error")+"). Check Firestore friendRequests read rules.";dmStatus.classList.add("error");}
+    }));
 
     stops.push(onSnapshot(query(collection(db, "friendRequests"), where("senderUid", "==", currentUser.uid)), snapshot => {
         dmOutgoingFriendUids = new Set(snapshot.docs.map(entry => entry.data().recipientUid).filter(Boolean));
         refresh();
-    }, error => console.error("Outgoing friend requests failed:", error)));
+    }, error => {
+        console.error("Outgoing friend requests failed:", error);
+        if(dmStatus){dmStatus.textContent="Sent friend requests could not load ("+(error.code||"permission error")+").";dmStatus.classList.add("error");}
+    }));
 
     stops.push(onSnapshot(query(collection(db, "friendships"), where("participants", "array-contains", currentUser.uid)), snapshot => {
         dmFriendUids = new Set();
@@ -1643,7 +1649,7 @@ function openDmMemberMenu(member, x, y) {
                 } else if (action === "add-friend") {
                     const result = await sendOrAcceptDmFriendRequest(member);
                     if (dmStatus) dmStatus.textContent = result === "incoming-pending"
-                        ? "This member already sent you a request. Accept it in Friend Requests."
+                        ? "This member already sent you a request. Accept it from CONTACTS."
                         : result === "already-sent" ? "Friend request already sent." : "Friend request sent.";
                 } else if (action === "remove-friend") {
                     await deleteDoc(doc(db, "friendships", pairId));
@@ -1826,8 +1832,9 @@ function renderIncomingFriendRequests() {
     const host = document.getElementById("dmFriendRequests");
     if (!host) return;
     host.replaceChildren();
-    if (!dmIncomingFriendRequests.length) { host.hidden = true; return; }
-    host.hidden = false;
+    // Requests are rendered inside CONTACTS so both sides see the pending relationship.
+    host.hidden = true;
+    return;
     const heading = document.createElement("h3");
     heading.className = "section-heading";
     heading.textContent = "FRIEND REQUESTS (" + dmIncomingFriendRequests.length + ")";
@@ -1893,7 +1900,8 @@ function renderMembers() {
     if (!dmMemberList) return;
     dmMemberList.replaceChildren();
     const byUid = new Map(members.map(member => [member.uid, member]));
-    const visible = [...new Set([...dmFriendUids, ...dmConversationUids])]
+    const incomingUids = dmIncomingFriendRequests.map(request => request.senderUid).filter(Boolean);
+    const visible = [...new Set([...dmFriendUids, ...dmConversationUids, ...incomingUids, ...dmOutgoingFriendUids])]
         .filter(uid => !dmHiddenUids.has(uid))
         .map(uid => byUid.get(uid)).filter(Boolean);
 
@@ -1924,12 +1932,68 @@ function renderMembers() {
         const identity = document.createElement("span");
         identity.className = "dm-member-identity";
         identity.append(name);
+        const incomingRequest = dmIncomingFriendRequests.find(request => request.senderUid === member.uid);
+        const outgoingRequest = dmOutgoingFriendUids.has(member.uid);
+        const pendingLabel = document.createElement("small");
+        pendingLabel.className = "dm-contact-state";
+        if(incomingRequest) pendingLabel.textContent = "Wants to be your friend · Respond";
+        else if(outgoingRequest) pendingLabel.textContent = "Friend request sent · Pending";
+        else if(dmFriendUids.has(member.uid)) pendingLabel.textContent = "Friend";
+        if(pendingLabel.textContent) identity.append(pendingLabel);
         button.append(avatar, identity);
         button.addEventListener("click", () => {
             if (suppressDmClick) { suppressDmClick = false; return; }
             void openConversation(member);
         });
         item.appendChild(button);
+
+        if(incomingRequest || outgoingRequest) {
+            const requestActions=document.createElement("div");
+            requestActions.className="dm-contact-request-actions";
+            const makeAction=(label,handler,kind="")=>{
+                const actionButton=document.createElement("button");
+                actionButton.type="button"; actionButton.textContent=label;
+                actionButton.className=kind; actionButton.addEventListener("click",async event=>{
+                    event.preventDefault(); event.stopPropagation();
+                    actionButton.disabled=true;
+                    try { await handler(); }
+                    catch(error) {
+                        console.error("Friend request action failed:",error);
+                        if(dmStatus){dmStatus.textContent="Friend request action failed ("+(error.code||"error")+").";dmStatus.classList.add("error");}
+                        actionButton.disabled=false;
+                    }
+                });
+                requestActions.append(actionButton);
+            };
+            if(incomingRequest) {
+                makeAction("Accept",async()=>{
+                    const pairId=incomingRequest.id;
+                    await setDoc(doc(db,"friendships",pairId),{
+                        participants:[currentUser.uid,member.uid].sort(),
+                        initiatedBy:currentUser.uid,createdAt:serverTimestamp()
+                    });
+                    await deleteDoc(doc(db,"friendRequests",pairId));
+                    if(dmStatus){dmStatus.textContent="Friend request accepted.";dmStatus.classList.remove("error");}
+                },"primary");
+                makeAction("Ignore",async()=>{
+                    await deleteDoc(doc(db,"friendRequests",incomingRequest.id));
+                    if(dmStatus){dmStatus.textContent="Friend request ignored.";dmStatus.classList.remove("error");}
+                });
+                makeAction("Block",async()=>{
+                    await setDoc(doc(db,"blocks",currentUser.uid,"members",member.uid),{
+                        uid:currentUser.uid,memberUid:member.uid,createdAt:serverTimestamp()
+                    });
+                    await deleteDoc(doc(db,"friendRequests",incomingRequest.id));
+                    if(dmStatus){dmStatus.textContent="Member blocked and request removed.";dmStatus.classList.remove("error");}
+                },"danger");
+            } else {
+                makeAction("Cancel request",async()=>{
+                    await deleteDoc(doc(db,"friendRequests",getConversationId(currentUser.uid,member.uid)));
+                    if(dmStatus){dmStatus.textContent="Friend request cancelled.";dmStatus.classList.remove("error");}
+                });
+            }
+            item.appendChild(requestActions);
+        }
 
         if (searchResult) {
             const gear = document.createElement("button");
