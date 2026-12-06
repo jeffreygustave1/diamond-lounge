@@ -2173,15 +2173,16 @@ async function rebuildScreenAudioMix() {
     await context.resume().catch(() => {});
 }
 
-function showScreenShareMenu() {
-    if (!screenButton) return;
+function showScreenShareMenu(trigger = screenButton) {
+    const anchor = trigger instanceof HTMLElement ? trigger : screenButton;
+    if (!anchor) return;
     document.getElementById("diamondScreenShareMenu")?.remove();
     const menu = document.createElement("div");
     menu.id = "diamondScreenShareMenu";
     menu.setAttribute("role", "dialog");
     menu.setAttribute("aria-label", screenOn ? "Screen share options" : "Screen sharing options");
     Object.assign(menu.style, {
-        position: "absolute", zIndex: "10050", minWidth: "220px", padding: "12px",
+        position: "fixed", zIndex: "10050", minWidth: "220px", padding: "12px",
         border: "1px solid rgba(116,174,255,.42)", borderRadius: "14px",
         background: "rgba(247,251,255,.97)", color: "#18304d",
         boxShadow: "0 14px 38px rgba(24,66,120,.2)", backdropFilter: "blur(18px)",
@@ -2223,7 +2224,13 @@ function showScreenShareMenu() {
     document.documentElement.append(menu);
     // Use the same document-level coordinate system as every card menu.
     // This avoids offsets caused by transformed/scrolling app containers.
-    const rect = screenButton.getBoundingClientRect();
+    let rect = anchor.getBoundingClientRect();
+    // A hidden desktop control can proxy a tap from the visible mobile voice dock.
+    if (!rect.width || !rect.height) {
+        const visibleDock = [...document.querySelectorAll("#loungeVoiceCallView .dl-mobile-voice-controls button, .dl-mobile-voice-panel .dl-mobile-voice-controls button")]
+            .find(button => button.getClientRects().length && (/screen/i.test(button.getAttribute("aria-label") || button.title || button.textContent || "") || /🖥️|🖥/.test(button.textContent || "")));
+        if (visibleDock) rect = visibleDock.getBoundingClientRect();
+    }
     const menuRect = menu.getBoundingClientRect();
     const edge = 8;
     let left = rect.left;
@@ -2232,8 +2239,8 @@ function showScreenShareMenu() {
     let top = rect.bottom + 8;
     if (top + menuRect.height > window.innerHeight - edge) top = rect.top - menuRect.height - 8;
     top = Math.max(edge, Math.min(top, window.innerHeight - menuRect.height - edge));
-    menu.style.left = (left + window.scrollX) + "px";
-    menu.style.top = (top + window.scrollY) + "px";
+    menu.style.left = left + "px";
+    menu.style.top = top + "px";
     const dismiss = event => {
         if (!menu.contains(event.target) && event.target !== screenButton) {
             menu.remove();
@@ -2321,9 +2328,9 @@ async function startScreenShare(replacing = false) {
     }
 }
 
-async function toggleScreen() {
+async function toggleScreen(event) {
     if (!localStream) return;
-    showScreenShareMenu();
+    showScreenShareMenu(event?.currentTarget || screenButton);
 }
 
 /* ==========================================
@@ -2835,7 +2842,7 @@ cameraButton?.addEventListener("click", (event) => {
 
 screenButton?.addEventListener("click", (event) => {
     event.stopPropagation();
-    void toggleScreen();
+    void toggleScreen(event);
 });
 
 /* ==========================================
