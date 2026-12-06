@@ -661,7 +661,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
         uid:user.uid, name:user.displayName||user.email||"Member",
         title:String(item.title||"YouTube video").slice(0,160),
         videoId:item.videoId, thumbnail:String(item.thumbnail||"").slice(0,500),
-        votes:[user.uid], createdAt:serverTimestamp()
+        votes:[user.uid], skipVotes:[], createdAt:serverTimestamp()
       });
       setStatus("Added to the shared room queue.");
     } catch(error) { console.error("Watch queue add failed:",error); setStatus("Could not add that item. Check Watch permissions."); }
@@ -681,25 +681,41 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
       const img=document.createElement("img"); img.loading="lazy"; img.alt=""; img.src=item.thumbnail||("https://i.ytimg.com/vi/"+item.videoId+"/mqdefault.jpg");
       const copy=document.createElement("div"); copy.className="dl-watch-queue-copy";
       const title=document.createElement("b"); title.textContent=item.title||"YouTube video";
-      const meta=document.createElement("small"); meta.textContent=(item.name||"Member")+" · "+(item.votes?.length||0)+" votes";
+      const skipVotes=item.skipVotes||[];
+      const quorum=Math.floor(Math.max(1,activeVoiceUids.size)/2)+1;
+      const skipped=skipVotes.length>=quorum;
+      const meta=document.createElement("small");
+      meta.textContent=skipped?"Skipped by room vote · "+skipVotes.length+" votes":(item.name||"Member")+" · "+(item.votes?.length||0)+" votes";
       copy.append(title,meta);
       const actions=document.createElement("div"); actions.className="dl-watch-queue-actions";
       const vote=document.createElement("button"); vote.type="button"; vote.textContent=(item.votes||[]).includes(user?.uid)?"♥ Voted":"♡ Vote";
+      vote.disabled=(item.votes||[]).includes(user?.uid)||skipped;
       vote.addEventListener("click",async()=>{
-        if(!user)return;
+        if(!user||skipped)return;
         try { await updateDoc(doc(db,"voiceRooms",voice.roomId,"watch","state","queue",item.id),{votes:arrayUnion(user.uid)}); }
         catch(error){console.error(error);setStatus("Your queue vote could not be saved.");}
       });
-      const play=document.createElement("button"); play.type="button"; play.textContent="▶ Play";
+      const skip=document.createElement("button"); skip.type="button";
+      const alreadySkipped=(skipVotes||[]).includes(user?.uid);
+      skip.textContent=skipped?"✓ Skipped":alreadySkipped?"♥ Skip voted":"↷ Skip ("+skipVotes.length+"/"+quorum+")";
+      skip.disabled=skipped||alreadySkipped||!voice.connected||!activeVoiceUids.has(user?.uid);
+      skip.title=skipped?"The room voted to skip this pick":alreadySkipped?"You already voted to skip this pick":"A majority of active voice members must vote to skip";
+      skip.addEventListener("click",async()=>{
+        if(!user||skipped||alreadySkipped)return;
+        try { await updateDoc(doc(db,"voiceRooms",voice.roomId,"watch","state","queue",item.id),{skipVotes:arrayUnion(user.uid)}); }
+        catch(error){console.error(error);setStatus("Your skip vote could not be saved.");}
+      });
+      const play=document.createElement("button"); play.type="button"; play.textContent="▶ Play"; play.disabled=skipped;
       play.addEventListener("click",async()=>{
+        if(skipped)return;
         const ok=await loadFromInput(true,"https://www.youtube.com/watch?v="+item.videoId);
         if(ok)setStatus("Playing your queue selection in your Watch lounge.");
       });
-      actions.append(vote,play);
+      actions.append(vote,skip,play);
       if(item.uid===user?.uid){
         const remove=document.createElement("button"); remove.type="button"; remove.textContent="×";
         remove.setAttribute("aria-label","Remove your queue item");
-        remove.addEventListener("click",async()=>{try{await deleteDoc(doc(db,"voiceRooms",voice.roomId,"watch","state","queue",item.id));}catch(error){console.error(error);setStatus("Could not remove that queue item.");}});
+        remove.addEventListener("click",async()=>{try{await deleteDoc(doc(db,"voiceRooms",voice.roomId,"watch","state","queue",item.id));}catch(error){console.error(error);setStatus("Could not remove your queue item.");}});
         actions.append(remove);
       }
       row.append(img,copy,actions); queueBox.append(row);
@@ -763,6 +779,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
         if(member.uid && age<90000) fresh.add(member.uid);
       });
       activeVoiceUids=fresh;
+      renderWatchQueue();
       for(const [uid,entry] of remoteCards) if(!fresh.has(uid) || uid===user?.uid) {
         try { entry.player?.destroy(); } catch {}
         entry.tile.remove(); remoteCards.delete(uid);
