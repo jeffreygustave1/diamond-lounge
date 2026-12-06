@@ -2622,6 +2622,7 @@ function renderServerDiscoveryRows(content, servers, searchTerm = "", filter = "
             const requestRef = doc(db, "servers", server.id, "joinRequests", currentUser.uid);
             try {
                 if (status === "member") {
+                    content.closest("#serverFeatureDialog")?.remove();
                     const button = [...(createdServers?.querySelectorAll(".created-server") || [])]
                         .find(item => item.dataset.serverId === server.id);
                     if (button) button.click();
