@@ -851,7 +851,8 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
       if (previousRoomId && user) {
         deleteDoc(doc(db,"voiceRooms",previousRoomId,"watch","state","videos",user.uid))
           .catch(error => console.warn("Could not remove Watch video after leaving voice:",error));
-        ["music","video"].forEach(source => deleteDoc(doc(db,"voiceRooms",previousRoomId,"watch","state","activities",user.uid+"_"+source)).catch(()=>{}));
+        // Keep YouTube and YouTube Music activity records when voice state briefly
+        // disconnects; presence gating hides inactive members without deleting playback.
       }
       setStatus("Connect to a voice channel to use Watch.");
       return;
@@ -860,7 +861,9 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     if (previousRoomId && previousRoomId !== nextRoomId && user) {
       deleteDoc(doc(db,"voiceRooms",previousRoomId,"watch","state","videos",user.uid))
         .catch(error => console.warn("Could not remove Watch video after changing voice rooms:",error));
-      ["music","video"].forEach(source => deleteDoc(doc(db,"voiceRooms",previousRoomId,"watch","state","activities",user.uid+"_"+source)).catch(()=>{}));
+      // Do not delete activity records on room transitions. Voice state can emit a
+      // brief disconnected state during navigation/reconnect; deleting here caused
+      // YouTube cards to vanish and forced members to deploy them repeatedly.
     }
     attachedRoomId = nextRoomId;
     // A video document alone does not prove its owner is still in this voice room.
