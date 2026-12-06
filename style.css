@@ -10070,3 +10070,17 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
         grid-template-columns: repeat(4,minmax(0,1fr)) !important;
     }
 }
+
+
+.dl-watch-search-fallback {
+    display: inline-block !important;
+    margin-top: 6px !important;
+    color: #c7e8ff !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    text-decoration: underline !important;
+    text-underline-offset: 2px !important;
+}
+.dl-watch-search-fallback:hover {
+    color: #fff !important;
+}
