@@ -209,11 +209,9 @@ service cloud.firestore {
     }
 
     match /servers/{serverId} {
-      // Members can list only servers they belong to. Direct gets are needed
-      // to resolve invite URLs before membership is established.
-      allow get: if request.auth != null;
-      allow list: if request.auth != null
-        && request.auth.uid in resource.data.memberUids;
+      // Authenticated members can browse the server directory. Private servers
+      // still require owner approval before their channels become accessible.
+      allow get, list: if request.auth != null;
 
       allow create: if request.auth != null
         && request.resource.data.keys().hasAll([
@@ -292,7 +290,7 @@ service cloud.firestore {
           && (
             (
               request.auth.uid == memberUid
-              && isServerMember()
+              && memberUid in getAfter(/databases/$(database)/documents/servers/$(serverId)).data.memberUids
               && !isServerOwner()
               && request.resource.data.roleIds.size() == 1
               && request.resource.data.roleIds[0] == 'member'
@@ -480,18 +478,24 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['uid', 'inviteCode', 'displayName', 'createdAt'])
           && request.resource.data.uid == memberUid
           && request.resource.data.inviteCode is string
-          && request.resource.data.inviteCode.size() >= 4
-          && request.resource.data.inviteCode.size() <= 40
           && request.resource.data.displayName is string
           && request.resource.data.displayName.size() > 0
           && request.resource.data.displayName.size() <= 80
           && request.resource.data.createdAt == request.time
           && (
-            exists(/databases/$(database)/documents/servers/$(serverId)/invites/$(request.resource.data.inviteCode))
-            || (
-              exists(/databases/$(database)/documents/inviteCodes/$(request.resource.data.inviteCode))
-              && get(/databases/$(database)/documents/inviteCodes/$(request.resource.data.inviteCode)).data.serverId == serverId
-            )
+            (request.resource.data.inviteCode.size() >= 4
+              && request.resource.data.inviteCode.size() <= 40
+              && (
+                exists(/databases/$(database)/documents/servers/$(serverId)/invites/$(request.resource.data.inviteCode))
+                || (
+                  exists(/databases/$(database)/documents/inviteCodes/$(request.resource.data.inviteCode))
+                  && get(/databases/$(database)/documents/inviteCodes/$(request.resource.data.inviteCode)).data.serverId == serverId
+                )
+              ))
+            || (request.resource.data.inviteCode == 'public-discovery'
+              && get(/databases/$(database)/documents/servers/$(serverId)).data.visibility == 'public')
+            || (request.resource.data.inviteCode == 'private-discovery'
+              && get(/databases/$(database)/documents/servers/$(serverId)).data.visibility == 'private')
           );
         allow read: if isServerOwner() || (request.auth != null && request.auth.uid == memberUid);
         allow update: if false;
