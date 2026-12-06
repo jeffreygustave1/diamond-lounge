@@ -18,12 +18,18 @@ import {doc,collection,setDoc,deleteDoc,onSnapshot,serverTimestamp} from "https:
    .find(s=>s.isConnected&&s.getClientRects().length&&getComputedStyle(s).visibility!=="hidden")||null;
  }
  function renderStage(){
-  document.querySelectorAll(".dl-social-stage-tile").forEach(n=>n.remove());
-  if(!voice.connected||!voice.roomId)return;
-  const stage=currentStage();if(!stage)return;
-  [...shared.values()].filter(x=>activeUids.has(x.uid)).forEach(item=>{
+  const desired=voice.connected&&voice.roomId?[...shared.values()].filter(x=>activeUids.has(x.uid)):[],stage=desired.length?currentStage():null;
+  const wanted=new Map(desired.map(x=>[x.uid+"_"+x.platform,x]));
+  document.querySelectorAll(".dl-social-stage-tile").forEach(tile=>{
+   const item=wanted.get(tile.dataset.socialCardKey);
+   if(!stage||!stage.contains(tile)||!item||tile.dataset.socialUrl!==item.url||tile.dataset.socialTitle!==(item.title||""))tile.remove();
+  });
+  if(!stage)return;
+  desired.forEach(item=>{
+   const key=item.uid+"_"+item.platform;
+   if(stage.querySelector('.dl-social-stage-tile[data-social-card-key="'+CSS.escape(key)+'"]'))return;
    const a=app(item.platform),tile=el("article","created-server-voice-tile dl-social-stage-tile");
-   tile.dataset.socialCardKey=item.uid+"_"+item.platform;
+   tile.dataset.socialCardKey=key;tile.dataset.socialUrl=item.url;tile.dataset.socialTitle=item.title||"";
    const head=el("div","dl-watch-voice-title"),brand=el("span","",a[2]),title=el("strong","",item.title||a[1]+" post"),owner=el("small","",(item.name||"Member")+" · "+a[1]);
    head.append(brand,title,owner);const screen=el("div","dl-watch-video-screen dl-social-stage-screen");
    const frameUrl=embed(item.platform,item.url);
