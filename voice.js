@@ -2181,7 +2181,7 @@ function showScreenShareMenu() {
     menu.setAttribute("role", "dialog");
     menu.setAttribute("aria-label", screenOn ? "Screen share options" : "Screen sharing options");
     Object.assign(menu.style, {
-        position: "fixed", zIndex: "10050", minWidth: "220px", padding: "12px",
+        position: "absolute", zIndex: "10050", minWidth: "220px", padding: "12px",
         border: "1px solid rgba(116,174,255,.42)", borderRadius: "14px",
         background: "rgba(247,251,255,.97)", color: "#18304d",
         boxShadow: "0 14px 38px rgba(24,66,120,.2)", backdropFilter: "blur(18px)",
@@ -2220,9 +2220,9 @@ function showScreenShareMenu() {
         menu.append(label);
         addAction("Share screen", () => startScreenShare(false));
     }
-    document.body.append(menu);
-    // Measure after insertion so the menu is positioned beside the actual
-    // control, rather than guessing its height and drifting toward the top.
+    document.documentElement.append(menu);
+    // Use the same document-level coordinate system as every card menu.
+    // This avoids offsets caused by transformed/scrolling app containers.
     const rect = screenButton.getBoundingClientRect();
     const menuRect = menu.getBoundingClientRect();
     const edge = 8;
@@ -2232,8 +2232,8 @@ function showScreenShareMenu() {
     let top = rect.bottom + 8;
     if (top + menuRect.height > window.innerHeight - edge) top = rect.top - menuRect.height - 8;
     top = Math.max(edge, Math.min(top, window.innerHeight - menuRect.height - edge));
-    menu.style.left = left + "px";
-    menu.style.top = top + "px";
+    menu.style.left = (left + window.scrollX) + "px";
+    menu.style.top = (top + window.scrollY) + "px";
     const dismiss = event => {
         if (!menu.contains(event.target) && event.target !== screenButton) {
             menu.remove();
