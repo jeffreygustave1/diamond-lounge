@@ -4951,7 +4951,7 @@ async function serverSettingsDialog() {
     iconInput.placeholder = "Or paste an image URL";
     const iconFile = document.createElement("input");
     iconFile.type = "file";
-    iconFile.accept = "image/png,image/jpeg,image/webp";
+    iconFile.accept = "image/png,image/jpeg,image/webp,image/gif";
     const iconPreview = document.createElement("img");
     iconPreview.alt = "Server icon preview";
     iconPreview.style.cssText = "width:88px;height:88px;object-fit:cover;border-radius:20px;display:block;background:#222;";
@@ -4969,13 +4969,20 @@ async function serverSettingsDialog() {
     iconFile.addEventListener("change", async () => {
         const file = iconFile.files?.[0];
         if (!file) return;
+        const isAnimatedGif = file.type === "image/gif";
         if (!file.type.startsWith("image/") || file.size > 8 * 1024 * 1024) {
             alert("Choose an image smaller than 8 MB.");
             iconFile.value = "";
             return;
         }
+        if (isAnimatedGif && file.size > 400 * 1024) {
+            alert("For a smooth animated server icon, choose a GIF up to 400 KB. This keeps it safely inside the free Firestore document limit.");
+            iconFile.value = "";
+            return;
+        }
         try {
-            croppedBlob = await cropServerImage(file);
+            // Keep GIF bytes untouched: canvas cropping would flatten animation into one frame.
+            croppedBlob = isAnimatedGif ? file : await cropServerImage(file);
             if (croppedBlob) {
                 if (previewUrl) URL.revokeObjectURL(previewUrl);
                 previewUrl = URL.createObjectURL(croppedBlob);
@@ -4983,13 +4990,13 @@ async function serverSettingsDialog() {
                 iconInput.value = "";
             }
         } catch (error) {
-            alert(error.message || "Crop failed.");
+            alert(error.message || "Image could not be prepared.");
         }
     });
     content.append(
         sfNode("label", "Server name"), nameInput,
         sfNode("label", "Server picture"), iconPreview, iconFile,
-        sfNode("small", "Upload a picture, then crop and zoom it before saving."),
+        sfNode("small", "Upload a picture and crop it, or choose an animated GIF up to 400 KB to preserve its animation."),
         sfNode("label", "Or use an image URL"), iconInput,
         sfNode("label", "Visibility"), visibility
     );
@@ -7529,7 +7536,7 @@ document.querySelector('[data-cosmetic="silver-gif"]')?.addEventListener("click"
                     <li>Select a GIF image up to 400 KB.</li>
                     <li>Save your profile to upload and apply it.</li>
                 </ol>
-                <p><b>Current availability:</b> animated profile GIF upload is implemented. Animated server-icon uploads are not connected yet.</p>
+                <p><b>Current availability:</b> animated profile GIF upload is implemented. Animated server icons are supported for GIF files up to 400 KB.</p>
             </div>
             <button type="button" class="dl-silver-action" id="dlSilverChooseGif">Choose a GIF</button>
         `;
@@ -7553,7 +7560,7 @@ document.querySelector('[data-cosmetic="silver-gif"]')?.addEventListener("click"
                     <li>Return to Diamond Lounge and refresh your profile editor.</li>
                     <li>Choose a GIF image up to 400 KB and save your profile.</li>
                 </ol>
-                <p><b>Current availability:</b> profile GIF uploads are implemented. Animated server-icon uploads are not connected yet.</p>
+                <p><b>Current availability:</b> profile GIF uploads are implemented. Animated server icons are supported for GIF files up to 400 KB.</p>
             </div>
             <button type="button" class="dl-silver-action" id="dlSilverCheckout">Continue to checkout</button>
         `;
