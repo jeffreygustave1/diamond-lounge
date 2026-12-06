@@ -10084,3 +10084,35 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .dl-watch-search-fallback:hover {
     color: #fff !important;
 }
+
+
+/* Server discovery recommendations */
+.dl-discovery-section-title {
+    margin: 18px 2px 9px;
+    color: #eaf6fc;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .01em;
+}
+.dl-discovery-title-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    min-width: 0;
+}
+.dl-discovery-title-line strong { min-width: 0; }
+.dl-discovery-badge {
+    flex: none;
+    padding: 3px 6px;
+    border: 1px solid rgba(174,215,239,.3);
+    border-radius: 999px;
+    background: rgba(137,193,226,.12);
+    color: #c9e9fb;
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: .08em;
+}
+.dl-discovery-results > .dl-discovery-list + .dl-discovery-section-title {
+    margin-top: 24px;
+}
