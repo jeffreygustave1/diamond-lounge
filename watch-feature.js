@@ -119,6 +119,18 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     .dl-watch-result-queue{margin-left:auto;flex:none}.dl-watch-queue-empty{margin:4px 2px}
     .dl-watch-queue-actions button:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.5)}
     @media(max-width:900px){.dl-watch-search-results{max-height:210px}.dl-watch-queue-items{max-height:210px}}
+    .dl-watch-recommendations{position:relative;display:grid;gap:7px;padding:8px 2px 2px;min-width:0}
+    .dl-watch-more-button{justify-self:start;border:1px solid rgba(150,190,255,.25);border-radius:9px;padding:7px 11px;background:rgba(105,155,245,.16);color:inherit;font:inherit;font-size:11px;cursor:pointer}
+    .dl-watch-more-body{display:grid;gap:7px;min-width:0}
+    .dl-watch-more-form{display:flex;gap:6px}
+    .dl-watch-more-form input{min-width:0;flex:1;border:1px solid rgba(160,195,255,.24);border-radius:9px;padding:8px;background:rgba(5,12,24,.42);color:inherit;font:inherit;font-size:12px}
+    .dl-watch-more-form button{border:1px solid rgba(150,190,255,.22);border-radius:9px;padding:0 10px;background:rgba(105,155,245,.16);color:inherit;font:inherit;font-size:11px}
+    .dl-watch-more-hint{font-size:10px;opacity:.7}
+    .dl-watch-more-results{display:grid;gap:5px;max-height:190px;overflow:auto}
+    .dl-watch-more-result{display:flex;align-items:center;gap:8px;width:100%;min-width:0;padding:6px;border:1px solid rgba(150,190,255,.16);border-radius:9px;background:rgba(255,255,255,.045);color:inherit;text-align:left;cursor:pointer}
+    .dl-watch-more-result img{width:58px;height:40px;object-fit:cover;border-radius:6px;flex:none}
+    .dl-watch-more-result span{font-size:11px;line-height:1.3}
+    .dl-watch-more-result:disabled,.dl-watch-more-form button:disabled{opacity:.55}
     .dl-watch-source-activity{overflow:hidden;min-width:0;border:1px solid rgba(135,180,255,.3);background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(95,145,235,.09));}
     .dl-watch-source-activity .dl-watch-voice-title{display:flex;align-items:center;gap:8px;min-width:0;}
     .dl-watch-source-activity .dl-watch-voice-title strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -361,6 +373,45 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     return apiPromise;
   }
 
+  function attachInAppRecommendations(card, sourceType, playSelection) {
+    if (!card?.tile || card.tile.querySelector(".dl-watch-recommendations")) return;
+    const panel=document.createElement("section");
+    panel.className="dl-watch-recommendations";
+    const toggle=document.createElement("button");
+    toggle.type="button"; toggle.className="dl-watch-more-button"; toggle.textContent="▶ More videos";
+    const body=document.createElement("div"); body.className="dl-watch-more-body"; body.hidden=true;
+    const form=document.createElement("form"); form.className="dl-watch-more-form";
+    const field=document.createElement("input"); field.type="search"; field.maxLength=160; field.placeholder=sourceType==="music"?"Search more music…":"Search more videos…"; field.setAttribute("aria-label",field.placeholder);
+    const submit=document.createElement("button"); submit.type="submit"; submit.textContent="Search";
+    const hint=document.createElement("small"); hint.className="dl-watch-more-hint"; hint.textContent="Search and play another selection here without leaving Diamond Lounge.";
+    const results=document.createElement("div"); results.className="dl-watch-more-results";
+    form.append(field,submit); body.append(form,hint,results); panel.append(toggle,body); card.tile.append(panel);
+    toggle.addEventListener("click",()=>{body.hidden=!body.hidden; if(!body.hidden)field.focus();});
+    form.addEventListener("submit",async event=>{
+      event.preventDefault(); const term=field.value.trim(); if(!term)return;
+      submit.disabled=true; submit.textContent="Searching…"; hint.textContent="Searching inside Diamond Lounge…"; results.replaceChildren();
+      try {
+        const items=await searchWatchCatalog(term,sourceType==="music"?"music":"video");
+        items.slice(0,8).forEach(item=>{
+          const pick=document.createElement("button"); pick.type="button"; pick.className="dl-watch-more-result";
+          const img=document.createElement("img"); img.loading="lazy"; img.alt=""; img.src=item.thumbnail||"https://i.ytimg.com/vi/"+item.videoId+"/mqdefault.jpg";
+          const title=document.createElement("span"); title.textContent=item.title||"Video";
+          pick.append(img,title);
+          pick.addEventListener("click",async()=>{
+            pick.disabled=true; hint.textContent="Loading inside this activity…";
+            try {
+              const ok=await playSelection(item);
+              hint.textContent=ok?"Playing in Diamond Lounge. You stayed in this activity.":"This video could not be loaded here. Try another result.";
+            } finally {pick.disabled=false;}
+          });
+          results.append(pick);
+        });
+        if(!items.length)hint.textContent="No matching videos found. Try another search.";
+      } catch(error) {console.warn("In-app recommendations failed:",error);hint.textContent="Search is temporarily unavailable. Please try again in a moment.";}
+      finally {submit.disabled=false;submit.textContent="Search";}
+    });
+  }
+
   async function buildOwnPlayer(id, autoplay = true, startAt = 0) {
     if (!ownTile) mountOwnTile();
     if (ownPlayer) { try { ownPlayer.destroy(); } catch {} ownPlayer = null; }
@@ -376,6 +427,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     host.className = "dl-watch-video-host";
     host.style.cssText = "position:absolute;inset:0;width:100%;height:100%;";
     player.prepend(host);
+    attachInAppRecommendations(ownTile, "video", item=>loadFromInput(ownShared,"https://www.youtube.com/watch?v="+item.videoId));
 
     await new Promise((resolve, reject) => {
       let settled = false;
@@ -411,6 +463,8 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
               event.target.mute();
               if (startAt > 0) event.target.seekTo(Math.floor(startAt), true);
               if (autoplay) event.target.playVideo();
+              const playerFrame=event.target.getIframe?.();
+              if(playerFrame) playerFrame.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");
               finish();
               requestAnimationFrame(() => requestAnimationFrame(resizePlayers));
             },
@@ -488,6 +542,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     frame.loading = "eager";
     frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
     frame.allowFullscreen = true;
+    frame.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");
     frame.referrerPolicy = "strict-origin-when-cross-origin";
     const embed = new URL("https://www.youtube.com/embed/" + encodeURIComponent(data.videoId));
     embed.searchParams.set("autoplay", data.action === "play" ? "1" : "0");
@@ -871,12 +926,14 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
       const frame=document.createElement("iframe"); frame.className="dl-watch-video-host";
       frame.title=label+" shared by "+(data.name || "member"); frame.loading="lazy";
       frame.allow="autoplay; encrypted-media; picture-in-picture; fullscreen"; frame.allowFullscreen=true;
+      frame.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");
       frame.referrerPolicy="strict-origin-when-cross-origin";
       const embed=new URL("https://www.youtube.com/embed/"+encodeURIComponent(data.videoId));
       embed.searchParams.set("autoplay","1"); embed.searchParams.set("mute","1"); embed.searchParams.set("controls","1");
       embed.searchParams.set("rel","0"); embed.searchParams.set("playsinline","1"); embed.searchParams.set("enablejsapi","1"); embed.searchParams.set("origin",location.origin);
       frame.src=embed.toString(); card.screen.append(frame);
       entry={...card,uid:data.uid,sourceType:data.sourceType,videoId:data.videoId};
+      attachInAppRecommendations(entry,data.sourceType,item=>loadCatalogActivity(data.sourceType,item));
       stage.append(card.tile); applyResponsiveWatchTileSizing(card.tile); activityCards.set(id,entry);
     } else {
       entry.title.textContent=label+" · "+(data.title || "Now playing");
