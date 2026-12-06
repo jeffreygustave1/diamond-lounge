@@ -54,6 +54,10 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
               <button class="dl-watch-load dl-watch-load-personal" id="dlWatchLoadPersonal" type="button">◉ Load for me only</button>
             </div>
           </section>
+          <section class="dl-watch-queue dl-watch-favorites" aria-label="My saved Watch playlist">
+            <div class="dl-watch-queue-heading"><div><b>♡ MY SAVED PLAYLIST</b><small>Private to your account · available in any voice room</small></div><span id="dlWatchFavoriteCount">0</span></div>
+            <div id="dlWatchFavoriteItems" class="dl-watch-queue-items"><p class="dl-watch-queue-empty">Your saved songs and videos will appear here.</p></div>
+          </section>
           <section class="dl-watch-queue" aria-label="Shared Watch queue">
             <div class="dl-watch-queue-heading"><div><b>♫ ROOM QUEUE</b><small>Shared picks from everyone in this voice room</small></div><span id="dlWatchQueueCount">0</span></div>
             <div id="dlWatchQueueItems" class="dl-watch-queue-items"><p class="dl-watch-queue-empty">Join a voice room to see its shared queue.</p></div>
@@ -126,7 +130,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     overlay.addEventListener(type, event => event.stopPropagation(), { passive: type.startsWith("touch") })
   );
 
-  let user = null;\n  let queueUnsub = null, queueItems = [];\n  const queueBox = $("dlWatchQueueItems"), queueCount = $("dlWatchQueueCount");
+  let user = null;\n  let queueUnsub = null, queueItems = [], favoriteUnsub = null, favoriteItems = [];\n  const queueBox = $("dlWatchQueueItems"), queueCount = $("dlWatchQueueCount");\n  const favoriteBox = $("dlWatchFavoriteItems"), favoriteCount = $("dlWatchFavoriteCount");
   let voice = { connected:false, roomId:null, selectedChannel:null };
   let voiceStage = window.diamondActiveVoiceStage || document.querySelector(".created-server-voice-stage");
   let ownTile = null, ownPlayer = null, ownVideoId = null, ownShared = false, ownUrl = "";
@@ -600,6 +604,56 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
   function roomVideos() { return voice.roomId ? collection(db,"voiceRooms",voice.roomId,"watch","state","videos") : null; }
   function chatCollection() { return voice.roomId ? collection(db,"voiceRooms",voice.roomId,"watch","state","messages") : null; }
   function queueCollection() { return voice.roomId ? collection(db,"voiceRooms",voice.roomId,"watch","state","queue") : null; }
+  function favoritesCollection() { return user ? collection(db,"users",user.uid,"watchFavorites") : null; }
+  async function saveWatchFavorite(item) {
+    if(!user) { setStatus("Sign in to save a personal Watch playlist."); return; }
+    if(!/^[A-Za-z0-9_-]{11}$/.test(item?.videoId||"")) return;
+    try {
+      await setDoc(doc(db,"users",user.uid,"watchFavorites",item.videoId),{
+        uid:user.uid, videoId:item.videoId, title:String(item.title||"YouTube video").slice(0,160),
+        thumbnail:String(item.thumbnail||"").slice(0,500), savedAt:serverTimestamp()
+      });
+      setStatus("Saved to your private playlist.");
+    } catch(error) { console.error("Watch favorite save failed:",error); setStatus("Could not save this video. Check your account permissions."); }
+  }
+  function renderWatchFavorites() {
+    if(!favoriteBox) return;
+    favoriteBox.replaceChildren();
+    favoriteCount.textContent=String(favoriteItems.length);
+    if(!favoriteItems.length) {
+      const empty=document.createElement("p"); empty.className="dl-watch-queue-empty";
+      empty.textContent=user?"Your saved songs and videos will appear here.":"Sign in to keep a personal playlist.";
+      favoriteBox.append(empty); return;
+    }
+    favoriteItems.forEach(item=>{
+      const row=document.createElement("article"); row.className="dl-watch-queue-row";
+      const img=document.createElement("img"); img.loading="lazy"; img.alt="";
+      img.src=item.thumbnail||("https://i.ytimg.com/vi/"+item.videoId+"/mqdefault.jpg");
+      const copy=document.createElement("div"); copy.className="dl-watch-queue-copy";
+      const title=document.createElement("b"); title.textContent=item.title||"YouTube video";
+      const meta=document.createElement("small"); meta.textContent="Saved to your playlist";
+      copy.append(title,meta);
+      const actions=document.createElement("div"); actions.className="dl-watch-queue-actions";
+      const play=document.createElement("button"); play.type="button"; play.textContent="▶ Play";
+      play.addEventListener("click",async()=>{
+        const ok=await loadFromInput(true,"https://www.youtube.com/watch?v="+item.videoId);
+        if(ok)setStatus("Playing your saved selection in this voice room.");
+      });
+      const remove=document.createElement("button"); remove.type="button"; remove.textContent="×"; remove.setAttribute("aria-label","Remove from saved playlist");
+      remove.addEventListener("click",async()=>{
+        try { await deleteDoc(doc(db,"users",user.uid,"watchFavorites",item.videoId)); }
+        catch(error) { console.error(error); setStatus("Could not remove this saved video."); }
+      });
+      actions.append(play,remove); row.append(img,copy,actions); favoriteBox.append(row);
+    });
+  }
+  function attachFavorites() {
+    favoriteUnsub?.(); favoriteUnsub=null; favoriteItems=[]; renderWatchFavorites();
+    if(!user) return;
+    favoriteUnsub=onSnapshot(query(favoritesCollection(),orderBy("savedAt","desc"),limit(50)),snapshot=>{
+      favoriteItems=snapshot.docs.map(item=>({id:item.id,...item.data()})); renderWatchFavorites();
+    },error=>{console.warn("Watch favorites listener:",error);setStatus("Your saved playlist could not be loaded.");});
+  }
   async function addWatchQueueItem(item) {
     if (!voice.connected || !voice.roomId || !user) { setStatus("Join a voice channel before adding to the room queue."); return; }
     try {
@@ -794,6 +848,11 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
       queueButton.addEventListener("click",queuePick);
       queueButton.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();queuePick(event);}});
       button.append(queueButton);
+      const saveButton=document.createElement("span"); saveButton.className="dl-watch-result-queue"; saveButton.textContent="♡ Save"; saveButton.setAttribute("role","button"); saveButton.tabIndex=0;
+      const savePick=event=>{event.stopPropagation();void saveWatchFavorite(item);};
+      saveButton.addEventListener("click",savePick);
+      saveButton.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();savePick(event);}});
+      button.append(saveButton);
       button.addEventListener("click", async () => {
         if (!voice.connected || !voice.roomId || !user) {
           setStatus("Join a voice channel first to play Watch activities.");
@@ -943,6 +1002,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
   });
 
   renderWatchQueue();
+  renderWatchFavorites();
   window.addEventListener("diamond-voice-state",event=>{ voice=event.detail||{}; attachRoom(); });
-  onAuthStateChanged(auth,nextUser=>{ user=nextUser; if(voice.connected) attachRoom(); });
+  onAuthStateChanged(auth,nextUser=>{ user=nextUser; attachFavorites(); if(voice.connected) attachRoom(); });
 })();
