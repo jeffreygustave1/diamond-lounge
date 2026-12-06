@@ -59,7 +59,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
             <div id="dlWatchFavoriteItems" class="dl-watch-queue-items"><p class="dl-watch-queue-empty">Your saved songs and videos will appear here.</p></div>
           </section>
           <section class="dl-watch-queue" aria-label="Shared Watch queue">
-            <div class="dl-watch-queue-heading"><div><b>♫ ROOM QUEUE</b><small>Shared picks from everyone in this voice room</small></div><span id="dlWatchQueueCount">0</span></div>
+            <div class="dl-watch-queue-heading"><div><b>♫ ROOM QUEUE</b><small>A majority of active members can vote to skip a pick</small></div><span id="dlWatchQueueCount">0</span></div>
             <div id="dlWatchQueueItems" class="dl-watch-queue-items"><p class="dl-watch-queue-empty">Join a voice room to see its shared queue.</p></div>
           </section>
           <div class="dl-watch-voice-controls" style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap">
@@ -117,6 +117,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     .dl-watch-queue-row img{width:48px;height:36px;object-fit:cover;border-radius:6px}.dl-watch-queue-copy{display:grid;gap:3px;min-width:0}.dl-watch-queue-copy b{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dl-watch-queue-copy small{font-size:10px;opacity:.65}
     .dl-watch-queue-actions{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.dl-watch-queue-actions button,.dl-watch-result-queue{border:1px solid rgba(150,190,255,.2);border-radius:8px;padding:6px 8px;background:rgba(100,155,255,.13);color:inherit;font:inherit;font-size:10px;cursor:pointer}
     .dl-watch-result-queue{margin-left:auto;flex:none}.dl-watch-queue-empty{margin:4px 2px}
+    .dl-watch-queue-actions button:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.5)}
     @media(max-width:900px){.dl-watch-search-results{max-height:210px}.dl-watch-queue-items{max-height:210px}}
   `;
   document.head.append(watchSearchStyle);
