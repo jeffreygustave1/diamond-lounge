@@ -7343,23 +7343,25 @@ window.logout = logoutUser;
         popover.style.setProperty("position", "fixed", "important");
         popover.style.setProperty("right", "auto", "important");
         popover.style.setProperty("bottom", "auto", "important");
+        popover.style.setProperty("width", "min(360px, calc(100vw - 24px))", "important");
+        popover.style.setProperty("max-height", "min(62vh, 440px)", "important");
+        popover.style.setProperty("overflow-y", "auto", "important");
+        popover.style.setProperty("overscroll-behavior", "contain", "important");
         const place = () => {
             if (!popover.isConnected || !trigger?.isConnected) return;
             const rect = trigger.getBoundingClientRect();
-            const width = popover.getBoundingClientRect().width || Math.min(340, window.innerWidth - 24);
-            const height = Math.min(popover.scrollHeight || 310, window.innerHeight - 16);
-            const gap = 9;
+            const bounds = popover.getBoundingClientRect();
+            const width = bounds.width || Math.min(360, window.innerWidth - 24);
+            const height = bounds.height || Math.min(440, window.innerHeight * .62);
+            const gap = 8;
             let left = rect.left;
             if (left + width > window.innerWidth - 8) left = rect.right - width;
             left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
-            let top = rect.top - height - gap;
-            if (top < 8 || (rect.top < height + gap && rect.bottom + height + gap < window.innerHeight - 8)) {
-                top = rect.bottom + gap;
-            }
-            top = Math.max(8, Math.min(top, window.innerHeight - height - 8));
+            // Pickers always open above their composer button. If space is tight,
+            // the popover scrolls internally instead of dropping below the input.
+            const top = Math.max(8, rect.top - height - gap);
             popover.style.setProperty("left", left + "px", "important");
             popover.style.setProperty("top", top + "px", "important");
-            popover.style.setProperty("max-height", "min(62vh,440px)", "important");
         };
         place();
         popover._diamondAnchor = trigger;
@@ -7481,6 +7483,7 @@ window.logout = logoutUser;
             const search = document.createElement("input");
             search.type = "search";
             search.placeholder = "Search GIFs...";
+            search.value = "reaction";
             search.maxLength = 90;
             search.setAttribute("aria-label", "Search GIFs");
             const searchButton = document.createElement("button");
@@ -7565,6 +7568,7 @@ window.logout = logoutUser;
                 }
             });
             search.focus();
+            void runGifSearch();
         });
 
         sticker.addEventListener("click", event => {
