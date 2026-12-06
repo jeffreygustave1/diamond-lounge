@@ -2604,39 +2604,80 @@ await setDoc(
 });
 
 // ==================================================
-// SERVER DISCOVERY — PUBLIC JOIN + PRIVATE REQUESTS
+// SERVER DISCOVERY — RECOMMENDED COMMUNITIES + JOIN
 // ==================================================
 
-function renderServerDiscoveryRows(content, servers, searchTerm = "", filter = "all") {
-    const normalized = searchTerm.trim().toLowerCase();
-    const visible = servers
-        .filter(server => server.ownerUid !== currentUser?.uid)
-        .filter(server => filter === "all" || server.visibility === filter)
-        .filter(server => !normalized || String(server.name || "").toLowerCase().includes(normalized))
-        .sort((a, b) => (Number(b.memberCount) - Number(a.memberCount)) || String(a.name).localeCompare(String(b.name)));
+function serverDiscoveryCreatedAt(server) {
+    const value = server.createdAt;
+    if (value && typeof value.toMillis === "function") return value.toMillis();
+    if (value && Number.isFinite(Number(value.seconds))) return Number(value.seconds) * 1000;
+    const parsed = value ? new Date(value).getTime() : 0;
+    return Number.isFinite(parsed) ? parsed : 0;
+}
 
+function sortDiscoveredServers(servers, mode = "recommended") {
+    const now = Date.now();
+    return [...servers].sort((a, b) => {
+        const aCount = Number(a.memberCount) || 0;
+        const bCount = Number(b.memberCount) || 0;
+        const aAge = serverDiscoveryCreatedAt(a);
+        const bAge = serverDiscoveryCreatedAt(b);
+        if (mode === "popular") return bCount - aCount || bAge - aAge || String(a.name).localeCompare(String(b.name));
+        if (mode === "newest") return bAge - aAge || bCount - aCount || String(a.name).localeCompare(String(b.name));
+        // Balanced discovery ranking: established communities get credit for size,
+        // while newer communities still surface instead of being buried forever.
+        const score = server => {
+            const ageDays = serverDiscoveryCreatedAt(server) ? Math.max(0, (now - serverDiscoveryCreatedAt(server)) / 86400000) : 365;
+            return Math.log2((Number(server.memberCount) || 0) + 1) * 2.2 + 5 / (1 + ageDays / 14);
+        };
+        return score(b) - score(a) || bCount - aCount || String(a.name).localeCompare(String(b.name));
+    });
+}
+
+function renderServerDiscoveryRows(content, servers, searchTerm = "", filter = "recommended", options = {}) {
+    const normalized = searchTerm.trim().toLowerCase();
+    const visible = sortDiscoveredServers(servers
+        .filter(server => server.ownerUid !== currentUser?.uid)
+        .filter(server => filter === "private" ? server.visibility === "private" : server.visibility === "public")
+        .filter(server => !normalized || String(server.name || "").toLowerCase().includes(normalized)), filter === "private" ? "popular" : filter);
+    const rows = options.limit ? visible.slice(0, options.limit) : visible;
     const list = document.createElement("div");
     list.className = "dl-discovery-list";
-    if (!visible.length) {
+    if (options.title) {
+        const heading = sfNode("h3", options.title);
+        heading.className = "dl-discovery-section-title";
+        content.append(heading);
+    }
+    if (!rows.length) {
         const empty = sfNode("p", normalized
-            ? "No servers match that search. Try another name or filter."
-            : "No servers are listed yet. Check back soon.");
+            ? "No servers match that search. Try another name."
+            : filter === "private" ? "No private communities are listed right now." : "No public communities are listed yet. Be the first to create one.");
         empty.className = "dl-discovery-empty";
         list.append(empty);
     }
 
-    visible.forEach(server => {
+    rows.forEach(server => {
         const row = document.createElement("article");
         row.className = "dl-discovery-card";
         const avatar = sfNode("span", String(server.name || "S").trim().charAt(0).toUpperCase());
         avatar.className = "dl-discovery-avatar";
         const details = document.createElement("div");
         details.className = "dl-discovery-details";
+        const titleLine = document.createElement("div");
+        titleLine.className = "dl-discovery-title-line";
         const title = sfNode("strong", server.name || "Community");
-        const meta = sfNode("small", (server.visibility === "public" ? "Public" : "Private · approval required")
+        titleLine.append(title);
+        const ageDays = serverDiscoveryCreatedAt(server) ? (Date.now() - serverDiscoveryCreatedAt(server)) / 86400000 : Infinity;
+        const badgeText = ageDays <= 14 ? "NEW" : (Number(server.memberCount) >= 5 ? "POPULAR" : "");
+        if (badgeText) {
+            const badge = sfNode("span", badgeText);
+            badge.className = "dl-discovery-badge";
+            titleLine.append(badge);
+        }
+        const meta = sfNode("small", (server.visibility === "public" ? "Public community" : "Private · approval required")
             + " · " + (server.memberCount || 0) + " members");
         const owner = sfNode("small", server.ownerName ? "Owner: " + server.ownerName : "Diamond Lounge community");
-        details.append(title, meta, owner);
+        details.append(titleLine, meta, owner);
         const action = document.createElement("button");
         action.type = "button";
         action.className = "created-server-feature-action dl-discovery-action";
@@ -2750,16 +2791,16 @@ async function openServerDiscovery() {
     const content = serverFeatureDialog("Discover servers");
     const modal = document.getElementById("serverFeatureDialog");
     if (modal) modal.dataset.dialogType = "server-discovery";
-    content.append(sfNode("p", "Find communities across Diamond Lounge. Public servers are open to join; private servers require owner approval."));
+    content.append(sfNode("p", "Explore public communities, discover popular spaces, and find something new to join."));
     const controls = document.createElement("div");
     controls.className = "dl-discovery-controls";
     const search = document.createElement("input");
     search.type = "search";
-    search.placeholder = "Search server names…";
+    search.placeholder = "Search communities…";
     search.setAttribute("aria-label", "Search servers");
     const filter = document.createElement("select");
-    filter.setAttribute("aria-label", "Filter servers");
-    [["all","All servers"],["public","Public"],["private","Private"]].forEach(([value,label]) => {
+    filter.setAttribute("aria-label", "Sort and filter communities");
+    [["recommended","Recommended"],["popular","Most popular"],["newest","New & recent"],["private","Private (request access)"]].forEach(([value,label]) => {
         const option = document.createElement("option");
         option.value = value;
         option.textContent = label;
@@ -2767,7 +2808,7 @@ async function openServerDiscovery() {
     });
     controls.append(search, filter);
     content.append(controls);
-    const status = sfNode("p", "Loading communities…");
+    const status = sfNode("p", "Finding communities…");
     status.className = "dl-discovery-status";
     content.append(status);
 
@@ -2785,8 +2826,10 @@ async function openServerDiscovery() {
                 id: entry.id,
                 name: data.name || "Community",
                 ownerUid: data.ownerUid || "",
+                ownerName: data.ownerName || data.ownerDisplayName || "",
                 visibility: data.visibility === "public" ? "public" : "private",
                 memberCount: memberUids.length,
+                createdAt: data.createdAt || null,
                 discoveryStatus
             };
         }));
@@ -2796,7 +2839,19 @@ async function openServerDiscovery() {
         content.append(results);
         const render = () => {
             results.replaceChildren();
-            renderServerDiscoveryRows(results, servers, search.value, filter.value);
+            const term = search.value.trim();
+            if (filter.value === "recommended" && !term) {
+                const publicServers = servers.filter(server => server.visibility === "public" && server.ownerUid !== currentUser?.uid);
+                const ranked = sortDiscoveredServers(publicServers, "recommended");
+                const featured = ranked.slice(0, 3);
+                const featuredIds = new Set(featured.map(server => server.id));
+                renderServerDiscoveryRows(results, featured, "", "recommended", { title: "Suggested for you" });
+                renderServerDiscoveryRows(results, ranked.filter(server => !featuredIds.has(server.id)), "", "recommended", { title: "Explore more communities" });
+            } else {
+                renderServerDiscoveryRows(results, servers, term, filter.value, {
+                    title: filter.value === "popular" ? "Most popular communities" : filter.value === "newest" ? "New & recent communities" : filter.value === "private" ? "Private communities" : "Search results"
+                });
+            }
         };
         search.addEventListener("input", render);
         filter.addEventListener("change", render);
@@ -2804,7 +2859,7 @@ async function openServerDiscovery() {
     } catch (error) {
         console.error("Server discovery loading failed:", error);
         status.textContent = error.code === "permission-denied"
-            ? "Server discovery is blocked by Firestore rules. Publish the latest rules and try again."
+            ? "Server discovery is blocked by Firestore rules. Publish the latest Firestore rules and try again."
             : "Could not load server listings. Please try again.";
     }
 }
