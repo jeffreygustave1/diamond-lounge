@@ -10230,7 +10230,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 
 /* DIAMOND AI assistant — gold rail gem and full workspace listening halo */
 .dl-ai-assistant-rail { margin-top: 0; border-color: rgba(225,201,143,.34); background: linear-gradient(145deg,rgba(199,169,107,.18),rgba(30,26,20,.92)); }
-.dl-ai-assistant-gem { width: 100%; height: 100%; object-fit: contain; filter: sepia(1) saturate(5) hue-rotate(2deg) brightness(1.18) drop-shadow(0 0 9px rgba(255,203,91,.72)); }
+.dl-ai-assistant-gem { width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 5; transform: scale(6); transform-origin: center center; filter: brightness(0) saturate(100%) invert(79%) sepia(18%) saturate(637%) hue-rotate(282deg) brightness(98%) contrast(91%) drop-shadow(0 0 9px rgba(232,164,200,.82)); }
 .dl-ai-assistant-rail:hover,.dl-ai-assistant-rail[aria-expanded="true"] { border-color: rgba(255,215,120,.85); box-shadow: 0 0 18px rgba(255,196,73,.24); }
 .dl-ai-assistant-dot { position:absolute; right:-2px; bottom:-2px; width:10px; height:10px; border-radius:50%; background:#87919a; border:2px solid #101114; }
 .dl-ai-assistant-rail.is-listening .dl-ai-assistant-dot { background:#38e58b; box-shadow:0 0 9px #38e58b; }
@@ -10240,7 +10240,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .dl-ai-assistant-panel { position:fixed; z-index:10000; left:86px; top:84px; width:min(360px,calc(100vw - 102px)); max-height:calc(100dvh - 100px); overflow:auto; padding:16px; border:1px solid rgba(225,201,143,.42); border-radius:20px; background:linear-gradient(145deg,rgba(26,30,37,.97),rgba(14,17,22,.98)); box-shadow:0 18px 55px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.08); color:#eef6fb; }
 .dl-ai-assistant-header { display:flex; align-items:center; gap:10px; }
 .dl-ai-assistant-panel-gem { width:38px;height:38px;object-fit:contain;filter:sepia(1) saturate(5) hue-rotate(2deg) brightness(1.18) drop-shadow(0 0 8px rgba(255,203,91,.7)); }
-.dl-ai-assistant-header div { display:grid; gap:2px; flex:1; }.dl-ai-assistant-header strong { color:#E8A4C8; font-size:1.06em; letter-spacing:.12em; }.dl-ai-assistant-header span { font-size:10.6px;letter-spacing:.16em;color:#E8A4C8; }
+.dl-ai-assistant-header div { display:grid; gap:2px; flex:1; }.dl-ai-assistant-header strong { color:#f6d88e; letter-spacing:.12em; }.dl-ai-assistant-header span { font-size:10px;letter-spacing:.16em;color:#9db6c7; }
 .dl-ai-assistant-header button { border:0;background:transparent;color:#dceaf3;font-size:25px; }
 .dl-ai-assistant-description,.dl-ai-assistant-settings p { color:#aebdca;font-size:12px;line-height:1.5; }
 .dl-ai-assistant-modes,.dl-ai-assistant-actions { display:flex; gap:7px; flex-wrap:wrap; margin:12px 0; }
