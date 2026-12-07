@@ -1731,7 +1731,7 @@ function loadMembers() {
     }, error => {
         console.error("Incoming friend requests failed:", error);
         if(dmStatus){dmStatus.textContent="Incoming friend requests failed: "+(error.code||error.message||"unknown Firestore error")+". The request cannot appear until this is fixed.";dmStatus.classList.add("error");}
-        dmIncomingFriendRequests = [];
+        // Preserve the last known request rows during a transient listener error.
         refresh();
     }));
 
@@ -6971,8 +6971,6 @@ if (!currentServerCanManageChannels) {
 activeCreatedServerChannelId = null;
 activeCreatedServerChannelType = "text";
 
-loadCreatedServerChannels(server.id);
-
     // Hide the VIP-LOUNGE and DM sidebars.
     if (loungeSidebar) loungeSidebar.hidden = true;
     if (dmSidebar) dmSidebar.hidden = true;
@@ -6981,6 +6979,11 @@ loadCreatedServerChannels(server.id);
     hideMainViews();
 
     if (serverView) serverView.hidden = false;
+    if (createdServerMessages) {
+        createdServerMessages.textContent = "Loading channels…";
+        createdServerMessages.classList.remove("is-voice-call-view");
+    }
+    loadCreatedServerChannels(server.id);
     if (serverViewName) serverViewName.textContent = server.name;
     if (serverWelcomeName) serverWelcomeName.textContent = server.name;
     const menuName = document.getElementById("createdServerMenuName");
