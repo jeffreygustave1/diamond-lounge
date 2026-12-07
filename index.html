@@ -70,31 +70,30 @@
                 <span>DIAMOND LOUNGE</span>
             </a>
             <details class="landing-support-widget" id="landingSupportWidget"><summary class="landing-support-link">Diamond Support</summary>
+                <div class="landing-support-backdrop" id="landingSupportBackdrop">
+                    <section class="landing-support-panel" id="landingSupportPanel" role="dialog" aria-modal="false" aria-labelledby="landingSupportTitle">
+                        <header class="landing-support-header">
+                            <div class="landing-support-identity">
+                                <img src="diamond.gif" alt="" class="landing-support-gem">
+                                <div><span class="landing-support-eyebrow">DIAMOND LOUNGE ASSISTANCE</span><h2 id="landingSupportTitle">Diamond Support</h2><span class="landing-support-status"><i></i> Here to help</span></div>
+                            </div>
+                            <button class="landing-support-close" id="landingSupportClose" type="button" aria-label="Close Diamond Support" onclick="document.getElementById('landingSupportBackdrop').hidden=true">×</button>
+                        </header>
+                        <div class="landing-support-messages" id="landingSupportMessages" aria-live="polite"></div>
+                        <div class="landing-support-topics" id="landingSupportTopics">
+                            <button type="button">I can't sign in</button><button type="button">I need help creating an account</button><button type="button">Password reset help</button>
+                        </div>
+                        <form class="landing-support-form" id="landingSupportForm">
+                            <input id="landingSupportInput" type="text" maxlength="1500" autocomplete="off" placeholder="Ask Diamond Support…" aria-label="Message Diamond Support" required>
+                            <button id="landingSupportSend" type="submit" aria-label="Send message">➤</button>
+                        </form>
+                        <div class="landing-support-footnote">Never share your password or verification code.</div>
+                    </section>
+                </div>
         </div>
         <nav aria-label="Main navigation">
             <a href="login.html">Sign in</a>
-            <a class="nav-cta" href="create-account.html">Join the lounge</a>
-        </nav>
-    </header>
-    <main>
-        <section class="landing-hero">
-            <span class="landing-kicker">YOUR ONLINE COMMUNITY, BEAUTIFULLY CONNECTED</span>
-            <h1>Your people.<br><em>Your place.</em></h1>
-            <p>Diamond Lounge brings your community together with private messaging, live voice rooms, social sharing, and member-created spaces — all in one place.</p>
-            <div class="landing-actions">
-                <a class="primary-link" href="create-account.html">Create your account <span>→</span></a>
-                <a class="secondary-link" href="login.html">I already have an account</a>
-            </div>
-            <div class="landing-ornament" aria-hidden="true"><span></span> ✦ <span></span></div>
-        </section>
-        <section class="landing-features" aria-label="Diamond Lounge community features">
-            <article><span>01</span><h2>Community chat</h2><p>Keep conversations going with community channels and direct messages.</p></article>
-            <article><span>02</span><h2>Live voice rooms</h2><p>Join voice lounges, talk with members, and share your screen with the room.</p></article>
-            <article><span>03</span><h2>Social sharing</h2><p>Share videos, GIFs, links, and social posts with your community.</p></article>
-        </section>
-        <section class="landing-features" aria-label="More about Diamond Lounge">
-            <article><span>✦</span><h2>Member communities</h2><p>Create a space for your people and bring members together around shared interests.</p></article>
-            <article><span>✦</span><h2>One connected lounge</h2><p>Move between messages, community spaces, and shared activities in one experience.</p></article>
+    ivities in one experience.</p></article>
             <article><span>✦</span><h2>Get started</h2><p>Create an account to join Diamond Lounge, or sign in if you are already a member.</p></article>
         </section>
     </main>
@@ -119,7 +118,7 @@
         </section>
     </div>
     </details>
-    <script src="landing-support.js?v=5" defer></script>
+    <script src="landing-support.js?v=6" defer></script>
     <footer class="landing-footer">
         DIAMOND LOUNGE <span>✦</span> MADE FOR YOUR COMMUNITY
         <span aria-hidden="true"> · </span><a href="jeffrey-gustave.html">Created by Jeffrey Gustave</a><span aria-hidden="true"> · </span><a href="https://diamond-bot.pages.dev/" target="_blank" rel="noopener noreferrer">Diamond Bot</a>
