@@ -1489,6 +1489,11 @@ dmHomeButton?.addEventListener("click", (event) => {
 const defaultServerLauncher = document.getElementById("defaultServerLauncher");
 const defaultServerActionMenu = document.getElementById("defaultServerActionMenu");
 const defaultServerOpenButton = document.getElementById("defaultServerOpenButton");
+// Portal the floating actions to <body> so transformed/overflow-clipped
+// server headers cannot trap them behind the lounge header.
+if (defaultServerActionMenu && defaultServerActionMenu.parentElement !== document.body) {
+    document.body.appendChild(defaultServerActionMenu);
+}
 function closeDefaultServerMenu() {
     if (defaultServerActionMenu) defaultServerActionMenu.hidden = true;
     mainServerButton?.setAttribute("aria-expanded", "false");
@@ -1517,7 +1522,9 @@ defaultServerOpenButton?.addEventListener("click", (event) => {
 });
 document.getElementById("diamondAssistantButton")?.addEventListener("click", () => closeDefaultServerMenu());
 document.addEventListener("click", (event) => {
-    if (!defaultServerActionMenu?.hidden && !defaultServerLauncher?.contains(event.target)) closeDefaultServerMenu();
+    if (!defaultServerActionMenu?.hidden &&
+        !defaultServerLauncher?.contains(event.target) &&
+        !defaultServerActionMenu?.contains(event.target)) closeDefaultServerMenu();
 });
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeDefaultServerMenu();
