@@ -54,11 +54,14 @@ async function changeName(req,env){
  const owner=user.uid==="NlOxj6tdInP9SMKcYIUtz1MeZ2z2"&&user.email.toLowerCase()==="jeffreygustave1@gmail.com"&&user.emailVerified&&user.providers.includes("google.com");
  const path="users/"+encodeURIComponent(user.uid),profile=await firestoreDoc(env,path),oldName=profile&&profile.fields&&profile.fields.displayName?profile.fields.displayName.stringValue:"";
  if(name===oldName)return json({changed:false,message:"That is already your username."});
- const timestamp=profile&&profile.fields&&profile.fields.nextFreeNameChangeAt?profile.fields.nextFreeNameChangeAt.timestampValue:null;
- const nextAt=timestamp?new Date(timestamp):null,free=owner||!nextAt||nextAt.getTime()<=Date.now();
+ const storedNext=profile&&profile.fields&&profile.fields.nextFreeNameChangeAt?profile.fields.nextFreeNameChangeAt.timestampValue:null;
+ const lastChanged=profile&&profile.fields&&profile.fields.lastNameChangeAt?profile.fields.lastNameChangeAt.timestampValue:null;
+ // Recalculate legacy six-month dates from the actual last change using the new 90-day policy.
+ const nextAt=lastChanged?new Date(new Date(lastChanged).getTime()+90*24*60*60*1000):(storedNext?new Date(storedNext):null);
+ const free=owner||!nextAt||nextAt.getTime()<=Date.now();
  let usedPass=false;
  if(!free){const ent=await firestoreDoc(env,"premiumEntitlements/"+encodeURIComponent(user.uid));if(!ent||!ent.fields||!ent.fields.nameChangePass||ent.fields.nameChangePass.booleanValue!==true)return json({error:"Your next free display-name change is not available yet. Purchase the $0.86 early-change pass to change it now.",nextFreeNameChangeAt:nextAt.toISOString()},403);usedPass=true;}
- const now=new Date(),nextFree=free&&!owner?new Date(now.getTime()+90*24*60*60*1000):nextAt;
+ const now=new Date(),nextFree=!owner?new Date(now.getTime()+90*24*60*60*1000):null;
  const fields={displayName:{stringValue:name},lastNameChangeAt:{timestampValue:now.toISOString()}},mask=["displayName","lastNameChangeAt"];
  if(nextFree&&!owner){fields.nextFreeNameChangeAt={timestampValue:nextFree.toISOString()};mask.push("nextFreeNameChangeAt");}
  await patchFirestore(env,path,fields,mask);
