@@ -606,3 +606,8 @@ body.auth-page {
 @media(max-width:560px) {
     .landing-support-panel { right:12px;bottom:12px;width:calc(100vw - 24px);height:min(560px,calc(100dvh - 24px)); }
 }
+
+/* Explicit visible state for the homepage support launcher */
+#landingSupportBackdrop:not([hidden]) { display:block !important; visibility:visible !important; opacity:1 !important; }
+#landingSupportBackdrop:not([hidden]) #landingSupportPanel { display:flex !important; visibility:visible !important; opacity:1 !important; pointer-events:auto !important; }
+#landingSupportOpen { position:relative; z-index:2; pointer-events:auto; cursor:pointer; }
