@@ -178,6 +178,8 @@ let stopDirectMessagesListener = null;
 
 let stopServerChannelsListener = null;
 let stopJoinRequestsListener = null;
+let stopVoiceInviteListener = null;
+let pendingVoiceInvites = [];
 let pendingServerJoinRequests = [];
 let stopCreatedServerMessagesListener = null;
 
@@ -1641,6 +1643,15 @@ function loadMembers() {
     } catch { dmPinnedContactUids = new Set(); }
     dmConversationDirectoryVersion++;
     const stops = [];
+    stopVoiceInviteListener?.();
+    stopVoiceInviteListener = onSnapshot(
+        query(collection(db, "voiceInvites"), where("recipientUid", "==", currentUser.uid)),
+        snapshot => {
+            pendingVoiceInvites = snapshot.docs.map(entry => ({ id: entry.id, ...entry.data() }));
+            renderVoiceInviteNotifications();
+        },
+        error => console.error("Voice invitation notifications failed:", error)
+    );
     const refresh = () => {
         renderMembers();
         if (memberSearch?.value.trim()) renderDmMemberSuggestions();
@@ -5725,12 +5736,75 @@ async function serverInviteDialog(channel=null){
     const channelName=String(channel?.name||"").trim();
     const channelType=channel?.type==="voice"?"voice":"text";
     const dialog=serverFeatureDialog(channel
-        ? "Invite to #"+channelName
+        ? (channelType==="voice" ? "Invite People to "+channelName : "Invite to #"+channelName)
         : "Invite Friends");
     const description=sfNode("p",channel
-        ? "This short link takes members directly to #"+channelName+" in this server."
+        ? (channelType==="voice" ? "Invite server members to join this voice channel. They can accept or ignore the invitation." : "This short link takes members directly to #"+channelName+" in this server.")
         : "This short link opens this server.");
     dialog.append(description);
+
+    if(channelType==="voice" && channelId){
+        const memberSection=document.createElement("section");
+        memberSection.className="dl-voice-invite-members";
+        const heading=sfNode("strong","Invite members");
+        const search=document.createElement("input");
+        search.type="search"; search.placeholder="Search members…"; search.autocomplete="off";
+        search.setAttribute("aria-label","Search server members to invite");
+        search.className="dl-voice-invite-search";
+        const list=document.createElement("div"); list.className="dl-voice-invite-list";
+        list.textContent="Loading server members…";
+        memberSection.append(heading,search,list);
+        dialog.append(memberSection);
+        let eligible=[];
+        const invited=new Set();
+        const renderChoices=()=>{
+            const term=search.value.trim().toLocaleLowerCase();
+            const matches=eligible.filter(member=>!term || [member.displayName,member.fullName,member.username].some(value=>String(value||"").toLocaleLowerCase().includes(term)));
+            list.replaceChildren();
+            if(!matches.length){list.append(sfNode("p",eligible.length?"No matching members.":"There are no other members in this server yet."));return;}
+            matches.slice(0,40).forEach(member=>{
+                const row=document.createElement("div"); row.className="dl-voice-invite-member";
+                const avatar=document.createElement("span"); avatar.className="dl-voice-invite-avatar";
+                const photo=String(member.photoURL||"");
+                if(photo){const img=document.createElement("img");img.src=photo;img.alt="";avatar.append(img);}
+                else avatar.textContent=String(member.displayName||"M").trim().slice(0,1).toUpperCase();
+                const identity=document.createElement("span");identity.className="dl-voice-invite-identity";
+                identity.append(sfNode("strong",member.displayName||"Member"));
+                if(member.username)identity.append(sfNode("small","@"+member.username.replace(/^@/,"")));
+                const invite=sfNode("button",invited.has(member.uid)?"Invited":"Invite");
+                invite.type="button";invite.disabled=invited.has(member.uid);invite.className="created-server-feature-action";
+                invite.addEventListener("click",async()=>{
+                    invite.disabled=true;
+                    try{
+                        await addDoc(collection(db,"voiceInvites"),{
+                            serverId,channelId,channelName,channelType:"voice",
+                            senderUid:currentUser.uid,recipientUid:member.uid,
+                            senderName:(currentUser.displayName||"A member").slice(0,80),
+                            serverName:String(activeCreatedServerRecord?.name||serverViewName?.textContent||"Server").slice(0,80),
+                            createdAt:serverTimestamp()
+                        });
+                        invited.add(member.uid);invite.textContent="Invited";
+                    }catch(error){
+                        console.error("Voice channel invite failed:",error);
+                        invite.disabled=false;
+                        if(dmStatus)dmStatus.textContent="Invite failed ("+(error.code||"error")+").";
+                    }
+                });
+                row.append(avatar,identity,invite);list.append(row);
+            });
+        };
+        search.addEventListener("input",renderChoices);
+        try{
+            const serverSnapshot=await getDoc(doc(db,"servers",serverId));
+            if(!serverSnapshot.exists())throw new Error("Server no longer exists.");
+            const memberUids=Array.isArray(serverSnapshot.data().memberUids)?serverSnapshot.data().memberUids:[];
+            eligible=members.filter(member=>member.uid!==currentUser.uid&&memberUids.includes(member.uid));
+            renderChoices();
+        }catch(error){console.error("Voice invite member list failed:",error);list.textContent="Server members could not be loaded.";}
+    }
+
+    const linkHeading=sfNode("strong",channelType==="voice"?"Or share an invite link":"Invite link");
+    dialog.append(linkHeading);
     const area=document.createElement("div");
     area.className="created-server-invite-link-area";
     area.textContent="Generating your short invite…";
@@ -5738,52 +5812,52 @@ async function serverInviteDialog(channel=null){
 
     try{
         const code = await createUniqueShortInviteCode({
-            serverId,
-            channelId,
-            channelName: channelName || null,
-            channelType,
-            createdBy: currentUser.uid,
-            createdAt: serverTimestamp()
+            serverId,channelId,channelName:channelName||null,channelType,
+            createdBy:currentUser.uid,createdAt:serverTimestamp()
         });
         if(activeCreatedServerId!==serverId)return;
-
-        // Eight-character codes provide substantially stronger resistance to guessing.
         const fullUrl=new URL("/i/"+code,location.origin).href;
         const displayUrl=fullUrl.replace(/^https?:\/\//,"");
         area.replaceChildren();
-        const input=document.createElement("input");
-        input.readOnly=true;
-        input.value=fullUrl;
-        input.setAttribute("aria-label","Short channel invite link");
-        input.title=fullUrl;
-        const copy=sfNode("button","Copy short link");
-        copy.className="created-server-feature-action";
-        const status=sfNode("span",displayUrl);
-        status.className="created-server-invite-short-url";
-        status.title=fullUrl;
+        const input=document.createElement("input");input.readOnly=true;input.value=fullUrl;
+        input.setAttribute("aria-label","Short channel invite link");input.title=fullUrl;
+        const copy=sfNode("button","Copy short link");copy.className="created-server-feature-action";
+        const status=sfNode("span",displayUrl);status.className="created-server-invite-short-url";status.title=fullUrl;
         area.append(status,input,copy);
-        copy.onclick=async()=>{
-            try{
-                await navigator.clipboard.writeText(fullUrl);
-                copy.textContent="Copied!";
-            }catch{
-                input.focus();
-                input.select();
-                try{
-                    document.execCommand("copy");
-                    copy.textContent="Copied!";
-                }catch{
-                    copy.textContent="Select link to copy";
-                }
-            }
-        };
+        copy.onclick=async()=>{try{await navigator.clipboard.writeText(fullUrl);copy.textContent="Copied!";}catch{input.focus();input.select();try{document.execCommand("copy");copy.textContent="Copied!";}catch{copy.textContent="Select link to copy";}}};
     }catch(error){
-        console.error("Invite creation failed:",error);
-        area.replaceChildren();
-        const message=sfNode("p","Invite link failed: "+(error?.code||"unknown error")+" — "+(error?.message||"Please try again."));
-        message.style.color="#ed4245";
-        area.append(message);
+        console.error("Invite creation failed:",error);area.replaceChildren();
+        area.append(sfNode("p","Invite link failed: "+(error?.code||"unknown error")+" — "+(error?.message||"Please try again.")));
     }
+}
+
+function renderVoiceInviteNotifications(){
+    let host=document.getElementById("dlVoiceInviteNotifications");
+    if(!host){host=document.createElement("aside");host.id="dlVoiceInviteNotifications";host.className="dl-voice-invite-notifications";host.setAttribute("aria-live","polite");document.body.append(host);}
+    host.replaceChildren();
+    pendingVoiceInvites.forEach(invite=>{
+        const card=document.createElement("article");card.className="dl-voice-invite-notice";
+        const title=sfNode("strong",(invite.senderName||"A member")+" invited you to voice");
+        const detail=sfNode("span",(invite.serverName||"Server")+" · "+(invite.channelName||"Voice channel"));
+        const actions=document.createElement("div");actions.className="dl-voice-invite-notice-actions";
+        const join=sfNode("button","Join");join.type="button";join.className="created-server-feature-action";
+        const dismiss=sfNode("button","Ignore");dismiss.type="button";
+        join.addEventListener("click",async()=>{
+            join.disabled=dismiss.disabled=true;
+            try{
+                const serverSnapshot=await getDoc(doc(db,"servers",invite.serverId));
+                if(!serverSnapshot.exists())throw new Error("This server is no longer available.");
+                const serverData=serverSnapshot.data()||{};
+                if(!(serverData.memberUids||[]).includes(currentUser.uid))throw new Error("You are no longer a member of this server.");
+                pendingInviteChannelId=invite.channelId;
+                openServer({id:invite.serverId,name:serverData.name||invite.serverName||"Server",ownerUid:serverData.ownerUid||""});
+                await deleteDoc(doc(db,"voiceInvites",invite.id));
+            }catch(error){join.disabled=dismiss.disabled=false;detail.textContent=error.message||"Could not join this voice channel.";}
+        });
+        dismiss.addEventListener("click",async()=>{dismiss.disabled=join.disabled=true;try{await deleteDoc(doc(db,"voiceInvites",invite.id));}catch(error){dismiss.disabled=join.disabled=false;console.error("Voice invite dismissal failed:",error);}});
+        actions.append(join,dismiss);card.append(title,detail,actions);host.append(card);
+    });
+    host.hidden=!pendingVoiceInvites.length;
 }
 async function serverVoiceChannelSettings(channel){if(!currentUser||!activeCreatedServerId)return;const c=serverFeatureDialog("Voice Channel Settings");const label=sfNode("label","Channel name");const input=document.createElement("input");input.value=channel.name||"";input.maxLength=40;c.append(label,input);const save=sfNode("button","Save");save.className="created-server-feature-action";c.append(save);save.onclick=async()=>{try{await updateDoc(doc(db,"servers",activeCreatedServerId,"channels",channel.id),{name:input.value.trim(),nameLower:normalizeServerName(input.value)});channel.name=input.value.trim();renderCreatedServerChannels();if(activeCreatedServerChannelId===channel.id&&createdServerActiveChannel)createdServerActiveChannel.textContent=channel.name;save.textContent="Saved";}catch(e){alert("Channel update failed. Check Firebase rules.");}};if(currentServerCanManageChannels||activeCreatedServerOwnerUid===currentUser.uid){const del=sfNode("button","Delete channel");del.className="created-server-feature-action";del.style.background="#ed4245";c.append(del);del.onclick=()=>{if(confirm("Delete this voice channel?"))void deleteCreatedServerChannel(channel);};}}
 async function openCreatedServerVoiceChat(channel) {
