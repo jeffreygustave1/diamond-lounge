@@ -1486,15 +1486,44 @@ dmHomeButton?.addEventListener("click", (event) => {
     // Do not close the navigation drawer when switching between DM and servers.
 });
 
-mainServerButton?.addEventListener("click", () => {
-    // Return to the default VIP-LOUNGE and open its general channel,
-    // rather than leaving the main content area blank.
-    openTextChannel("general");
-    if (mainServerButton) {
-        mainServerButton.classList.add("selected");
-        mainServerButton.setAttribute("aria-pressed", "true");
-    }
+const defaultServerLauncher = document.getElementById("defaultServerLauncher");
+const defaultServerActionMenu = document.getElementById("defaultServerActionMenu");
+const defaultServerOpenButton = document.getElementById("defaultServerOpenButton");
+function closeDefaultServerMenu() {
+    if (defaultServerActionMenu) defaultServerActionMenu.hidden = true;
+    mainServerButton?.setAttribute("aria-expanded", "false");
+}
+function positionDefaultServerMenu() {
+    if (!defaultServerActionMenu || defaultServerActionMenu.hidden || !mainServerButton) return;
+    const rect = mainServerButton.getBoundingClientRect();
+    defaultServerActionMenu.style.left = Math.min(rect.right + 7, window.innerWidth - 112) + "px";
+    defaultServerActionMenu.style.top = Math.max(8, Math.min(rect.top - 8, window.innerHeight - 112)) + "px";
+}
+mainServerButton?.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const opening = Boolean(defaultServerActionMenu?.hidden);
+    if (defaultServerActionMenu) defaultServerActionMenu.hidden = !opening;
+    mainServerButton.setAttribute("aria-expanded", String(opening));
+    if (opening) positionDefaultServerMenu();
 });
+defaultServerOpenButton?.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    closeDefaultServerMenu();
+    openTextChannel("general");
+    mainServerButton?.classList.add("selected");
+    mainServerButton?.setAttribute("aria-pressed", "true");
+});
+document.getElementById("diamondAssistantButton")?.addEventListener("click", () => closeDefaultServerMenu());
+document.addEventListener("click", (event) => {
+    if (!defaultServerActionMenu?.hidden && !defaultServerLauncher?.contains(event.target)) closeDefaultServerMenu();
+});
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeDefaultServerMenu();
+});
+window.addEventListener("resize", positionDefaultServerMenu);
+window.addEventListener("scroll", positionDefaultServerMenu, true);
 
 function loadMembers() {
     if (!dmMemberList || !currentUser) return;
