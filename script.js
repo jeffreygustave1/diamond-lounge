@@ -7165,6 +7165,15 @@ function renderProfileAvatarDraft(key, picture = "") {
     }
     profileChoiceButtons.forEach(button => button.classList.toggle("selected", !picture && button.dataset.avatar === avatarKey));
 }
+function addCalendarMonths(date, months) {
+    const result = new Date(date);
+    const day = result.getDate();
+    result.setDate(1);
+    result.setMonth(result.getMonth() + months);
+    result.setDate(Math.min(day, new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate()));
+    return result;
+}
+
 async function loadProfile() {
     if (!currentUser) return;
     let purchasedSilverGif = false;
@@ -7195,7 +7204,7 @@ async function loadProfile() {
         const storedNextFree = data.nextFreeNameChangeAt?.toDate?.() || (data.nextFreeNameChangeAt ? new Date(data.nextFreeNameChangeAt) : null);
         const lastNameChange = data.lastNameChangeAt?.toDate?.() || (data.lastNameChangeAt ? new Date(data.lastNameChangeAt) : null);
         // Apply the 90-day rule to members whose previous record used the old six-month schedule.
-        const nextFree = lastNameChange ? new Date(lastNameChange.getTime() + 90 * 24 * 60 * 60 * 1000) : storedNextFree;
+        const nextFree = lastNameChange ? addCalendarMonths(lastNameChange, 3) : storedNextFree;
         const ownerNameExempt = isDiamondLoungeOwner();
         const freeNameChangeAvailable = !nextFree || nextFree <= new Date();
         const canChangeDisplayName = ownerNameExempt || freeNameChangeAvailable || purchasedNameChangePass;
