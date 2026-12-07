@@ -41,7 +41,8 @@ function subscribeIncoming(){
   error=>{console.error("Incoming DM call listener failed:",error);setStatus("Incoming calls could not connect ("+(error.code||error.message||"unknown Firestore error")+"). Check the call listener/index and refresh.");}
  );
 }
-document.addEventListener("pointerdown",()=>{void unlockCallAudio();},{once:true,capture:true});\nonAuthStateChanged(auth,u=>{
+document.addEventListener("pointerdown",()=>{void unlockCallAudio();},{once:true,capture:true});
+onAuthStateChanged(auth,u=>{
  user=u;
  if(u?.isAnonymous){
   incomingListener?.();incomingListener=null;teardown();
