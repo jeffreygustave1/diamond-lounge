@@ -268,15 +268,27 @@ function persistDmPinnedContacts() {
 }
 
 function pinDmContact(uid) {
-    if (!uid) return;
+    if (!uid || !currentUser?.uid || uid === currentUser.uid) return;
     dmPinnedContactUids.add(uid);
     persistDmPinnedContacts();
+    // Store the contact on the account, not only in this browser's localStorage.
+    // This makes pending requests and explicitly opened DMs survive refreshes/devices.
+    setDoc(doc(db, "dmContacts", currentUser.uid, "members", uid), {
+        ownerUid: currentUser.uid,
+        memberUid: uid,
+        updatedAt: serverTimestamp()
+    }, { merge: true }).catch(error => {
+        console.warn("Could not sync DM contact to account:", uid, error);
+    });
 }
 
 function unpinDmContact(uid) {
-    if (!uid) return;
+    if (!uid || !currentUser?.uid) return;
     dmPinnedContactUids.delete(uid);
     persistDmPinnedContacts();
+    deleteDoc(doc(db, "dmContacts", currentUser.uid, "members", uid)).catch(error => {
+        console.warn("Could not remove synced DM contact:", uid, error);
+    });
 }
 let dmConversationUids = new Set();
 let dmConversationMessageUids = new Set();
@@ -1608,6 +1620,20 @@ function loadMembers() {
         renderMembers();
         if (memberSearch?.value.trim()) renderDmMemberSuggestions();
     };
+
+    // Account-level contact records are authoritative across browsers/devices.
+    stops.push(onSnapshot(collection(db, "dmContacts", currentUser.uid, "members"), snapshot => {
+        const accountContacts = new Set(snapshot.docs.map(entry => entry.id));
+        dmPinnedContactUids = accountContacts;
+        persistDmPinnedContacts();
+        refresh();
+    }, error => {
+        console.error("Account DM contacts failed:", error);
+        if (dmStatus) {
+            dmStatus.textContent = "Your saved contacts could not sync (" + (error.code || "permission error") + ").";
+            dmStatus.classList.add("error");
+        }
+    }));
     const applyMemberDirectory = snapshot => {
         members = [];
         snapshot.forEach(entry => {
@@ -1672,6 +1698,7 @@ function loadMembers() {
 
     stops.push(onSnapshot(query(collection(db, "friendRequests"), where("recipientUid", "==", currentUser.uid)), snapshot => {
         dmIncomingFriendRequests = snapshot.docs.map(entry => ({ id: entry.id, ...entry.data() }));
+        dmIncomingFriendRequests.forEach(request => pinDmContact(request.senderUid));
         refresh();
     }, error => {
         console.error("Incoming friend requests failed:", error);
