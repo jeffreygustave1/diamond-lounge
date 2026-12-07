@@ -45,7 +45,9 @@
       waiting.remove();addMessage("I'm having trouble reaching Diamond Support right now. Please try again in a moment. "+String(error.message||""));
     }finally{busy=false;sendButton.disabled=false;input.disabled=false;input.focus();}
   }
-  openButton.addEventListener("click",open);
+  openButton.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();open();});
+  // Delegated fallback keeps the launcher working if homepage scripts re-render the header.
+  document.addEventListener("click",e=>{const trigger=e.target&&e.target.closest?e.target.closest("#landingSupportOpen"):null;if(trigger&&backdrop.hidden){e.preventDefault();open();}});
   closeButton?.addEventListener("click",close);
   document.addEventListener("pointerdown",e=>{if(backdrop.hidden)return;if(!backdrop.querySelector("#landingSupportPanel")?.contains(e.target)&&e.target!==openButton&&!openButton.contains(e.target))close();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!backdrop.hidden)close();});
