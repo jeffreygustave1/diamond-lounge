@@ -10284,8 +10284,8 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .default-server-action-menu[hidden]{display:none}
 .default-server-action{position:absolute;width:48px;height:48px;display:grid;place-items:center;padding:0;overflow:visible;border:1px solid rgba(255,226,160,.78);border-radius:17px;background:linear-gradient(145deg,rgba(255,250,231,.22),rgba(116,88,43,.48));backdrop-filter:blur(22px) saturate(155%);-webkit-backdrop-filter:blur(22px) saturate(155%);box-shadow:0 10px 28px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.5),0 0 22px rgba(225,190,105,.34);color:#fff4d8;cursor:pointer;pointer-events:auto;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
 .default-server-action:hover{transform:scale(1.09);border-color:#fff0c4;box-shadow:0 12px 32px rgba(0,0,0,.48),0 0 22px rgba(225,201,143,.4)}
-.default-server-ai-action{left:43px;top:-9px}
-.default-server-open-action{left:43px;top:47px}
+.default-server-ai-action{left:43px;top:47px}
+.default-server-open-action{left:43px;top:-9px}
 .default-server-ai-action .dl-ai-assistant-gem,.default-server-open-action .default-server-open-gem{width:24px;height:24px;object-fit:contain;transform:scale(8);transform-origin:center;pointer-events:none;filter:hue-rotate(42deg) saturate(1.35) brightness(1.08)}
 .default-server-ai-action .dl-ai-assistant-gem{filter:none}
 .default-server-ai-action .dl-ai-assistant-dot{position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:50%}
