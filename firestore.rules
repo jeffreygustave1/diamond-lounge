@@ -601,6 +601,17 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
+    match /dmContacts/{userId}/members/{memberUid} {
+      allow get, list: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if isMemberAccount()
+        && request.auth.uid == userId && memberUid != userId
+        && request.resource.data.keys().hasOnly(['ownerUid', 'memberUid', 'updatedAt'])
+        && request.resource.data.ownerUid == userId
+        && request.resource.data.memberUid == memberUid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
     match /dmHidden/{userId}/members/{memberUid} {
       allow get, list: if request.auth != null && request.auth.uid == userId;
       allow create, update: if isMemberAccount()
