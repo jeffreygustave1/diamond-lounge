@@ -1504,13 +1504,6 @@ function positionDefaultServerMenu() {
     defaultServerActionMenu.style.left = Math.min(rect.right + 7, window.innerWidth - 112) + "px";
     defaultServerActionMenu.style.top = Math.max(8, Math.min(rect.top - 8, window.innerHeight - 112)) + "px";
 }
-function positionDefaultServerGem() {
-    const gem = mainServerButton?.querySelector(".rail-gem");
-    if (!gem || !mainServerButton) return;
-    const rect = mainServerButton.getBoundingClientRect();
-    gem.style.left = rect.left + "px";
-    gem.style.top = rect.top + "px";
-}
 mainServerButton?.addEventListener("click", (event) => {
     event.preventDefault();
     event.stopPropagation();
@@ -1537,10 +1530,7 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeDefaultServerMenu();
 });
 window.addEventListener("resize", positionDefaultServerMenu);
-window.addEventListener("resize", positionDefaultServerGem);
 window.addEventListener("scroll", positionDefaultServerMenu, true);
-window.addEventListener("scroll", positionDefaultServerGem, true);
-positionDefaultServerGem();
 
 function loadMembers() {
     if (!dmMemberList || !currentUser) return;
