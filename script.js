@@ -1515,15 +1515,29 @@ mainServerButton?.addEventListener("click", (event) => {
     mainServerButton.setAttribute("aria-expanded", String(opening));
     if (opening) positionDefaultServerMenu();
 });
-defaultServerOpenButton?.addEventListener("click", (event) => {
+// Handle radial actions in the capture phase. This makes the choice reliable
+// even when the floating menu has been portaled out of its original sidebar.
+document.addEventListener("click", event => {
+    const action = event.target instanceof Element
+        ? event.target.closest("#defaultServerOpenButton, #diamondAssistantButton")
+        : null;
+    if (!action) return;
+
     event.preventDefault();
     event.stopPropagation();
+    event.stopImmediatePropagation();
     closeDefaultServerMenu();
-    openTextChannel("general");
-    mainServerButton?.classList.add("selected");
-    mainServerButton?.setAttribute("aria-pressed", "true");
-});
-document.getElementById("diamondAssistantButton")?.addEventListener("click", () => closeDefaultServerMenu());
+
+    if (action.id === "defaultServerOpenButton") {
+        window.openTextChannel?.("general");
+        mainServerButton?.classList.add("selected");
+        mainServerButton?.setAttribute("aria-pressed", "true");
+        return;
+    }
+
+    // Open directly rather than toggling the assistant button's click state.
+    window.openDiamondAssistant?.();
+}, true);
 document.addEventListener("click", (event) => {
     if (!defaultServerActionMenu?.hidden &&
         !defaultServerLauncher?.contains(event.target) &&
