@@ -1999,7 +1999,7 @@ async function refreshPresenceFlags() {
             doc(db, "voiceRooms", roomId, "participants", user.uid),
             {
                 uid: user.uid,
-                name: String(activeVoiceProfile.displayName || user.displayName || "Member").slice(0, 80),
+                name: String(activeVoiceProfile.displayName || user.displayName || (user.isAnonymous ? "Guest" : "Member")).slice(0, 80),
                 sessionId,
                 heartbeatAt: Date.now(),
                 heartbeatServerAt: serverTimestamp(),
@@ -2414,6 +2414,7 @@ async function joinVoice() {
     // Guests receive a Firebase anonymous session automatically. This grants
     // only the authenticated voice-presence identity; chat/DM permissions
     // remain restricted by the existing member-account checks.
+    if (!user && auth.currentUser) user = auth.currentUser;
     if (!user) {
         setStatus("Preparing guest voice access...");
         try {
