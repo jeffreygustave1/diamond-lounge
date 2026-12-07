@@ -609,6 +609,21 @@ service cloud.firestore {
         && (request.auth.uid == senderUid || request.auth.uid == recipientUid);
     }
 
+    match /dmRequests/{requestId} {
+      allow get: if request.auth != null
+        && (request.auth.uid == resource.data.senderUid || request.auth.uid == resource.data.recipientUid);
+      allow list: if request.auth != null && resource.data.recipientUid == request.auth.uid;
+      allow create: if isMemberAccount()
+        && request.resource.data.keys().hasOnly(['senderUid','recipientUid','createdAt'])
+        && request.resource.data.senderUid == request.auth.uid
+        && request.resource.data.recipientUid is string
+        && request.resource.data.recipientUid != request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if request.auth != null
+        && (request.auth.uid == resource.data.senderUid || request.auth.uid == resource.data.recipientUid);
+    }
+
     match /friendships/{friendshipId} {
       allow get: if request.auth != null
         && (!exists(/databases/$(database)/documents/friendships/$(friendshipId))
