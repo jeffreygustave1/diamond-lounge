@@ -10853,3 +10853,77 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 #serverView:not([hidden]) .created-server-channel-tree > ul {
   min-height: max-content !important;
 }
+
+/* CREATED SERVER SIDEBAR — match the default server's stable layout.
+   Keep the server menu and navigation fixed; only the channel tree scrolls. */
+#serverView:not([hidden]) {
+  display:flex !important;
+  flex-direction:column !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  height:100% !important;
+  overflow:hidden !important;
+}
+#serverView:not([hidden]) > .created-server-workspace {
+  display:flex !important;
+  flex:1 1 auto !important;
+  width:100% !important;
+  height:auto !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  max-height:none !important;
+  overflow:hidden !important;
+}
+#serverView:not([hidden]) .created-server-channel-panel {
+  display:flex !important;
+  flex:0 0 275px !important;
+  width:275px !important;
+  min-width:275px !important;
+  max-width:275px !important;
+  height:100% !important;
+  min-height:0 !important;
+  box-sizing:border-box !important;
+  flex-direction:column !important;
+  overflow:hidden !important;
+}
+#serverView:not([hidden]) .created-server-dropdown,
+#serverView:not([hidden]) .created-server-event-row,
+#serverView:not([hidden]) .created-server-channel-heading,
+#serverView:not([hidden]) .created-server-add-channel {
+  flex:0 0 auto !important;
+}
+#serverView:not([hidden]) .created-server-channel-panel > .created-server-channel-tree {
+  display:block !important;
+  flex:1 1 auto !important;
+  width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+  overscroll-behavior-y:contain !important;
+  -webkit-overflow-scrolling:touch !important;
+  touch-action:pan-y !important;
+  scrollbar-gutter:stable !important;
+}
+#serverView:not([hidden]) .created-server-channel-tree > ul {
+  display:block !important;
+  min-height:max-content !important;
+  padding-bottom:18px !important;
+}
+@media(max-width:900px) {
+  #serverView:not([hidden]) .created-server-channel-panel {
+    flex-basis:min(245px,45vw) !important;
+    width:min(245px,45vw) !important;
+    min-width:180px !important;
+    max-width:min(245px,45vw) !important;
+  }
+}
+@media(max-width:600px) {
+  #serverView:not([hidden]) .created-server-channel-panel {
+    flex-basis:175px !important;
+    width:175px !important;
+    min-width:150px !important;
+    max-width:175px !important;
+  }
+}
