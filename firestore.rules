@@ -142,7 +142,20 @@ service cloud.firestore {
       allow update: if request.auth != null
         && request.auth.uid == userId
         && request.resource.data.uid == userId
-        && request.resource.data.displayName == resource.data.displayName
+        && (
+          // Heartbeat/welcome bookkeeping must not be blocked by unrelated
+          // profile cosmetics or GIF-entitlement checks. These fields are
+          // server timestamps and cannot be used to edit profile content.
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeenAt', 'lastWelcomeAt'])
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastSeenAt'])
+              || request.resource.data.lastSeenAt == request.time)
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastWelcomeAt'])
+              || request.resource.data.lastWelcomeAt == request.time)
+          )
+          ||
+          (
+        request.resource.data.displayName == resource.data.displayName
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() >= 2
         && request.resource.data.displayName.size() <= 30
@@ -161,7 +174,9 @@ service cloud.firestore {
         && (!('cosmetics' in request.resource.data) || isValidProfileCosmetics(request.resource.data.cosmetics))
         && (!('badges' in request.resource.data)
           || (request.resource.data.badges is list && request.resource.data.badges.size() <= 4))
-        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
+        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time)
+          )
+        );
       allow delete: if false;
     }
 
