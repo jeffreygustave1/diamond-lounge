@@ -558,7 +558,13 @@ service cloud.firestore {
     }
 
     match /friendRequests/{requestId} {
-      allow get, list: if request.auth != null
+      // A member may read their deterministic pair document even before it
+      // exists, allowing friend-request send/accept to be race-safe.
+      allow get: if request.auth != null
+        && (!exists(/databases/$(database)/documents/friendRequests/$(requestId))
+          || request.auth.uid == resource.data.senderUid
+          || request.auth.uid == resource.data.recipientUid);
+      allow list: if request.auth != null
         && (request.auth.uid == resource.data.senderUid
           || request.auth.uid == resource.data.recipientUid);
       allow create: if isMemberAccount()
