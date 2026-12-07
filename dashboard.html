@@ -657,6 +657,30 @@
             <input id="diamondAssistantText" type="text" maxlength="500" autocomplete="off" placeholder="Type a command…" aria-label="Type a command">
             <button type="submit">Send</button>
         </form>
+        <details class="dl-ai-assistant-settings dl-ai-voice-studio" open>
+            <summary>Voice Studio</summary>
+            <label>Assistant voice <select id="diamondAssistantVoiceSelect"><option value="">Automatic · best available</option></select></label>
+            <div class="dl-ai-voice-controls">
+                <label>Speaking speed <input id="diamondAssistantVoiceRate" type="range" min="0.80" max="1.15" step="0.01" value="0.98"><output id="diamondAssistantVoiceRateValue">0.98</output></label>
+                <label>Voice tone <input id="diamondAssistantVoicePitch" type="range" min="0.80" max="1.35" step="0.01" value="1.08"><output id="diamondAssistantVoicePitchValue">1.08</output></label>
+            </div>
+            <button type="button" id="diamondAssistantVoicePreview">Preview my voice</button>
+            <small id="diamondAssistantVoiceAvailability">Loading voices available on this device…</small>
+            <p>DIAMOND uses natural voices supplied by your device and browser. Siri voices appear only when your system exposes them.</p>
+        </details>
+        <details class="dl-ai-assistant-settings dl-ai-voice-shop">
+            <summary>AI Voice Shop</summary>
+            <p>Preview voice styles before choosing a pack. Paid voice packs will unlock across your account after checkout pricing is configured.</p>
+            <div class="dl-ai-voice-pack">
+                <strong>Feminine · Natural &amp; Siri-inspired</strong><span>Warm, clear, friendly voice style</span>
+                <button type="button" data-ai-voice-preview="feminine">Preview</button><button type="button" data-ai-voice-buy="feminine">Unlock feminine pack</button>
+            </div>
+            <div class="dl-ai-voice-pack">
+                <strong>Masculine · Studio</strong><span>Calm, lower-pitched voice style</span>
+                <button type="button" data-ai-voice-preview="masculine">Preview</button><button type="button" data-ai-voice-buy="masculine">Unlock masculine pack</button>
+            </div>
+            <small id="diamondAssistantVoiceShopStatus" role="status">Voice-pack prices still need to be set before purchases can open.</small>
+        </details>
         <details class="dl-ai-assistant-settings">
             <summary>Assistant settings</summary>
             <label><input type="checkbox" id="diamondAssistantWakeWord" checked> Require “Hey DIAMOND”</label>
