@@ -2176,6 +2176,14 @@ async function rebuildScreenAudioMix() {
     await context.resume().catch(() => {});
 }
 
+function closeScreenShareMenu(menu = document.getElementById("diamondScreenShareMenu")) {
+    if (!menu) return;
+    if (menu._diamondDismiss) {
+        document.removeEventListener("pointerdown", menu._diamondDismiss, true);
+    }
+    menu.remove();
+}
+
 function showScreenShareMenu(trigger = screenButton) {
     // Anchor to the real, visible Voice Connected dock. The legacy screen
     // button is hidden and must never be used for positioning this menu.
@@ -2186,9 +2194,10 @@ function showScreenShareMenu(trigger = screenButton) {
     if (!anchor || anchor.hidden) return;
     const anchorRect = anchor.getBoundingClientRect();
     if (!anchorRect.width || !anchorRect.height) return;
-    document.getElementById("diamondScreenShareMenu")?.remove();
+    closeScreenShareMenu();
     const menu = document.createElement("div");
     menu.id = "diamondScreenShareMenu";
+    menu._diamondTrigger = trigger instanceof HTMLElement ? trigger : null;
     menu.setAttribute("role", "dialog");
     menu.setAttribute("aria-label", screenOn ? "Screen share options" : "Screen sharing options");
     Object.assign(menu.style, {
@@ -2218,11 +2227,40 @@ function showScreenShareMenu(trigger = screenButton) {
             button.style.background = "linear-gradient(135deg, rgba(199,169,107,.15), rgba(29,30,35,.24))";
             button.style.color = "var(--gold-bright, #e1c98f)";
         }
-        button.addEventListener("click", async () => { menu.remove(); await action(); });
+        button.addEventListener("click", async () => {
+            closeScreenShareMenu(menu);
+            await action();
+        });
         menu.append(button);
     };
     if (screenOn) {
         addAction("Change screen", () => startScreenShare(true));
+        const hasSharedAudioTrack = Boolean(screenStream?.getAudioTracks?.().some(track => track.readyState === "live"));
+        const audioIsBeingShared = screenAudioEnabled && hasSharedAudioTrack;
+        addAction(audioIsBeingShared ? "Unshare audio" : "Share audio", async () => {
+            if (audioIsBeingShared) {
+                screenAudioEnabled = false;
+                await rebuildScreenAudioMix();
+                setStatus("Screen audio unshared; your microphone remains on");
+                return;
+            }
+            screenAudioEnabled = true;
+            if (hasSharedAudioTrack) {
+                await rebuildScreenAudioMix();
+                setStatus("Screen audio shared");
+                return;
+            }
+            // The existing capture was started without system audio. Request a
+            // fresh display capture with audio enabled; browsers require this
+            // permission at getDisplayMedia time and cannot add it afterward.
+            await startScreenShare(true);
+            const audioNowAvailable = Boolean(screenStream?.getAudioTracks?.().some(track => track.readyState === "live"));
+            if (!audioNowAvailable) {
+                screenAudioEnabled = false;
+                await rebuildScreenAudioMix();
+                setStatus("This screen source did not provide shareable audio");
+            }
+        });
         addAction("End stream", stopScreenShare, true);
     } else {
         const label = document.createElement("label");
@@ -2256,14 +2294,19 @@ function showScreenShareMenu(trigger = screenButton) {
     menu.style.overflowY = "auto";
     menu.style.visibility = "visible";
     const dismiss = event => {
-        if (!menu.contains(event.target) && event.target !== screenButton) {
-            menu.remove();
-            document.removeEventListener("pointerdown", dismiss, true);
+        const clickedTrigger = menu._diamondTrigger &&
+            (event.target === menu._diamondTrigger || menu._diamondTrigger.contains(event.target));
+        if (!menu.contains(event.target) && !clickedTrigger) {
+            closeScreenShareMenu(menu);
         }
     };
+    menu._diamondDismiss = dismiss;
     document.addEventListener("pointerdown", dismiss, true);
-    menu.addEventListener("keydown", event => { if (event.key === "Escape") menu.remove(); });
+    menu.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeScreenShareMenu(menu);
+    });
 }
+
 
 async function stopScreenShare() {
     if (!screenOn) return;
@@ -2344,7 +2387,15 @@ async function startScreenShare(replacing = false) {
 
 async function toggleScreen(trigger) {
     if (!localStream) return;
-    showScreenShareMenu(trigger instanceof HTMLElement ? trigger : screenButton);
+    const button = trigger instanceof Event
+        ? (trigger.currentTarget instanceof HTMLElement ? trigger.currentTarget : screenButton)
+        : (trigger instanceof HTMLElement ? trigger : screenButton);
+    const existingMenu = document.getElementById("diamondScreenShareMenu");
+    if (existingMenu) {
+        closeScreenShareMenu(existingMenu);
+        return;
+    }
+    showScreenShareMenu(button);
 }
 
 /* ==========================================
