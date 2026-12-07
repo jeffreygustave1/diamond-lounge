@@ -2517,7 +2517,9 @@ window.diamondAssistantSendDM = async (memberName, message) => {
             return { ok:false, message:"You must be signed in with a member account to send private messages." };
         }
         const wanted = String(memberName || "").trim().replace(/^@/, "").toLocaleLowerCase();
+        const body = String(message || "").trim().slice(0, 2000);
         if (!wanted) return { ok:false, message:"Tell me the member's exact display name or username." };
+        if (!body) return { ok:false, message:"The message was empty. Nothing was sent." };
         const found = members.filter(member =>
             member.uid !== currentUser.uid &&
             [member.displayName, member.fullName, member.username]
@@ -2532,36 +2534,42 @@ window.diamondAssistantSendDM = async (memberName, message) => {
             };
         }
         const member = found[0];
-        await openConversation(member);
-        if (selectedMember?.uid !== member.uid || !currentConversationId) {
-            return { ok:false, message:"I couldn't open that member's private conversation." };
-        }
         const blocked = await getDoc(doc(db, "blocks", currentUser.uid, "members", member.uid));
         if (blocked.exists()) {
             return { ok:false, message:"You have blocked this member. Unblock them before sending." };
         }
-        const conversation = await getDoc(doc(db, "conversations", currentConversationId));
-        const participantUids = conversation.exists() ? conversation.data().participantUids : null;
-        if (!Array.isArray(participantUids) ||
-            !participantUids.includes(currentUser.uid) ||
-            !participantUids.includes(member.uid)) {
-            return { ok:false, message:"The private conversation wasn't ready, so I didn't send anything. Please try again." };
-        }
-        if (!dmMessageInput) {
-            return { ok:false, message:"The private-message composer isn't available right now." };
-        }
-        dmMessageInput.value = String(message || "").trim().slice(0, 2000);
-        if (!dmMessageInput.value) return { ok:false, message:"The message was empty." };
-        const sent = await sendDirectMessage();
-        return sent
-            ? { ok:true, name:member.displayName || member.username || "the member" }
-            : { ok:false, message:dmStatus?.textContent || "The message was not sent." };
+        const conversationId = getConversationId(currentUser.uid, member.uid);
+        const conversationRef = doc(db, "conversations", conversationId);
+        await runTransaction(db, async transaction => {
+            const snapshot = await transaction.get(conversationRef);
+            if (!snapshot.exists()) {
+                transaction.set(conversationRef, {
+                    participantUids: [currentUser.uid, member.uid],
+                    createdAt: serverTimestamp()
+                });
+                return;
+            }
+            const participants = snapshot.data().participantUids;
+            if (!Array.isArray(participants) ||
+                !participants.includes(currentUser.uid) ||
+                !participants.includes(member.uid)) {
+                throw new Error("This private conversation has invalid participant records.");
+            }
+        });
+        await addDoc(collection(db, "conversations", conversationId, "messages"), {
+            uid: currentUser.uid,
+            username: String(currentUser.displayName || "Member").slice(0, 30),
+            text: body,
+            timestamp: serverTimestamp()
+        });
+        await openConversation(member);
+        return { ok:true, name:member.displayName || member.username || "the member" };
     } catch (error) {
         console.error("DIAMOND private-message bridge failed:", error);
         return {
             ok:false,
             message:error?.code === "permission-denied"
-                ? "Firebase denied this private message. Check the published Firestore rules."
+                ? "Firebase denied this private message. Check the published Firestore rules and make sure neither member has blocked the other."
                 : "I couldn't send that private message (" + (error?.code || error?.message || "unknown error") + "). Nothing was sent."
         };
     }
