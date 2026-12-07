@@ -1743,15 +1743,85 @@ async function openDmMemberProfile(member) {
     badges.className = "dl-dm-profile-badges";
     const actions = document.createElement("div");
     actions.className = "dl-dm-profile-actions";
-    const message = document.createElement("button");
-    message.type = "button";
-    message.textContent = "Message";
-    message.addEventListener("click", () => {
-        closeDmMemberProfile();
-        if (member.uid !== currentUser?.uid) void openConversation(member);
-    });
-    if (member.uid === currentUser?.uid) message.hidden = true;
-    actions.appendChild(message);
+    const isSelf = member.uid === currentUser?.uid;
+    const addAction = (label, handler, className = "") => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        if (className) button.className = className;
+        button.addEventListener("click", handler);
+        actions.appendChild(button);
+        return button;
+    };
+    if (!isSelf) {
+        addAction("Message", () => {
+            closeDmMemberProfile();
+            void openConversation(member);
+        }, "primary");
+        const friendAction = addAction(
+            dmFriendUids.has(member.uid) ? "Remove Friend" : (dmOutgoingFriendUids.has(member.uid) ? "Request Sent" : "Add Friend"),
+            async event => {}
+        );
+        friendAction.replaceWith(friendAction.cloneNode(true));
+        const friendButton = actions.lastElementChild;
+        friendButton.addEventListener("click", async () => {
+            friendButton.disabled = true;
+            try {
+                if (dmFriendUids.has(member.uid)) {
+                    await deleteDoc(doc(db, "friendships", getConversationId(currentUser.uid, member.uid)));
+                    dmFriendUids.delete(member.uid);
+                    friendButton.textContent = "Add Friend";
+                } else if (dmOutgoingFriendUids.has(member.uid)) {
+                    await deleteDoc(doc(db, "friendRequests", getConversationId(currentUser.uid, member.uid)));
+                    dmOutgoingFriendUids.delete(member.uid);
+                    unpinDmContact(member.uid);
+                    friendButton.textContent = "Add Friend";
+                } else {
+                    const result = await sendOrAcceptDmFriendRequest(member);
+                    if (result === "friends") {
+                        friendButton.textContent = "Remove Friend";
+                    } else {
+                        friendButton.textContent = "Request Sent";
+                    }
+                }
+                renderMembers();
+            } catch (error) {
+                console.error("Could not update friendship:", error);
+                friendButton.textContent = "Try Again";
+            } finally {
+                friendButton.disabled = false;
+            }
+        });
+        const blocked = dmBlockedUids.has(member.uid);
+        const blockButton = addAction(blocked ? "Unblock" : "Block", async () => {
+            blockButton.disabled = true;
+            try {
+                const ref = doc(db, "blocks", currentUser.uid, "members", member.uid);
+                if (dmBlockedUids.has(member.uid)) {
+                    await deleteDoc(ref);
+                    dmBlockedUids.delete(member.uid);
+                    blockButton.textContent = "Block";
+                } else {
+                    await setDoc(ref, { uid: currentUser.uid, memberUid: member.uid, createdAt: serverTimestamp() });
+                    dmBlockedUids.add(member.uid);
+                    blockButton.textContent = "Unblock";
+                }
+            } catch (error) {
+                console.error("Could not update block status:", error);
+                blockButton.textContent = "Try Again";
+            } finally {
+                blockButton.disabled = false;
+            }
+        }, "subtle");
+        addAction("Copy Username", async () => {
+            await navigator.clipboard?.writeText(String(member.displayName || member.username || ""));
+        }, "subtle");
+    } else {
+        addAction("Edit Profile", () => {
+            closeDmMemberProfile();
+            openProfileModal();
+        }, "primary");
+    }
     panel.append(close, cover, avatar, name, handle, badges, status, actions);
     overlay.appendChild(panel);
     overlay.addEventListener("click", event => {
@@ -1777,9 +1847,34 @@ async function openDmMemberProfile(member) {
         if (photo) {
             const image = document.createElement("img");
             image.src = photo;
-            image.alt = "";
+            image.alt = "Profile picture";
             image.referrerPolicy = "no-referrer";
             avatar.replaceChildren(image);
+            avatar.setAttribute("role", "button");
+            avatar.setAttribute("tabindex", "0");
+            avatar.setAttribute("aria-label", "View full profile picture");
+            const viewPhoto = () => {
+                const viewer = document.createElement("div");
+                viewer.className = "dl-dm-photo-viewer";
+                viewer.setAttribute("role", "dialog");
+                viewer.setAttribute("aria-label", "Full profile picture");
+                const large = document.createElement("img");
+                large.src = photo;
+                large.alt = "Full profile picture of " + String(data.displayName || member.displayName || "member");
+                const closePhoto = document.createElement("button");
+                closePhoto.type = "button";
+                closePhoto.textContent = "×";
+                closePhoto.setAttribute("aria-label", "Close picture");
+                closePhoto.addEventListener("click", () => viewer.remove());
+                viewer.append(large, closePhoto);
+                viewer.addEventListener("click", event => { if (event.target === viewer) viewer.remove(); });
+                document.body.appendChild(viewer);
+            };
+            avatar.addEventListener("click", viewPhoto);
+            avatar.addEventListener("keydown", event => {
+                if (event.key === "Enter" || event.key === " ") { event.preventDefault(); viewPhoto(); }
+            });
+            addAction("View Full Picture", viewPhoto, "subtle");
         } else {
             avatar.textContent = String(member.displayName || "M").trim().slice(0, 1).toUpperCase();
         }
