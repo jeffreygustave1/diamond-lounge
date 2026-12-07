@@ -2177,7 +2177,12 @@ async function rebuildScreenAudioMix() {
 }
 
 function showScreenShareMenu(trigger = screenButton) {
-    const anchor = trigger instanceof HTMLElement ? trigger : screenButton;
+    // Keep the options attached to the visible Voice Connected dock, not the
+    // hidden legacy screen-share control or the top-left of the document.
+    const connectedPanel = document.getElementById("mainVoiceConnectionPanel");
+    const anchor = connectedPanel?.getClientRects?.().length
+        ? connectedPanel
+        : (trigger instanceof HTMLElement ? trigger : screenButton);
     if (!anchor) return;
     document.getElementById("diamondScreenShareMenu")?.remove();
     const menu = document.createElement("div");
@@ -2225,23 +2230,14 @@ function showScreenShareMenu(trigger = screenButton) {
         addAction("Share screen", () => startScreenShare(false));
     }
     document.documentElement.append(menu);
-    // Use the same document-level coordinate system as every card menu.
-    // This avoids offsets caused by transformed/scrolling app containers.
-    let rect = anchor.getBoundingClientRect();
-    // A hidden desktop control can proxy a tap from the visible mobile voice dock.
-    if (!rect.width || !rect.height) {
-        const visibleDock = [...document.querySelectorAll("#loungeVoiceCallView .dl-mobile-voice-controls button, .dl-mobile-voice-panel .dl-mobile-voice-controls button")]
-            .find(button => button.getClientRects().length && (/screen/i.test(button.getAttribute("aria-label") || button.title || button.textContent || "") || /🖥️|🖥/.test(button.textContent || "")));
-        if (visibleDock) rect = visibleDock.getBoundingClientRect();
-    }
+    // Position in viewport coordinates, centered over the Voice Connected
+    // panel so the choices are visually grouped with the connection controls.
+    const rect = anchor.getBoundingClientRect();
     const menuRect = menu.getBoundingClientRect();
     const edge = 8;
-    let left = rect.left;
-    if (left + menuRect.width > window.innerWidth - edge) left = rect.right - menuRect.width;
+    let left = rect.left + (rect.width - menuRect.width) / 2;
     left = Math.max(edge, Math.min(left, window.innerWidth - menuRect.width - edge));
-    // Keep the menu directly above the clicked control so it never covers
-    // the Screen button or risks a second accidental click on that control.
-    let top = rect.top - menuRect.height - 8;
+    let top = rect.top - menuRect.height - 10;
     top = Math.max(edge, Math.min(top, window.innerHeight - menuRect.height - edge));
     menu.style.left = left + "px";
     menu.style.top = top + "px";
@@ -2332,9 +2328,9 @@ async function startScreenShare(replacing = false) {
     }
 }
 
-async function toggleScreen(event) {
+async function toggleScreen(trigger) {
     if (!localStream) return;
-    showScreenShareMenu(event?.currentTarget || screenButton);
+    showScreenShareMenu(trigger instanceof HTMLElement ? trigger : screenButton);
 }
 
 /* ==========================================
