@@ -356,9 +356,7 @@ function applyVoiceAvatarCosmetics(element, cosmetics) {
 function renderVoiceRowMiniMembers(row, members) {
     if (!row) return;
     let strip = row.querySelector(".voice-row-member-avatars");
-    const displayedMembers = members.length
-        ? [...members, { uid: "diamond-lounge-member-bot", name: "Diamond Lounge Bot", isVoiceBot: true }]
-        : [];
+    const displayedMembers = members;
     const live = displayedMembers.slice(0, 4);
     if (!live.length) {
         strip?.remove();
@@ -488,16 +486,7 @@ function renderParticipants() {
     const online = [...participants.values()]
         .filter((person) => presenceAgeMs(roomId, person) < STALE_AFTER_MS)
         .sort((a, b) => a.name.localeCompare(b.name));
-    const displayedMembers = online.length
-        ? [...online, {
-            uid: "diamond-lounge-member-bot",
-            name: "Diamond Lounge Bot",
-            heartbeatAt: Date.now(),
-            cameraOn: false,
-            screenOn: false,
-            isVoiceBot: true
-        }]
-        : [];
+    const displayedMembers = online;
 
     participantsElement.replaceChildren();
 
@@ -3189,11 +3178,7 @@ window.diamondWatchCreatedVoiceSidebarRoom = (customRoomId, strip) => {
                 return;
             }
             strip.hidden = false;
-            const displayedMembers = [...members, {
-                uid: "diamond-lounge-member-bot",
-                name: "Diamond Lounge Bot",
-                isVoiceBot: true
-            }];
+            const displayedMembers = members;
 
             displayedMembers.slice(0, 8).forEach(member => {
                 const card = document.createElement("div");
@@ -3489,7 +3474,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         );
         const activeIds = new Set(liveMembers.map(member => member.uid));
         [...tileCache.keys()].forEach(uid => {
-            if (!activeIds.has(uid) && uid !== "diamond-lounge-member-bot") {
+            if (!activeIds.has(uid)) {
                 tileCache.get(uid)?.tile.remove();
                 tileCache.delete(uid);
                 tileRoots.delete(uid);
@@ -3497,13 +3482,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         });
         stage.querySelector(".created-server-voice-empty")?.remove();
         liveMembers.forEach(member => updateTile(member));
-        if (liveMembers.some(member => member.uid === user?.uid)) {
-            updateTile({ uid: "diamond-lounge-member-bot", name: "Member", muted: false, cameraOn: false, screenOn: false, raisedHand: false });
-        } else {
-            tileCache.get("diamond-lounge-member-bot")?.tile.remove();
-            tileCache.delete("diamond-lounge-member-bot");
-            tileRoots.delete("diamond-lounge-member-bot");
-        }
+
     }
 
     function updateTile(member) {
