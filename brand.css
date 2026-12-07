@@ -236,14 +236,39 @@ body.auth-page {
     text-align: left;
 }
 
-.auth-brand {
+.auth-brand-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
     margin-bottom: 26px;
+}
+
+.auth-brand {
+    margin-bottom: 0;
     color: #d9c18c;
     font-size: 10px;
 }
 
 .auth-brand-gem {
     margin-right: 4px;
+}
+
+.auth-support-link {
+    margin-left: 48px;
+    color: #dfc58e;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-decoration: none;
+    transition: color .18s ease, text-shadow .18s ease;
+}
+
+.auth-support-link:hover,
+.auth-support-link:focus-visible {
+    color: #f4e3b8;
+    text-shadow: 0 0 12px rgba(199,169,107,.35);
+    text-decoration: underline;
 }
 
 .auth-page .login-container h1 {
