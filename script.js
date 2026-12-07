@@ -1876,12 +1876,21 @@ async function openDmMemberProfile(member) {
             acceptRequestButton = addAction("Accept Friend Request", async () => {
                 acceptRequestButton.disabled = true;
                 try {
-                    await setDoc(doc(db, "friendships", pairId), {
-                        participants: [currentUser.uid, member.uid].sort(),
-                        initiatedBy: currentUser.uid,
-                        createdAt: serverTimestamp()
+                    await runTransaction(db, async transaction => {
+                        const requestRef = doc(db, "friendRequests", incomingRequest.id || pairId);
+                        const requestSnapshot = await transaction.get(requestRef);
+                        if (!requestSnapshot.exists()) throw new Error("This friend request is no longer available.");
+                        const requestData = requestSnapshot.data() || {};
+                        if (requestData.senderUid !== member.uid || requestData.recipientUid !== currentUser.uid) {
+                            throw new Error("This friend request does not belong to your account.");
+                        }
+                        transaction.set(doc(db, "friendships", pairId), {
+                            participants: [currentUser.uid, member.uid].sort(),
+                            initiatedBy: currentUser.uid,
+                            createdAt: serverTimestamp()
+                        });
+                        transaction.delete(requestRef);
                     });
-                    await deleteDoc(doc(db, "friendRequests", incomingRequest.id || pairId));
                     dmIncomingFriendRequests = dmIncomingFriendRequests.filter(request => request.id !== (incomingRequest.id || pairId));
                     dmFriendUids.add(member.uid);
                     pinDmContact(member.uid);
@@ -1891,6 +1900,10 @@ async function openDmMemberProfile(member) {
                     console.error("Could not accept friend request:", error);
                     acceptRequestButton.textContent = "Could Not Accept";
                     acceptRequestButton.disabled = false;
+                    if (dmStatus) {
+                        dmStatus.textContent = "Could not accept friend request (" + (error.code || error.message || "unknown error") + ").";
+                        dmStatus.classList.add("error");
+                    }
                 }
             }, "primary");
             let declineRequestButton;
