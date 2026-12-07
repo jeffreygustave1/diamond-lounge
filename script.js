@@ -2747,7 +2747,7 @@ document.addEventListener("pointerdown", event => {
     }
 });
 
-async function sendOrAcceptDmFriendRequest(member) {
+async async function sendOrAcceptDmFriendRequest(member) {
     if (!currentUser || !member?.uid || member.uid === currentUser.uid) {
         throw new Error("Choose another member.");
     }
