@@ -190,6 +190,9 @@ let createdServerVoicePresenceStop = null;
 let createdServerSidebarVoiceStops = new Map();
 let pendingInviteServer = null;
 let pendingInviteChannelId = null;
+let pendingInviteChannelName = null;
+let pendingInviteChannelType = null;
+let pendingDefaultVoiceInvite = null;
 let activeCreatedServerVoiceChannel = null;
 let lastCreatedServerTextChannel = null;
 let primaryVoiceChannelName = null;
@@ -1046,6 +1049,13 @@ onAuthStateChanged(auth, async (user) => {
         const invitedServer = pendingInviteServer;
         pendingInviteServer = null;
         openServer(invitedServer);
+    } else if (pendingDefaultVoiceInvite) {
+        const voiceInvite = pendingDefaultVoiceInvite;
+        pendingDefaultVoiceInvite = null;
+        openPrimaryVoiceCall(
+            voiceInvite.channelName,
+            voiceInvite.roomId
+        );
     } else {
         openTextChannel("general");
     }
@@ -1074,9 +1084,14 @@ async function consumeServerInviteFromUrl() {
         const channelName = shortInviteData.channelName || "general";
         if (shortInviteData.channelType === "voice") {
             const roomId = channelName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-            openPrimaryVoiceCall(channelName, roomId);
+            // Defer navigation until the auth/bootstrap handler finishes. Otherwise
+            // its default General-channel navigation immediately overwrites this target.
+            pendingDefaultVoiceInvite = { channelName, roomId };
         } else {
-            openTextChannel(channelName);
+            pendingDefaultVoiceInvite = null;
+            pendingInviteChannelId = null;
+            pendingInviteChannelName = channelName;
+            pendingInviteChannelType = "text";
         }
         return;
     }
@@ -1117,7 +1132,11 @@ async function consumeServerInviteFromUrl() {
                 visibility: serverData.visibility || "private",
                 ownerUid: serverData.ownerUid || ""
             };
-            pendingInviteChannelId = shortInviteData?.channelId || inviteSnapshot.data()?.channelId || params.get("inviteChannel") || null;
+            const inviteData = shortInviteData || inviteSnapshot.data() || {};
+            pendingInviteChannelId = inviteData.channelId || params.get("inviteChannel") || null;
+            pendingInviteChannelName = inviteData.channelName || null;
+            pendingInviteChannelType = inviteData.channelType || null;
+            pendingDefaultVoiceInvite = null;
             alert("You're already a member of " + (serverData.name || "this server") + ".");
             return;
         }
@@ -3776,14 +3795,29 @@ function loadCreatedServerChannels(serverId) {
                 }
             }
 
-            if (pendingInviteChannelId) {
-                const invitedChannel = createdServerChannels.find(channel => channel.id === pendingInviteChannelId);
-                pendingInviteChannelId = null;
-                if (invitedChannel) {
+            if (pendingInviteChannelId || pendingInviteChannelName) {
+                const invitedChannel = createdServerChannels.find(channel =>
+                    (pendingInviteChannelId && channel.id === pendingInviteChannelId) ||
+                    (!pendingInviteChannelId && pendingInviteChannelName &&
+                        String(channel.name || "").trim().toLowerCase() === pendingInviteChannelName.trim().toLowerCase())
+                );
+                const expectedType = pendingInviteChannelType;
+                if (invitedChannel && (!expectedType || invitedChannel.type === expectedType)) {
+                    pendingInviteChannelId = null;
+                    pendingInviteChannelName = null;
+                    pendingInviteChannelType = null;
                     if (invitedChannel.type === "voice") openCreatedServerVoiceChannel(invitedChannel);
                     else if (invitedChannel.type === "text") openCreatedServerChannel(invitedChannel);
                     return;
                 }
+                // The channel snapshot is complete. Don't silently send an invitee
+                // to General when the original destination is missing or mismatched.
+                pendingInviteChannelId = null;
+                pendingInviteChannelName = null;
+                pendingInviteChannelType = null;
+                if (createdServerMessages) createdServerMessages.textContent =
+                    "The invited channel is no longer available. Choose another channel from the sidebar.";
+                return;
             }
 
             const selectedChannel = createdServerChannels.find(
