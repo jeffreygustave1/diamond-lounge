@@ -234,6 +234,26 @@ let members = [];
 let dmFriendUids = new Set();
 let dmIncomingFriendRequests = [];
 let dmOutgoingFriendUids = new Set();
+let dmPinnedContactUids = new Set();
+
+function persistDmPinnedContacts() {
+    if (!currentUser?.uid) return;
+    try {
+        localStorage.setItem(`diamond-dm-pinned:${currentUser.uid}`, JSON.stringify([...dmPinnedContactUids]));
+    } catch (error) { console.warn("Could not persist DM contacts:", error); }
+}
+
+function pinDmContact(uid) {
+    if (!uid) return;
+    dmPinnedContactUids.add(uid);
+    persistDmPinnedContacts();
+}
+
+function unpinDmContact(uid) {
+    if (!uid) return;
+    dmPinnedContactUids.delete(uid);
+    persistDmPinnedContacts();
+}
 let dmConversationUids = new Set();
 let dmConversationMessageUids = new Set();
 let dmConversationDirectoryVersion = 0;
@@ -1554,6 +1574,10 @@ function loadMembers() {
     stopMemberListener();
     dmConversationUids = new Set();
     dmConversationMessageUids = new Set();
+    try {
+        const saved = JSON.parse(localStorage.getItem(`diamond-dm-pinned:${currentUser.uid}`) || "[]");
+        dmPinnedContactUids = new Set(Array.isArray(saved) ? saved.filter(uid => typeof uid === "string" && uid) : []);
+    } catch { dmPinnedContactUids = new Set(); }
     dmConversationDirectoryVersion++;
     const stops = [];
     const refresh = () => {
@@ -1623,7 +1647,9 @@ function loadMembers() {
     }));
 
     stops.push(onSnapshot(query(collection(db, "friendRequests"), where("senderUid", "==", currentUser.uid)), snapshot => {
-        dmOutgoingFriendUids = new Set(snapshot.docs.map(entry => entry.data().recipientUid).filter(Boolean));
+        const serverOutgoing = snapshot.docs.map(entry => entry.data().recipientUid).filter(Boolean);
+        dmOutgoingFriendUids = new Set([...serverOutgoing, ...dmPinnedContactUids]);
+        serverOutgoing.forEach(pinDmContact);
         refresh();
     }, error => {
         console.error("Outgoing friend requests failed:", error);
@@ -1849,6 +1875,7 @@ function openDmMemberMenu(member, x, y) {
                 } else if (action === "cancel-friend-request") {
                     await deleteDoc(doc(db, "friendRequests", pairId));
                     dmOutgoingFriendUids.delete(member.uid);
+                    unpinDmContact(member.uid);
                     if (dmStatus) {
                         dmStatus.textContent = "Friend request cancelled.";
                         dmStatus.classList.remove("error");
@@ -1866,6 +1893,7 @@ function openDmMemberMenu(member, x, y) {
                     await setDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid), {
                         uid: currentUser.uid, memberUid: member.uid, hiddenAt: serverTimestamp()
                     });
+                    unpinDmContact(member.uid);
                 } else if (action === "block") {
                     await setDoc(doc(db, "blocks", currentUser.uid, "members", member.uid), {
                         uid: currentUser.uid, memberUid: member.uid, createdAt: serverTimestamp()
@@ -2178,7 +2206,7 @@ function renderMembers() {
     const byUid = new Map(members.map(member => [member.uid, member]));
     const incomingUids = dmIncomingFriendRequests.map(request => request.senderUid).filter(Boolean);
     const visible = [...new Set([...dmFriendUids, ...dmConversationUids, ...dmConversationMessageUids, ...incomingUids, ...dmOutgoingFriendUids])]
-        .filter(uid => !dmHiddenUids.has(uid) || incomingUids.includes(uid) || dmOutgoingFriendUids.has(uid))
+        .filter(uid => !dmHiddenUids.has(uid))
         .map(uid => byUid.get(uid)).filter(Boolean);
 
     if (!visible.length) {
@@ -2397,6 +2425,7 @@ async function sendOrAcceptDmFriendRequest(member) {
         recipientUid: member.uid,
         createdAt: serverTimestamp()
     });
+    pinDmContact(member.uid);
     dmOutgoingFriendUids.add(member.uid);
     return "sent";
 }
