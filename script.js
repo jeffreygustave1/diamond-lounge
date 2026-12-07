@@ -1762,8 +1762,9 @@ async function openDmMemberProfile(member) {
         const incomingRequest = dmIncomingFriendRequests.find(request => request.senderUid === member.uid);
         const pairId = getConversationId(currentUser.uid, member.uid);
         if (incomingRequest) {
-            addAction("Accept Friend Request", async button => {
-                button.disabled = true;
+            let acceptRequestButton;
+            acceptRequestButton = addAction("Accept Friend Request", async () => {
+                acceptRequestButton.disabled = true;
                 try {
                     await setDoc(doc(db, "friendships", pairId), {
                         participants: [currentUser.uid, member.uid].sort(),
@@ -1778,12 +1779,13 @@ async function openDmMemberProfile(member) {
                     closeDmMemberProfile();
                 } catch (error) {
                     console.error("Could not accept friend request:", error);
-                    button.textContent = "Could Not Accept";
-                    button.disabled = false;
+                    acceptRequestButton.textContent = "Could Not Accept";
+                    acceptRequestButton.disabled = false;
                 }
             }, "primary");
-            addAction("Decline Friend Request", async button => {
-                button.disabled = true;
+            let declineRequestButton;
+            declineRequestButton = addAction("Decline Friend Request", async () => {
+                declineRequestButton.disabled = true;
                 try {
                     await deleteDoc(doc(db, "friendRequests", incomingRequest.id || pairId));
                     dmIncomingFriendRequests = dmIncomingFriendRequests.filter(request => request.id !== (incomingRequest.id || pairId));
@@ -1791,8 +1793,8 @@ async function openDmMemberProfile(member) {
                     closeDmMemberProfile();
                 } catch (error) {
                     console.error("Could not decline friend request:", error);
-                    button.textContent = "Could Not Decline";
-                    button.disabled = false;
+                    declineRequestButton.textContent = "Could Not Decline";
+                    declineRequestButton.disabled = false;
                 }
             }, "subtle");
         } else {
