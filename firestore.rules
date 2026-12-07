@@ -610,8 +610,12 @@ service cloud.firestore {
     }
 
     match /dmRequests/{requestId} {
+      // Permit checking an unused deterministic request ID; existing requests
+      // remain readable only by their sender and recipient.
       allow get: if request.auth != null
-        && (request.auth.uid == resource.data.senderUid || request.auth.uid == resource.data.recipientUid);
+        && (!exists(/databases/$(database)/documents/dmRequests/$(requestId))
+          || request.auth.uid == resource.data.senderUid
+          || request.auth.uid == resource.data.recipientUid);
       allow list: if request.auth != null && resource.data.recipientUid == request.auth.uid;
       allow create: if isMemberAccount()
         && request.resource.data.keys().hasOnly(['senderUid','recipientUid','createdAt'])
