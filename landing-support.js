@@ -1,5 +1,4 @@
 (() => {
-  const widget=document.getElementById("landingSupportWidget");
   const backdrop=document.getElementById("landingSupportBackdrop");
   const openButton=document.getElementById("landingSupportOpen");
   const closeButton=document.getElementById("landingSupportClose");
@@ -8,7 +7,7 @@
   const form=document.getElementById("landingSupportForm");
   const input=document.getElementById("landingSupportInput");
   const sendButton=document.getElementById("landingSupportSend");
-  if(!backdrop||!widget||!messagesEl||!form||!input||!sendButton)return;
+  if(!backdrop||!openButton||!messagesEl||!form||!input||!sendButton)return;
   const endpoint="https://diamond-support-ai.jeffreygustave1.workers.dev";
   const history=[];
   let busy=false,started=false,previousFocus=null;
@@ -22,10 +21,10 @@
     addMessage("Welcome to Diamond Lounge. I'm Diamond Support 💎. I can help with signing in, creating an account, password resets, and getting started. What can I help you with?");
   }
   function open(){
-    previousFocus=document.activeElement;widget.open=true;start();input.focus();
+    previousFocus=document.activeElement;backdrop.hidden=false;start();input.focus();
   }
   function close(){
-    widget.open=false;if(previousFocus&&previousFocus.focus)previousFocus.focus();
+    backdrop.hidden=true;if(previousFocus&&previousFocus.focus)previousFocus.focus();
   }
   async function send(value){
     value=String(value||"").trim();if(!value||busy)return;
@@ -46,12 +45,12 @@
       waiting.remove();addMessage("I'm having trouble reaching Diamond Support right now. Please try again in a moment. "+String(error.message||""));
     }finally{busy=false;sendButton.disabled=false;input.disabled=false;input.focus();}
   }
-  widget.addEventListener("toggle",()=>{if(widget.open){start();input.focus();}});
+  openButton.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();open();});
   // Delegated fallback keeps the launcher working if homepage scripts re-render the header.
-  document.addEventListener("click",e=>{const trigger=e.target&&e.target.closest?e.target.closest("#landingSupportOpen"):null;if(trigger&&!widget.open){e.preventDefault();open();}});
+  document.addEventListener("click",e=>{const trigger=e.target&&e.target.closest?e.target.closest("#landingSupportOpen"):null;if(trigger&&backdrop.hidden){e.preventDefault();open();}});
   closeButton?.addEventListener("click",close);
-  document.addEventListener("pointerdown",e=>{if(!widget.open)return;if(!widget.contains(e.target))close();});
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&widget.open)close();});
+  document.addEventListener("pointerdown",e=>{if(backdrop.hidden)return;if(!backdrop.querySelector("#landingSupportPanel")?.contains(e.target)&&e.target!==openButton&&!openButton.contains(e.target))close();});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!backdrop.hidden)close();});
   form.addEventListener("submit",e=>{e.preventDefault();send(input.value);});
   topics?.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>send(b.textContent)));
 })();
