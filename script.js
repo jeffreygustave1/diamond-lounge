@@ -2842,6 +2842,13 @@ async function sendOrAcceptDmFriendRequest(member) {
     });
 
     await deleteDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid)).catch(() => {});
+    // Persist the sender's copy of the contact before reporting success. The
+    // recipient gets the sender pinned by the recipient-owned inbox listener.
+    await setDoc(doc(db, "dmContacts", currentUser.uid, "members", member.uid), {
+        ownerUid: currentUser.uid,
+        memberUid: member.uid,
+        updatedAt: serverTimestamp()
+    }, { merge: true });
     pinDmContact(member.uid);
     if (outcome === "friends") {
         dmFriendUids.add(member.uid);
