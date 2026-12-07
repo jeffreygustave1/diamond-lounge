@@ -256,6 +256,7 @@ const createdServerMessageStatus = document.getElementById("createdServerMessage
 let members = [];
 let dmFriendUids = new Set();
 let dmIncomingFriendRequests = [];
+let dmIncomingDmRequests = [];
 let dmGlobalFriendRequests = [];
 let dmInboxFriendRequests = [];
 let dmOutgoingFriendUids = new Set();
@@ -1760,6 +1761,15 @@ function loadMembers() {
         refresh();
     }));
 
+    stops.push(onSnapshot(query(collection(db, "dmRequests"), where("recipientUid", "==", currentUser.uid)), snapshot => {
+        dmIncomingDmRequests = snapshot.docs.map(entry => ({ id: entry.id, ...entry.data() }));
+        refresh();
+    }, error => {
+        console.error("Incoming DM requests failed:", error);
+        if(dmStatus){dmStatus.textContent="DM request inbox failed ("+(error.code||"permission error")+").";dmStatus.classList.add("error");}
+        refresh();
+    }));
+
     stops.push(onSnapshot(query(collection(db, "friendRequests"), where("senderUid", "==", currentUser.uid)), snapshot => {
         const serverOutgoing = snapshot.docs.map(entry => entry.data().recipientUid).filter(Boolean);
         // Keep pending requests separate from ordinary pinned DM contacts.
@@ -2155,10 +2165,9 @@ function openDmMemberMenu(member, x, y) {
                     }
                 } else if (action === "send-dm") {
                     await deleteDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid)).catch(() => {});
-                    pinDmContact(member.uid);
                     dmHiddenUids.delete(member.uid);
+                    await requestDmAccess(member);
                     renderMembers();
-                    await openConversation(member);
                 } else if (action === "ignore") {
                     await setDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid), {
                         uid: currentUser.uid, memberUid: member.uid, hiddenAt: serverTimestamp()
@@ -2394,13 +2403,43 @@ function renderIncomingFriendRequests() {
     host.replaceChildren();
 
     const requests = Array.isArray(dmIncomingFriendRequests) ? dmIncomingFriendRequests : [];
-    host.hidden = requests.length === 0;
-    if (!requests.length) return;
+    const dmRequests = Array.isArray(dmIncomingDmRequests) ? dmIncomingDmRequests : [];
+    const total = requests.length + dmRequests.length;
+    const badge = document.getElementById("dmContactsCount");
+    if (badge) { badge.textContent = total > 99 ? "99+" : String(total); badge.hidden = total === 0; }
+    host.hidden = total === 0 || host.dataset.open !== "true";
+    if (!total) return;
 
     const heading = document.createElement("h3");
     heading.className = "section-heading";
-    heading.textContent = "PENDING FRIEND REQUESTS (" + requests.length + ")";
+    heading.textContent = "PENDING REQUESTS (" + total + ")";
     host.appendChild(heading);
+
+    dmRequests.forEach(request => {
+        const member = members.find(item => item.uid === request.senderUid) || { uid:request.senderUid, displayName:"Diamond Lounge member", fullName:"Diamond Lounge member", photoURL:"" };
+        const row = document.createElement("article"); row.className = "dl-friend-request-row dl-dm-request-row";
+        const avatar = document.createElement("span"); avatar.className = "dm-member-avatar dl-friend-request-avatar";
+        const photo = getDmMemberPhotoUrl({}, member.photoURL || "");
+        if (photo) setDmAvatarImage(avatar, photo); else avatar.textContent = String(member.displayName || "M").trim().slice(0,1).toUpperCase();
+        const identity = document.createElement("div"); identity.className = "dl-friend-request-identity";
+        const name = document.createElement("strong"); name.textContent = member.fullName || member.displayName || "Diamond Lounge member";
+        const detail = document.createElement("small"); detail.textContent = "Wants to send you private messages"; identity.append(name,detail);
+        const actions = document.createElement("div"); actions.className = "dl-friend-request-actions";
+        const accept = document.createElement("button"); accept.type="button"; accept.className="primary"; accept.textContent="Accept";
+        accept.addEventListener("click", async () => {
+            accept.disabled=true;
+            try {
+                const conversationId=getConversationId(currentUser.uid,request.senderUid);
+                await setDoc(doc(db,"conversations",conversationId),{participantUids:[currentUser.uid,request.senderUid].sort(),createdAt:serverTimestamp()},{merge:true});
+                await deleteDoc(doc(db,"dmRequests",conversationId));
+                dmIncomingDmRequests=dmIncomingDmRequests.filter(item=>item.id!==request.id); renderMembers();
+                if(dmStatus){dmStatus.textContent="Private messages are now allowed.";dmStatus.classList.remove("error");}
+            } catch(error) { accept.disabled=false; if(dmStatus){dmStatus.textContent="Couldn't accept DM request ("+(error.code||"error")+").";dmStatus.classList.add("error");} }
+        });
+        const decline=document.createElement("button"); decline.type="button"; decline.textContent="Decline";
+        decline.addEventListener("click",async()=>{decline.disabled=true;try{await deleteDoc(doc(db,"dmRequests",request.id));dmIncomingDmRequests=dmIncomingDmRequests.filter(item=>item.id!==request.id);renderMembers();}catch(error){decline.disabled=false;if(dmStatus){dmStatus.textContent="Couldn't decline DM request ("+(error.code||"error")+").";dmStatus.classList.add("error");}}});
+        actions.append(accept,decline); row.append(avatar,identity,actions); host.appendChild(row);
+    });
 
     requests.forEach(request => {
         const member = members.find(item => item.uid === request.senderUid) || {
@@ -2517,7 +2556,8 @@ function renderMembers() {
     dmMemberList.replaceChildren();
     const byUid = new Map(members.map(member => [member.uid, member]));
     const incomingUids = dmIncomingFriendRequests.map(request => request.senderUid).filter(Boolean);
-    const contactIds = [...new Set([...dmFriendUids, ...dmConversationUids, ...dmConversationMessageUids, ...incomingUids, ...dmOutgoingFriendUids, ...dmPinnedContactUids])];
+    const dmRequestUids = dmIncomingDmRequests.map(request => request.senderUid).filter(Boolean);
+    const contactIds = [...new Set([...dmFriendUids, ...dmConversationUids, ...dmConversationMessageUids, ...incomingUids, ...dmRequestUids, ...dmOutgoingFriendUids])];
     // A locally hidden/cleared DM must never hide a live friendship or pending
     // friend request. Clearing a conversation only hides that DM entry.
     const visibleIds = contactIds.filter(uid =>
@@ -2721,6 +2761,16 @@ memberSearch?.addEventListener("input", () => {
         }
     }, 250);
 });
+document.getElementById("dmContactsButton")?.addEventListener("click", () => {
+    const host=document.getElementById("dmFriendRequests"), button=document.getElementById("dmContactsButton");
+    if(!host||!button)return;
+    const opening=host.dataset.open!=="true";
+    host.dataset.open=opening?"true":"";
+    host.hidden=!opening||(dmIncomingFriendRequests.length+dmIncomingDmRequests.length===0);
+    button.setAttribute("aria-expanded",String(opening));
+    if(opening&&host.hidden&&dmStatus)dmStatus.textContent="You have no pending requests.";
+});
+
 memberSearch?.addEventListener("keydown", event => {
     if (!dmMemberSuggestions || dmMemberSuggestions.hidden) return;
     const options = [...dmMemberSuggestions.querySelectorAll(".dm-member-suggestion")];
@@ -2865,6 +2915,22 @@ async function sendOrAcceptDmFriendRequest(member) {
 }
 function getConversationId(firstUid, secondUid) {
     return [firstUid, secondUid].sort().join("_");
+}
+
+async function requestDmAccess(member) {
+    if (!currentUser?.uid || !member?.uid || member.uid === currentUser.uid) return;
+    if (dmFriendUids.has(member.uid) || dmConversationUids.has(member.uid) || dmConversationMessageUids.has(member.uid)) {
+        await openConversation(member); return;
+    }
+    const conversationId=getConversationId(currentUser.uid,member.uid);
+    const existing=await getDoc(doc(db,"dmRequests",conversationId));
+    if(existing.exists()){
+        const data=existing.data()||{};
+        if(data.senderUid===currentUser.uid){if(dmStatus)dmStatus.textContent="Your DM request is already waiting for a response.";return;}
+        if(data.recipientUid===currentUser.uid){if(dmStatus)dmStatus.textContent="This member has already requested to message you. Open CONTACTS to respond.";return;}
+    }
+    await setDoc(doc(db,"dmRequests",conversationId),{senderUid:currentUser.uid,recipientUid:member.uid,createdAt:serverTimestamp()});
+    if(dmStatus){dmStatus.textContent="Private message request sent. You can message after it is accepted.";dmStatus.classList.remove("error");}
 }
 
 async function openConversation(member) {
