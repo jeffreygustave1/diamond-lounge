@@ -1904,7 +1904,7 @@ async function openDmMemberProfile(member) {
     if (!isSelf) {
         addAction("Message", () => {
             closeDmMemberProfile();
-            void openConversation(member);
+            void requestDmAccess(member);
         }, "primary");
         const incomingRequest = dmIncomingFriendRequests.find(request => request.senderUid === member.uid);
         const pairId = getConversationId(currentUser.uid, member.uid);
@@ -2430,7 +2430,9 @@ function renderIncomingFriendRequests() {
             accept.disabled=true;
             try {
                 const conversationId=getConversationId(currentUser.uid,request.senderUid);
-                await setDoc(doc(db,"conversations",conversationId),{participantUids:[currentUser.uid,request.senderUid].sort(),createdAt:serverTimestamp()},{merge:true});
+                const conversationRef=doc(db,"conversations",conversationId);
+                const existingConversation=await getDoc(conversationRef);
+                if(!existingConversation.exists()) await setDoc(conversationRef,{participantUids:[currentUser.uid,request.senderUid].sort(),createdAt:serverTimestamp()});
                 await deleteDoc(doc(db,"dmRequests",conversationId));
                 dmIncomingDmRequests=dmIncomingDmRequests.filter(item=>item.id!==request.id); renderMembers();
                 if(dmStatus){dmStatus.textContent="Private messages are now allowed.";dmStatus.classList.remove("error");}
