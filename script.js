@@ -270,7 +270,10 @@ function syncDmIncomingFriendRequests() {
     const merged = new Map();
     [...dmGlobalFriendRequests, ...dmInboxFriendRequests].forEach(request => {
         if (!request?.senderUid || !request?.recipientUid) return;
-        const id = request.id || getConversationId(request.senderUid, request.recipientUid);
+        // The legacy shared document uses a pair ID, while the recipient inbox
+        // document uses senderUid. Deduplicate by the actual member pair so the
+        // same request never renders twice or inflates the Contacts badge.
+        const id = getConversationId(request.senderUid, request.recipientUid);
         merged.set(id, { ...request, id });
     });
     dmIncomingFriendRequests = [...merged.values()];
