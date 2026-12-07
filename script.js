@@ -6051,7 +6051,16 @@ function renderVoiceInviteNotifications(){
 }
 async function serverVoiceChannelSettings(channel){if(!currentUser||!activeCreatedServerId)return;const c=serverFeatureDialog("Voice Channel Settings");const label=sfNode("label","Channel name");const input=document.createElement("input");input.value=channel.name||"";input.maxLength=40;c.append(label,input);const save=sfNode("button","Save");save.className="created-server-feature-action";c.append(save);save.onclick=async()=>{try{await updateDoc(doc(db,"servers",activeCreatedServerId,"channels",channel.id),{name:input.value.trim(),nameLower:normalizeServerName(input.value)});channel.name=input.value.trim();renderCreatedServerChannels();if(activeCreatedServerChannelId===channel.id&&createdServerActiveChannel)createdServerActiveChannel.textContent=channel.name;save.textContent="Saved";}catch(e){alert("Channel update failed. Check Firebase rules.");}};if(currentServerCanManageChannels||activeCreatedServerOwnerUid===currentUser.uid){const del=sfNode("button","Delete channel");del.className="created-server-feature-action";del.style.background="#ed4245";c.append(del);del.onclick=()=>{if(confirm("Delete this voice channel?"))void deleteCreatedServerChannel(channel);};}}
 async function openCreatedServerVoiceChat(channel) {
-    if (!currentUser || !activeCreatedServerId || !channel?.id) return;
+    if (!currentUser || isGuestAccount()) {
+        const notice = document.getElementById("guestVoiceChatNotice");
+        const ok = document.getElementById("guestVoiceChatNoticeOk");
+        if (notice) {
+            notice.hidden = false;
+            ok?.focus();
+        }
+        return;
+    }
+    if (!activeCreatedServerId || !channel?.id) return;
     document.getElementById("createdServerVoiceChatPopover")?.remove();
     const serverId = activeCreatedServerId;
     const channelId = channel.id;
