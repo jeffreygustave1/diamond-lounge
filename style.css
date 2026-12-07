@@ -10740,3 +10740,11 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     box-sizing: border-box !important;
   }
 }
+
+
+/* Contacts inbox toggle and live pending-request badge. */
+.dl-contacts-toggle{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:calc(100% - 20px);border:0;background:transparent;text-align:left;cursor:pointer;font:inherit}
+.dl-contacts-toggle:focus-visible{outline:2px solid rgba(111,177,255,.75);outline-offset:3px;border-radius:8px}
+.dl-request-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:rgba(87,153,235,.22);border:1px solid rgba(120,181,255,.48);color:#eaf5ff;font-size:10px;letter-spacing:0;font-weight:800;text-shadow:none}
+.dl-request-count[hidden]{display:none!important}
+.dl-dm-request-row{border-color:rgba(111,177,255,.3)}
