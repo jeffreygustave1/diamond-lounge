@@ -2356,14 +2356,9 @@ function renderMembers() {
 
         const avatar = document.createElement("span");
         avatar.className = "dm-member-avatar";
-        const avatarUrl = String(member.photoURL || "").trim();
+        const avatarUrl = getDmMemberPhotoUrl({}, member.photoURL || "");
         if (avatarUrl) {
-            const image = document.createElement("img");
-            image.src = avatarUrl;
-            image.alt = "";
-            image.loading = "lazy";
-            image.referrerPolicy = "no-referrer";
-            avatar.appendChild(image);
+            setDmAvatarImage(avatar, avatarUrl);
         } else {
             avatar.textContent = String(member.displayName || "M").trim().slice(0, 1).toUpperCase();
         }
