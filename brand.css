@@ -579,7 +579,7 @@ body.auth-page {
     background:linear-gradient(120deg,rgba(199,169,107,.13),transparent 75%);
 }
 .landing-support-identity { display:flex;align-items:center;gap:11px;min-width:0; }
-.landing-support-gem { width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 0 9px rgba(225,201,143,.35)); }
+.landing-support-gem { width:36px;height:36px;object-fit:contain;transform:scale(6);transform-origin:center center;filter:drop-shadow(0 0 9px rgba(225,201,143,.35)); }
 .landing-support-eyebrow { display:block;color:#c9ad76;font-size:7px;letter-spacing:.16em;font-weight:700; }
 .landing-support-header h2 { margin:3px 0;color:#f5eddd;font:600 19px "Playfair Display",Georgia,serif; }
 .landing-support-status { display:inline-flex;align-items:center;gap:6px;color:#b9b09f;font-size:9px; }
