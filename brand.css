@@ -366,7 +366,9 @@ body.auth-page {
     height: 34px !important;
     margin: 0 !important;
     object-fit: contain;
-    transform: none !important;
+    /* Enlarge the GIF visually without changing its layout anchor or position. */
+    transform: scale(6) !important;
+    transform-origin: center center !important;
     filter: drop-shadow(0 0 12px rgba(225,201,143,.42));
 }
 .auth-page .login-container h1 {
