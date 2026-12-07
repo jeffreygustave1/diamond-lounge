@@ -1848,9 +1848,11 @@ function openDmMemberMenu(member, x, y) {
                     await navigator.clipboard?.writeText(String(member.uid || ""));
                 } else if (action === "add-friend") {
                     const result = await sendOrAcceptDmFriendRequest(member);
-                    if (dmStatus) dmStatus.textContent = result === "incoming-pending"
-                        ? "This member already sent you a request. Accept it from CONTACTS."
-                        : result === "already-sent" ? "Friend request already sent." : "Friend request sent.";
+                    if (dmStatus) dmStatus.textContent = result === "friends"
+                        ? "You both sent friend requests — you're now friends!"
+                        : result === "incoming-pending"
+                            ? "This member already sent you a request. Accept it from CONTACTS."
+                            : result === "already-sent" ? "Friend request already sent." : "Friend request sent.";
                 } else if (action === "remove-friend") {
                     await deleteDoc(doc(db, "friendships", pairId));
                 } else if (action === "cancel-friend-request") {
