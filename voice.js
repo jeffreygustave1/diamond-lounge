@@ -2193,20 +2193,20 @@ function showScreenShareMenu(trigger = screenButton) {
     menu.setAttribute("aria-label", screenOn ? "Screen share options" : "Screen sharing options");
     Object.assign(menu.style, {
         position: "fixed", zIndex: "10050", minWidth: "220px", padding: "12px",
-        border: "1px solid rgba(191,145,62,.48)", borderRadius: "15px",
-        background: "linear-gradient(145deg, rgba(190,143,55,.24), rgba(119,79,22,.17))",
-        color: "#b88b3e",
-        boxShadow: "0 8px 22px rgba(80,58,20,.10), inset 0 1px 0 rgba(191,145,62,.08)",
+        border: "1px solid rgba(199,169,107,.34)", borderRadius: "15px",
+        background: "linear-gradient(145deg, rgba(199,169,107,.13), rgba(29,30,35,.30))",
+        color: "var(--gold-bright, #e1c98f)",
+        boxShadow: "0 8px 22px rgba(0,0,0,.12), inset 0 1px 0 rgba(225,201,143,.05)",
         backdropFilter: "blur(2px) saturate(125%)",
         WebkitBackdropFilter: "blur(2px) saturate(125%)",
         display: "grid", gap: "10px", fontSize: "13px"
     });
     const styleButton = button => Object.assign(button.style, {
-        width: "100%", padding: "10px 12px", border: "1px solid rgba(191,145,62,.36)",
+        width: "100%", padding: "10px 12px", border: "1px solid rgba(199,169,107,.25)",
         borderRadius: "11px",
-        background: "linear-gradient(135deg, rgba(190,143,55,.19), rgba(119,79,22,.13))",
-        color: "#b88b3e",
-        boxShadow: "inset 0 1px 0 rgba(191,145,62,.06)",
+        background: "linear-gradient(135deg, rgba(199,169,107,.10), rgba(29,30,35,.22))",
+        color: "var(--gold-bright, #e1c98f)",
+        boxShadow: "inset 0 1px 0 rgba(225,201,143,.04)",
         fontFamily: "inherit", fontSize: "13px", fontWeight: "600", textAlign: "left", cursor: "pointer"
     });
     const addAction = (label, action, danger = false) => {
@@ -2215,7 +2215,7 @@ function showScreenShareMenu(trigger = screenButton) {
         button.textContent = label;
         styleButton(button);
         if (danger) {
-            button.style.background = "linear-gradient(135deg, rgba(190,143,55,.25), rgba(119,79,22,.18))";
+            button.style.background = "linear-gradient(135deg, rgba(199,169,107,.15), rgba(29,30,35,.24))";
             button.style.color = "var(--gold-bright, #e1c98f)";
         }
         button.addEventListener("click", async () => { menu.remove(); await action(); });
