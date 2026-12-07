@@ -1720,11 +1720,19 @@ function loadMembers() {
 
     stops.push(onSnapshot(query(collection(db, "friendRequests"), where("recipientUid", "==", currentUser.uid)), snapshot => {
         dmIncomingFriendRequests = snapshot.docs.map(entry => ({ id: entry.id, ...entry.data() }));
-        dmIncomingFriendRequests.forEach(request => pinDmContact(request.senderUid));
+        dmIncomingFriendRequests.forEach(request => {
+            if (request.senderUid) {
+                dmPinnedContactUids.add(request.senderUid);
+                persistDmPinnedContacts();
+                pinDmContact(request.senderUid);
+            }
+        });
         refresh();
     }, error => {
         console.error("Incoming friend requests failed:", error);
-        if(dmStatus){dmStatus.textContent="Friend requests could not load ("+(error.code||"permission error")+"). Check Firestore friendRequests read rules.";dmStatus.classList.add("error");}
+        if(dmStatus){dmStatus.textContent="Incoming friend requests failed: "+(error.code||error.message||"unknown Firestore error")+". The request cannot appear until this is fixed.";dmStatus.classList.add("error");}
+        dmIncomingFriendRequests = [];
+        refresh();
     }));
 
     stops.push(onSnapshot(query(collection(db, "friendRequests"), where("senderUid", "==", currentUser.uid)), snapshot => {
@@ -1735,7 +1743,9 @@ function loadMembers() {
         refresh();
     }, error => {
         console.error("Outgoing friend requests failed:", error);
-        if(dmStatus){dmStatus.textContent="Sent friend requests could not load ("+(error.code||"permission error")+").";dmStatus.classList.add("error");}
+        if(dmStatus){dmStatus.textContent="Sent friend requests failed: "+(error.code||error.message||"unknown Firestore error")+".";dmStatus.classList.add("error");}
+        dmOutgoingFriendUids = new Set();
+        refresh();
     }));
 
     stops.push(onSnapshot(query(collection(db, "friendships"), where("participants", "array-contains", currentUser.uid)), snapshot => {
