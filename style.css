@@ -10308,3 +10308,30 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   box-shadow: none !important;
   text-shadow: none !important;
 }
+
+
+/* Hard override: DIAMOND AI radial action must have absolutely no glow. */
+.default-server-action.default-server-ai-action,
+.default-server-action.default-server-ai-action:hover,
+.default-server-action.default-server-ai-action:active,
+.default-server-action.default-server-ai-action:focus,
+.default-server-action.default-server-ai-action:focus-visible,
+.default-server-action.default-server-ai-action::before,
+.default-server-action.default-server-ai-action::after {
+  box-shadow: none !important;
+  filter: none !important;
+  border-color: rgba(255,255,255,.32) !important;
+}
+.default-server-action.default-server-ai-action {
+  background: rgba(255,255,255,.10) !important;
+}
+.default-server-action.default-server-ai-action .dl-ai-assistant-gem,
+.default-server-action.default-server-ai-action img {
+  filter: hue-rotate(115deg) saturate(.82) !important;
+  -webkit-filter: hue-rotate(115deg) saturate(.82) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+.default-server-action.default-server-ai-action .dl-ai-assistant-dot {
+  box-shadow: none !important;
+}
