@@ -297,3 +297,249 @@ body.auth-page {
         padding: 28px 22px;
     }
 }
+
+
+/* =========================================================
+   AUTHENTICATION — DIAMOND LOUNGE SIGN-IN / SIGN-UP
+   Champagne gold, crystal glass, editorial luxury
+========================================================= */
+html:has(body.auth-page), body.auth-page {
+    min-height: 100%;
+    height: auto;
+}
+body.auth-page {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid !important;
+    place-items: center !important;
+    padding: clamp(18px, 4vw, 48px) !important;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background:
+      radial-gradient(ellipse at 50% 8%, rgba(174,139,76,.18), transparent 34%),
+      radial-gradient(ellipse at 50% 100%, rgba(104,82,47,.10), transparent 42%),
+      linear-gradient(145deg,#0c0d0f 0%,#151516 48%,#0b0c0e 100%) !important;
+}
+.auth-page .login-container {
+    position: relative;
+    isolation: isolate;
+    width: min(480px, 100%) !important;
+    max-width: 480px !important;
+    margin: auto !important;
+    padding: clamp(28px, 4vw, 44px) !important;
+    overflow: hidden;
+    text-align: left !important;
+    color: #f4f0e8 !important;
+    background:
+      linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018) 45%,rgba(199,169,107,.035)),
+      rgba(20,20,21,.94) !important;
+    border: 1px solid rgba(213,184,122,.34) !important;
+    border-radius: 22px !important;
+    box-shadow: 0 32px 100px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.09), 0 0 42px rgba(199,169,107,.055) !important;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+.auth-page .login-container::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 12%;
+    right: 12%;
+    height: 1px;
+    background: linear-gradient(90deg,transparent,rgba(241,218,165,.85),transparent);
+}
+.auth-page .auth-brand {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 34px !important;
+    color: #e6d2a5 !important;
+    font-size: 11px !important;
+    font-weight: 700;
+    letter-spacing: .2em !important;
+    text-decoration: none;
+}
+.auth-page .auth-brand-gem {
+    display: block;
+    width: 34px !important;
+    height: 34px !important;
+    margin: 0 !important;
+    object-fit: contain;
+    transform: none !important;
+    filter: drop-shadow(0 0 12px rgba(225,201,143,.42));
+}
+.auth-page .login-container h1 {
+    margin: 0 0 9px !important;
+    color: #f7f1e6 !important;
+    font-family: "Playfair Display", Georgia, serif !important;
+    font-size: clamp(29px,4vw,36px) !important;
+    font-weight: 600 !important;
+    line-height: 1.15;
+    letter-spacing: -.025em;
+}
+.auth-page .login-subtitle {
+    margin: 0 0 28px !important;
+    color: rgba(225,216,199,.72) !important;
+    font-size: 13px !important;
+    line-height: 1.7;
+}
+.auth-page .login-form {
+    display: flex !important;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    margin: 0 !important;
+}
+.auth-page .login-form label {
+    display: block;
+    margin: 7px 0 0 !important;
+    color: #d9c99f !important;
+    font-size: 11px !important;
+    font-weight: 600;
+    letter-spacing: .045em;
+}
+.auth-page .login-form input:not([type="checkbox"]),
+.auth-page .login-form input[type="email"],
+.auth-page .login-form input[type="password"],
+.auth-page .login-form input[type="text"],
+.auth-page .login-form input[type="tel"] {
+    display: block;
+    width: 100% !important;
+    min-width: 0;
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 0 15px !important;
+    color: #f4f0e8 !important;
+    background: rgba(255,255,255,.055) !important;
+    border: 1px solid rgba(218,194,145,.22) !important;
+    border-radius: 11px !important;
+    outline: none;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.2) !important;
+    font-size: 13px !important;
+    transition: border-color .18s, box-shadow .18s, background .18s;
+}
+.auth-page .login-form input::placeholder {
+    color: rgba(221,214,199,.42) !important;
+}
+.auth-page .login-form input:focus {
+    border-color: rgba(225,201,143,.78) !important;
+    background: rgba(255,255,255,.075) !important;
+    box-shadow: 0 0 0 3px rgba(199,169,107,.12), 0 0 20px rgba(199,169,107,.08) !important;
+}
+.auth-page .login-form button.login-button {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 100% !important;
+    min-height: 48px !important;
+    margin: 5px 0 0 !important;
+    padding: 12px 18px !important;
+    color: #211a10 !important;
+    background: linear-gradient(135deg,#ead7a8 0%,#c6a568 52%,#a98549 100%) !important;
+    border: 1px solid rgba(245,225,180,.72) !important;
+    border-radius: 11px !important;
+    box-shadow: 0 7px 22px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.42) !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    letter-spacing: .035em;
+    cursor: pointer;
+    transition: transform .18s, filter .18s, box-shadow .18s;
+}
+.auth-page .login-form button.login-button:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow: 0 10px 26px rgba(0,0,0,.3), 0 0 18px rgba(199,169,107,.14) !important;
+}
+.auth-page .login-form button.login-button:disabled {
+    opacity: .58;
+    cursor: wait;
+    transform: none;
+}
+.auth-page #googleButton,
+.auth-page #googleSignupButton,
+.auth-page #guestButton,
+.auth-page #phoneButton,
+.auth-page #verifyPhoneButton {
+    color: #e8dfcd !important;
+    background: rgba(255,255,255,.045) !important;
+    border: 1px solid rgba(218,194,145,.28) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.055) !important;
+}
+.auth-page #googleButton:hover,
+.auth-page #googleSignupButton:hover,
+.auth-page #guestButton:hover,
+.auth-page #phoneButton:hover,
+.auth-page #verifyPhoneButton:hover {
+    color: #f6e8c8 !important;
+    background: rgba(199,169,107,.11) !important;
+    border-color: rgba(225,201,143,.55) !important;
+}
+.auth-page .forgot-password {
+    margin: 2px 0 8px !important;
+    text-align: right;
+    font-size: 12px !important;
+}
+.auth-page .forgot-password a,
+.auth-page .signup-link a,
+.auth-page .back-home {
+    color: #d9bd82 !important;
+    text-decoration: none;
+    transition: color .18s, text-shadow .18s;
+}
+.auth-page .forgot-password a:hover,
+.auth-page .signup-link a:hover,
+.auth-page .back-home:hover {
+    color: #f4dfae !important;
+    text-decoration: underline;
+    text-shadow: 0 0 12px rgba(199,169,107,.2);
+}
+.auth-page .login-form > p:not(.forgot-password):not(#errorMessage) {
+    margin: 16px 0 2px !important;
+    color: rgba(225,216,199,.68) !important;
+    font-size: 12px !important;
+    text-align: center;
+}
+.auth-page #errorMessage {
+    min-height: 0;
+    margin: 8px 0 0 !important;
+    color: #e9b6a8 !important;
+    font-size: 12px !important;
+    line-height: 1.5;
+}
+.auth-page #phoneCodeArea {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-top: 8px;
+}
+.auth-page #phoneCodeArea[hidden] { display: none !important; }
+.auth-page #recaptcha-container { margin: 8px 0; }
+.auth-page .signup-link {
+    margin: 25px 0 0 !important;
+    padding-top: 21px;
+    border-top: 1px solid rgba(218,194,145,.14);
+    color: rgba(225,216,199,.72) !important;
+    font-size: 12px !important;
+    text-align: center;
+}
+.auth-page .back-home {
+    display: block;
+    width: fit-content;
+    margin: 18px auto 0 !important;
+    color: rgba(217,189,130,.82) !important;
+    font-size: 11px !important;
+    text-align: center;
+}
+@media (max-width: 560px) {
+    body.auth-page {
+        padding: 16px !important;
+        place-items: center !important;
+    }
+    .auth-page .login-container {
+        width: min(100%, 440px) !important;
+        padding: 28px 22px !important;
+        border-radius: 18px !important;
+    }
+    .auth-page .auth-brand { margin-bottom: 27px !important; }
+}
