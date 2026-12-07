@@ -2040,35 +2040,75 @@ function renderIncomingFriendRequests() {
     const host = document.getElementById("dmFriendRequests");
     if (!host) return;
     host.replaceChildren();
-    // Requests are rendered inside CONTACTS so both sides see the pending relationship.
-    host.hidden = true;
-    return;
+
+    const requests = Array.isArray(dmIncomingFriendRequests) ? dmIncomingFriendRequests : [];
+    host.hidden = requests.length === 0;
+    if (!requests.length) return;
+
     const heading = document.createElement("h3");
     heading.className = "section-heading";
-    heading.textContent = "FRIEND REQUESTS (" + dmIncomingFriendRequests.length + ")";
+    heading.textContent = "PENDING FRIEND REQUESTS (" + requests.length + ")";
     host.appendChild(heading);
-    dmIncomingFriendRequests.forEach(request => {
-        const member = members.find(item => item.uid === request.senderUid);
-        const row = document.createElement("div");
+
+    requests.forEach(request => {
+        const member = members.find(item => item.uid === request.senderUid) || {
+            uid: request.senderUid,
+            displayName: "Diamond Lounge member",
+            fullName: "Diamond Lounge member",
+            photoURL: ""
+        };
+        const row = document.createElement("article");
         row.className = "dl-friend-request-row";
-        const name = document.createElement("span");
-        name.textContent = member?.displayName || "A Diamond Lounge member";
+
+        const avatar = document.createElement("span");
+        avatar.className = "dm-member-avatar dl-friend-request-avatar";
+        const avatarUrl = String(member.photoURL || "").trim();
+        if (avatarUrl) {
+            const image = document.createElement("img");
+            image.src = avatarUrl;
+            image.alt = "";
+            image.loading = "lazy";
+            image.referrerPolicy = "no-referrer";
+            avatar.appendChild(image);
+        } else {
+            avatar.textContent = String(member.displayName || "M").trim().slice(0, 1).toUpperCase();
+        }
+
+        const identity = document.createElement("div");
+        identity.className = "dl-friend-request-identity";
+        const name = document.createElement("strong");
+        name.textContent = member.fullName || member.displayName || "Diamond Lounge member";
+        const detail = document.createElement("small");
+        detail.textContent = "Sent you a friend request";
+        identity.append(name, detail);
+
+        const actions = document.createElement("div");
+        actions.className = "dl-friend-request-actions";
+        const view = document.createElement("button");
+        view.type = "button";
+        view.textContent = "View Profile";
+        view.addEventListener("click", () => void openDmMemberProfile(member));
+
         const accept = document.createElement("button");
-        accept.type = "button"; accept.textContent = "Accept";
+        accept.type = "button";
+        accept.className = "primary";
+        accept.textContent = "Accept";
         accept.addEventListener("click", async () => {
             accept.disabled = true;
             try {
                 const pairId = request.id;
                 await setDoc(doc(db, "friendships", pairId), {
                     participants: [currentUser.uid, request.senderUid].sort(),
-                    initiatedBy: currentUser.uid, createdAt: serverTimestamp()
+                    initiatedBy: currentUser.uid,
+                    createdAt: serverTimestamp()
                 });
                 await deleteDoc(doc(db, "friendRequests", pairId));
+                dmFriendUids.add(request.senderUid);
                 if (dmStatus) {
-                    dmStatus.textContent = "Friend request accepted.";
+                    dmStatus.textContent = "Friend request accepted. " + (member.displayName || "This member") + " is now in your contacts.";
                     dmStatus.classList.remove("error");
                 }
-                accept.textContent = "Accepted";
+                renderMembers();
             } catch (error) {
                 console.error("Accept friend request failed:", error);
                 accept.disabled = false;
@@ -2078,17 +2118,20 @@ function renderIncomingFriendRequests() {
                 }
             }
         });
+
         const decline = document.createElement("button");
-        decline.type = "button"; decline.textContent = "Decline";
+        decline.type = "button";
+        decline.textContent = "Decline";
         decline.addEventListener("click", async () => {
             decline.disabled = true;
             try {
                 await deleteDoc(doc(db, "friendRequests", request.id));
+                dmIncomingFriendRequests = dmIncomingFriendRequests.filter(item => item.id !== request.id);
                 if (dmStatus) {
                     dmStatus.textContent = "Friend request declined.";
                     dmStatus.classList.remove("error");
                 }
-                decline.textContent = "Declined";
+                renderMembers();
             } catch (error) {
                 console.error("Decline friend request failed:", error);
                 decline.disabled = false;
@@ -2098,8 +2141,33 @@ function renderIncomingFriendRequests() {
                 }
             }
         });
-        row.append(name, accept, decline);
+
+        actions.append(view, accept, decline);
+        row.append(avatar, identity, actions);
         host.appendChild(row);
+
+        // If the member directory snapshot has not arrived yet, hydrate the
+        // request card directly from the sender's public profile document.
+        if (!members.some(item => item.uid === request.senderUid) && request.senderUid) {
+            getDoc(doc(db, "users", request.senderUid)).then(snapshot => {
+                if (!snapshot.exists() || !row.isConnected) return;
+                const data = snapshot.data();
+                name.textContent = String(data.fullName || data.displayName || "Diamond Lounge member");
+                const photo = String(data.picture || data.photoURL || data.photoUrl || data.avatarURL || data.avatarUrl || data.profilePictureUrl || data.profileImageUrl || data.avatar || "").trim();
+                if (photo) {
+                    const image = document.createElement("img");
+                    image.src = photo;
+                    image.alt = "";
+                    image.referrerPolicy = "no-referrer";
+                    avatar.replaceChildren(image);
+                } else {
+                    avatar.textContent = name.textContent.slice(0, 1).toUpperCase();
+                }
+                member.displayName = String(data.displayName || data.fullName || member.displayName);
+                member.fullName = String(data.fullName || data.displayName || member.fullName);
+                member.photoURL = photo;
+            }).catch(error => console.warn("Friend-request sender profile could not load:", error));
+        }
     });
 }
 
