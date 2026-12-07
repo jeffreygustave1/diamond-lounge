@@ -1,4 +1,5 @@
 name: Deploy Firestore Rules
+# Re-run rules deployment for recipient-specific friend request inbox.
 
 on:
   push:
