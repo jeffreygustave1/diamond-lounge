@@ -7169,12 +7169,14 @@ async function loadProfile() {
     if (!currentUser) return;
     let purchasedSilverGif = false;
     let purchasedCustomizationCollection = false;
+    let purchasedNameChangePass = false;
     let purchasedCategoryEntitlements = {};
     try {
         const ent = await getDoc(doc(db, "premiumEntitlements", currentUser.uid));
         const data = ent.exists() ? ent.data() : {};
         purchasedSilverGif = data.silverGifPack === true;
         purchasedCustomizationCollection = data.customizationCollection === true;
+        purchasedNameChangePass = data.nameChangePass === true;
         purchasedCategoryEntitlements = { profileAuras:data.profileAuras===true, avatarFrames:data.avatarFrames===true, nameplateStyles:data.nameplateStyles===true, profileBadges:data.profileBadges===true, profileBackdrops:data.profileBackdrops===true };
         aiVoiceEntitlements = { feminine:data.aiVoiceFeminine===true, masculine:data.aiVoiceMasculine===true };
     } catch (error) { console.warn("Premium entitlements could not be loaded:", error); }
@@ -7190,11 +7192,31 @@ async function loadProfile() {
         const snapshot = await getDoc(doc(db, "users", currentUser.uid));
         const data = snapshot.exists() ? snapshot.data() : {};
         const nameStatus = document.getElementById("dlNameChangeStatus");
+        const nextFree = data.nextFreeNameChangeAt?.toDate?.() || (data.nextFreeNameChangeAt ? new Date(data.nextFreeNameChangeAt) : null);
+        const ownerNameExempt = isDiamondLoungeOwner();
+        const freeNameChangeAvailable = !nextFree || nextFree <= new Date();
+        const canChangeDisplayName = ownerNameExempt || freeNameChangeAvailable || purchasedNameChangePass;
+        if (profileDisplayName) {
+            profileDisplayName.disabled = !canChangeDisplayName;
+            profileDisplayName.setAttribute("aria-disabled", String(!canChangeDisplayName));
+            profileDisplayName.title = canChangeDisplayName
+                ? "Your display name can be changed now."
+                : "Display-name changes unlock on " + nextFree.toLocaleDateString() + " or with the $0.86 early-change pass.";
+        }
+        const buyNamePassButton = document.getElementById("dlBuyNameChangePass");
+        if (buyNamePassButton) {
+            buyNamePassButton.hidden = ownerNameExempt || purchasedNameChangePass;
+            buyNamePassButton.disabled = ownerNameExempt || purchasedNameChangePass;
+            if (purchasedNameChangePass) buyNamePassButton.textContent = "Early-change pass · Purchased";
+        }
         if (nameStatus) {
-            const nextFree = data.nextFreeNameChangeAt?.toDate?.() || (data.nextFreeNameChangeAt ? new Date(data.nextFreeNameChangeAt) : null);
-            nameStatus.textContent = !nextFree || nextFree <= new Date()
-                ? "Your free username change is available."
-                : "Your next free username change is " + nextFree.toLocaleDateString() + ". You can change sooner with the $0.86 pass.";
+            nameStatus.textContent = ownerNameExempt
+                ? "Owner access: display-name changes are always unlocked."
+                : purchasedNameChangePass
+                    ? "Your $0.86 early-change pass is ready. Save your new display name to use it."
+                    : freeNameChangeAvailable
+                        ? "Your free display-name change is available."
+                        : "Display-name changes are locked until " + nextFree.toLocaleDateString() + ". Purchase the $0.86 pass to unlock an instant change.";
         }
 
         if (typeof data.displayName === "string" && data.displayName) {
@@ -7555,7 +7577,7 @@ profileForm?.addEventListener("submit", async (event) => {
             const nameStatus = document.getElementById("dlNameChangeStatus");
             if (nameStatus) nameStatus.textContent = result.nextFreeNameChangeAt
                 ? "Name updated. Your next free change is " + new Date(result.nextFreeNameChangeAt).toLocaleDateString() + "."
-                : "Name updated. Your next free change is available in six months.";
+                : "Name updated. Your next free change is available in three months.";
             await currentUser.reload();
         }
         await setDoc(doc(db, "users", currentUser.uid), profileUpdate, { merge: true });
