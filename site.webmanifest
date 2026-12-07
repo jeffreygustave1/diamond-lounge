@@ -9,10 +9,10 @@
   "theme_color": "#171613",
   "icons": [
     {
-      "src": "/diamond-app-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
+      "src": "/diamond-app-icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
