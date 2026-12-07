@@ -7192,7 +7192,10 @@ async function loadProfile() {
         const snapshot = await getDoc(doc(db, "users", currentUser.uid));
         const data = snapshot.exists() ? snapshot.data() : {};
         const nameStatus = document.getElementById("dlNameChangeStatus");
-        const nextFree = data.nextFreeNameChangeAt?.toDate?.() || (data.nextFreeNameChangeAt ? new Date(data.nextFreeNameChangeAt) : null);
+        const storedNextFree = data.nextFreeNameChangeAt?.toDate?.() || (data.nextFreeNameChangeAt ? new Date(data.nextFreeNameChangeAt) : null);
+        const lastNameChange = data.lastNameChangeAt?.toDate?.() || (data.lastNameChangeAt ? new Date(data.lastNameChangeAt) : null);
+        // Apply the 90-day rule to members whose previous record used the old six-month schedule.
+        const nextFree = lastNameChange ? new Date(lastNameChange.getTime() + 90 * 24 * 60 * 60 * 1000) : storedNextFree;
         const ownerNameExempt = isDiamondLoungeOwner();
         const freeNameChangeAvailable = !nextFree || nextFree <= new Date();
         const canChangeDisplayName = ownerNameExempt || freeNameChangeAvailable || purchasedNameChangePass;
