@@ -1128,7 +1128,11 @@ service cloud.firestore {
         return isMemberAccount()
           && request.auth.uid in resource.data.participants;
       }
-      allow read: if isParticipant();
+      // Incoming-call listener queries only by calleeUid, so Firestore can
+      // authorize that query without a composite index. Other reads remain
+      // restricted to the two call participants.
+      allow read: if isParticipant()
+        || (isMemberAccount() && request.auth.uid == resource.data.calleeUid);
       allow create: if isMemberAccount()
         && request.resource.data.keys().hasOnly(['callerUid','calleeUid','callerName','participants','callType','status','createdAt'])
         && request.resource.data.callerUid == request.auth.uid
