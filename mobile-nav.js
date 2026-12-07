@@ -29,7 +29,7 @@
   const startX = (event) => {
     if (!mobile() || event.touches.length !== 1) { start = null; return; }
     const touch = event.touches[0];
-    start = { x: touch.clientX, y: touch.clientY, open: isOpen(), at: Date.now() };
+    start = { x: touch.clientX, y: touch.clientY, open: isOpen(), target: event.target };
   };
   const finishX = (event) => {
     if (!start || !mobile() || !event.changedTouches.length) { start = null; return; }
@@ -39,7 +39,8 @@
     const origin = start;
     start = null;
     if (Math.abs(dx) < 52 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
-    if (!origin.open && dx > 0 && origin.x <= 42) setOpen(true);
+    const beganInConversation = !!(origin.target && origin.target.closest && origin.target.closest(".chat-area, .created-server-chat, #dmConversationView, #supportBotView"));
+    if (!origin.open && dx > 0 && (origin.x <= 72 || beganInConversation)) setOpen(true);
     else if (origin.open && dx < 0) setOpen(false);
   };
 
