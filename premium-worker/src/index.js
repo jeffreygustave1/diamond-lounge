@@ -57,8 +57,8 @@ async function changeName(req,env){
  const timestamp=profile&&profile.fields&&profile.fields.nextFreeNameChangeAt?profile.fields.nextFreeNameChangeAt.timestampValue:null;
  const nextAt=timestamp?new Date(timestamp):null,free=owner||!nextAt||nextAt.getTime()<=Date.now();
  let usedPass=false;
- if(!free){const ent=await firestoreDoc(env,"premiumEntitlements/"+encodeURIComponent(user.uid));if(!ent||!ent.fields||!ent.fields.nameChangePass||ent.fields.nameChangePass.booleanValue!==true)return json({error:"Your next free username change is not available yet. Purchase the $0.86 early-change pass to change it now.",nextFreeNameChangeAt:nextAt.toISOString()},403);usedPass=true;}
- const now=new Date(),nextFree=free&&!owner?new Date(now.getTime()+183*24*60*60*1000):nextAt;
+ if(!free){const ent=await firestoreDoc(env,"premiumEntitlements/"+encodeURIComponent(user.uid));if(!ent||!ent.fields||!ent.fields.nameChangePass||ent.fields.nameChangePass.booleanValue!==true)return json({error:"Your next free display-name change is not available yet. Purchase the $0.86 early-change pass to change it now.",nextFreeNameChangeAt:nextAt.toISOString()},403);usedPass=true;}
+ const now=new Date(),nextFree=free&&!owner?new Date(now.getTime()+90*24*60*60*1000):nextAt;
  const fields={displayName:{stringValue:name},lastNameChangeAt:{timestampValue:now.toISOString()}},mask=["displayName","lastNameChangeAt"];
  if(nextFree&&!owner){fields.nextFreeNameChangeAt={timestampValue:nextFree.toISOString()};mask.push("nextFreeNameChangeAt");}
  await patchFirestore(env,path,fields,mask);
