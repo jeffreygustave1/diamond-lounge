@@ -2799,16 +2799,55 @@ memberSearch?.addEventListener("input", () => {
         }
     }, 250);
 });
+function positionDmContactsPopover(host, button) {
+    const rect = button.getBoundingClientRect();
+    const margin = 12;
+    const width = Math.min(360, Math.max(220, window.innerWidth - margin * 2));
+    const maxHeight = Math.min(420, Math.floor(window.innerHeight * 0.65));
+    const left = Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin));
+    const belowTop = rect.bottom + 8;
+    const top = belowTop + maxHeight <= window.innerHeight - margin
+        ? belowTop
+        : Math.max(margin, rect.top - maxHeight - 8);
+    host.style.position = "fixed";
+    host.style.left = left + "px";
+    host.style.top = top + "px";
+    host.style.width = width + "px";
+    host.style.maxHeight = maxHeight + "px";
+    host.style.overflowY = "auto";
+    host.style.zIndex = "15000";
+}
+
+function closeDmContactsPopover() {
+    const host = document.getElementById("dmFriendRequests");
+    const button = document.getElementById("dmContactsButton");
+    if (!host || !button || host.dataset.open !== "true") return;
+    host.dataset.open = "";
+    host.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+}
+
 document.getElementById("dmContactsButton")?.addEventListener("click", () => {
     const host = document.getElementById("dmFriendRequests");
     const button = document.getElementById("dmContactsButton");
     if (!host || !button) return;
     const opening = host.dataset.open !== "true";
     host.dataset.open = opening ? "true" : "";
-    host.hidden = !opening;
     button.setAttribute("aria-expanded", String(opening));
     renderIncomingFriendRequests();
-    if (opening) host.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (opening && !host.hidden) positionDmContactsPopover(host, button);
+});
+
+document.addEventListener("pointerdown", event => {
+    if (event.target instanceof Element &&
+        !event.target.closest("#dmFriendRequests") &&
+        !event.target.closest("#dmContactsButton")) {
+        closeDmContactsPopover();
+    }
+});
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeDmContactsPopover();
 });
 
 memberSearch?.addEventListener("keydown", event => {
