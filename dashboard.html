@@ -838,7 +838,7 @@
             <h2 id="profileModalTitle">Edit your profile</h2>
 
             <p class="server-modal-description">
-                Your display name is managed by your sign-in account. Choose your profile picture, voice tags and cosmetics here.
+                Update your display name, profile picture, voice tags and personal cosmetics here.
             </p>
             <p><a href="account-linking.html">Manage linked sign-in methods (Google, email, phone)</a></p>
 
@@ -1010,6 +1010,17 @@
             </section>
             <form id="profileForm">
 
+                    <label for="profileDisplayName">DISPLAY NAME</label>
+                <input
+                    id="profileDisplayName"
+                    type="text"
+                    maxlength="30"
+                    minlength="2"
+                    autocomplete="nickname"
+                    placeholder="Choose your display name"
+                    required>
+                <p class="profile-badges-note">Your name appears on your profile and beside your messages. One free change every six months; an early change uses the $0.86 pass.</p>
+
                     <label for="profileBadgesInput">VOICE TAGS (OPTIONAL)</label>
                 <input
                     id="profileBadgesInput"
@@ -1063,7 +1074,7 @@
     </section>
 
     <!-- APPLICATION SCRIPTS: load each application module once -->
-    <script type="module" src="script.js?v=244"></script>
+    <script type="module" src="script.js?v=245"></script>
 <script type="module" src="watch-feature.js?v=62"></script>
 <script type="module" src="apps-center.js?v=5"></script>
 <script type="module" src="shared-apps.js?v=5"></script>
