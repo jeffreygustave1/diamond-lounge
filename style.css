@@ -10663,3 +10663,55 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     min-height: 0 !important;
   }
 }
+
+
+/* FINAL MOBILE DRAWER GEOMETRY — pin the profile dock to the visible viewport.
+@media (max-width: 900px) {
+  .dashboard.mobile-nav-open .mobile-sidebar {
+    position: fixed !important;
+    top: env(safe-area-inset-top, 0px) !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    display: grid !important;
+    grid-template-columns: 58px minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
+    padding: 0 0 env(safe-area-inset-bottom, 0px) !important;
+    box-sizing: border-box !important;
+  }
+
+  .dashboard.mobile-nav-open .mobile-sidebar > .servers {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .dashboard.mobile-nav-open .mobile-sidebar > #channelsSidebar {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+  }
+
+  .dashboard.mobile-nav-open .mobile-sidebar > .profile-card {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    align-self: stretch !important;
+    position: relative !important;
+    inset: auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    flex: none !important;
+    margin: 0 12px 0 !important;
+    box-sizing: border-box !important;
+  }
+}
