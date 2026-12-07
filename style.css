@@ -10818,3 +10818,38 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .dl-voice-device-status{margin:0;font-size:12px;line-height:1.5;opacity:.78}
 .dl-voice-device-actions{display:flex;gap:8px;flex-wrap:wrap}
 .dl-voice-device-actions button{flex:1 1 150px}
+
+
+/* Created-server channel list: keep the sidebar bounded to the available
+   workspace height and make the channel tree the dedicated vertical scroller. */
+#serverView:not([hidden]) > .created-server-workspace {
+  flex: 1 1 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+}
+#serverView:not([hidden]) .created-server-channel-panel {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+#serverView:not([hidden]) .created-server-channel-panel > .created-server-channel-tree {
+  display: block !important;
+  flex: 1 1 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-y !important;
+}
+#serverView:not([hidden]) .created-server-channel-tree > ul {
+  min-height: max-content !important;
+}
