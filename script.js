@@ -1572,7 +1572,7 @@ function loadMembers() {
                     fullName: String(data.fullName || data.name || displayName),
                     username: String(data.username || data.handle || ""),
                     email: String(data.email || ""),
-                    photoURL: String(data.photoURL || data.photoUrl || data.avatarURL || data.avatarUrl || data.profilePictureUrl || data.profileImageUrl || data.avatar || "")
+                    photoURL: String(data.picture || data.photoURL || data.photoUrl || data.avatarURL || data.avatarUrl || data.profilePictureUrl || data.profileImageUrl || data.avatar || "")
                 });
             }
         });
@@ -1639,28 +1639,35 @@ function loadMembers() {
         refresh();
     }, error => console.error("Friend list failed:", error)));
 
+    const conversationMessageStops = new Map();
+    stops.push(() => {
+        conversationMessageStops.forEach(stop => stop?.());
+        conversationMessageStops.clear();
+    });
     stops.push(onSnapshot(query(collection(db, "conversations"), where("participantUids", "array-contains", currentUser.uid)), snapshot => {
-        // Opening a member's chat creates an empty conversation shell. Do not
-        // treat that shell as a contact: only show a conversation after at
-        // least one real message exists in its messages subcollection.
-        const version = ++dmConversationDirectoryVersion;
-        const activeMessageContacts = new Set();
-        void Promise.all(snapshot.docs.map(async entry => {
+        // Conversation records are created before the first message and are
+        // not updated when messages arrive. Watch message subcollections so
+        // the contact list refreshes when the other member sends their first DM.
+        const liveIds = new Set(snapshot.docs.map(entry => entry.id));
+        for (const [id, stop] of conversationMessageStops) {
+            if (!liveIds.has(id)) {
+                stop?.();
+                conversationMessageStops.delete(id);
+            }
+        }
+        snapshot.docs.forEach(entry => {
+            if (conversationMessageStops.has(entry.id)) return;
             const other = (entry.data().participantUids || []).find(uid => uid !== currentUser.uid);
             if (!other) return;
-            try {
-                const recentMessages = await getDocs(query(
-                    collection(db, "conversations", entry.id, "messages"),
-                    limit(1)
-                ));
-                if (!recentMessages.empty) activeMessageContacts.add(other);
-            } catch (error) {
-                console.warn("Could not verify DM contact activity:", entry.id, error);
-            }
-        })).then(() => {
-            if (version !== dmConversationDirectoryVersion) return;
-            dmConversationUids = activeMessageContacts;
-            refresh();
+            const stop = onSnapshot(query(
+                collection(db, "conversations", entry.id, "messages"),
+                limit(1)
+            ), messageSnapshot => {
+                if (messageSnapshot.empty) dmConversationUids.delete(other);
+                else dmConversationUids.add(other);
+                refresh();
+            }, error => console.warn("Could not watch DM contact activity:", entry.id, error));
+            conversationMessageStops.set(entry.id, stop);
         });
     }, error => console.error("DM contact list failed:", error)));
 
@@ -1751,7 +1758,7 @@ async function openDmMemberProfile(member) {
             data = snapshot.exists() ? snapshot.data() : {};
             dmMemberProfileCache.set(member.uid, data);
         }
-        const photo = String(data.picture || data.photoURL || data.photoUrl || member.photoURL || "").trim();
+        const photo = String(data.picture || data.photoURL || data.photoUrl || data.avatarURL || data.avatarUrl || data.profilePictureUrl || data.profileImageUrl || data.avatar || member.photoURL || "").trim();
         if (photo) {
             const image = document.createElement("img");
             image.src = photo;
@@ -2108,7 +2115,17 @@ function renderMembers() {
 
         const avatar = document.createElement("span");
         avatar.className = "dm-member-avatar";
-        avatar.textContent = String(member.displayName || "M").trim().slice(0, 1).toUpperCase();
+        const avatarUrl = String(member.photoURL || "").trim();
+        if (avatarUrl) {
+            const image = document.createElement("img");
+            image.src = avatarUrl;
+            image.alt = "";
+            image.loading = "lazy";
+            image.referrerPolicy = "no-referrer";
+            avatar.appendChild(image);
+        } else {
+            avatar.textContent = String(member.displayName || "M").trim().slice(0, 1).toUpperCase();
+        }
         avatar.setAttribute("aria-hidden", "true");
         const name = document.createElement("span");
         name.className = "dm-channel-name";
@@ -2130,6 +2147,8 @@ function renderMembers() {
             void openConversation(member);
         });
         item.appendChild(button);
+        // Desktop right-click and mobile press/hold expose member actions here too.
+        attachDmMemberMenu(item, member);
 
         if(incomingRequest || outgoingRequest) {
             const requestActions=document.createElement("div");
