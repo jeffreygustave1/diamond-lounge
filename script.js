@@ -2437,8 +2437,14 @@ function renderIncomingFriendRequests() {
     const total = requests.length + dmRequests.length;
     const badge = document.getElementById("dmContactsCount");
     if (badge) { badge.textContent = total > 99 ? "99+" : String(total); badge.hidden = total === 0; }
-    host.hidden = total === 0 || host.dataset.open !== "true";
-    if (!total) return;
+    host.hidden = host.dataset.open !== "true";
+    if (!total) {
+        const empty = document.createElement("p");
+        empty.className = "dm-empty dl-requests-empty";
+        empty.textContent = "No pending friend or message requests.";
+        host.appendChild(empty);
+        return;
+    }
 
     const heading = document.createElement("h3");
     heading.className = "section-heading";
@@ -2794,13 +2800,15 @@ memberSearch?.addEventListener("input", () => {
     }, 250);
 });
 document.getElementById("dmContactsButton")?.addEventListener("click", () => {
-    const host=document.getElementById("dmFriendRequests"), button=document.getElementById("dmContactsButton");
-    if(!host||!button)return;
-    const opening=host.dataset.open!=="true";
-    host.dataset.open=opening?"true":"";
-    host.hidden=!opening||(dmIncomingFriendRequests.length+dmIncomingDmRequests.length===0);
-    button.setAttribute("aria-expanded",String(opening));
-    if(opening&&host.hidden&&dmStatus)dmStatus.textContent="You have no pending requests.";
+    const host = document.getElementById("dmFriendRequests");
+    const button = document.getElementById("dmContactsButton");
+    if (!host || !button) return;
+    const opening = host.dataset.open !== "true";
+    host.dataset.open = opening ? "true" : "";
+    host.hidden = !opening;
+    button.setAttribute("aria-expanded", String(opening));
+    renderIncomingFriendRequests();
+    if (opening) host.scrollIntoView({ behavior: "smooth", block: "nearest" });
 });
 
 memberSearch?.addEventListener("keydown", event => {
