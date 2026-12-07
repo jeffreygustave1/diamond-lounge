@@ -1622,8 +1622,26 @@ function loadMembers() {
     };
 
     // Account-level contact records are authoritative across browsers/devices.
+    // Migrate the prior browser-only contact list once, without re-importing
+    // contacts that a member later deliberately clears.
+    const legacyPinnedContacts = new Set(dmPinnedContactUids);
+    let legacyContactsMigrated = false;
     stops.push(onSnapshot(collection(db, "dmContacts", currentUser.uid, "members"), snapshot => {
         const accountContacts = new Set(snapshot.docs.map(entry => entry.id));
+        if (!legacyContactsMigrated) {
+            legacyContactsMigrated = true;
+            legacyPinnedContacts.forEach(uid => {
+                if (uid && !accountContacts.has(uid)) {
+                    setDoc(doc(db, "dmContacts", currentUser.uid, "members", uid), {
+                        ownerUid: currentUser.uid,
+                        memberUid: uid,
+                        updatedAt: serverTimestamp()
+                    }, { merge: true }).catch(error => console.warn("Legacy contact migration failed:", uid, error));
+                    accountContacts.add(uid);
+                }
+            });
+            legacyPinnedContacts.clear();
+        }
         dmPinnedContactUids = accountContacts;
         persistDmPinnedContacts();
         refresh();
