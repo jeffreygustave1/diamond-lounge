@@ -10770,3 +10770,10 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .dl-voice-invite-notice-actions button{padding:7px 12px;border:1px solid rgba(104,155,220,.3);border-radius:9px;background:rgba(220,236,255,.82);color:#20334d;font:inherit;font-size:12px;cursor:pointer}
 .dl-voice-invite-notice-actions button:first-child{font-weight:750}
 @media(max-width:600px){.dl-voice-invite-notifications{top:10px;right:10px;width:calc(100vw - 20px)}.dl-voice-invite-list{max-height:34vh}}
+
+
+/* Contacts requests open as a compact popover anchored to the CONTACTS control. */
+.dl-friend-requests{position:fixed;z-index:15000;box-sizing:border-box;width:min(360px,calc(100vw - 24px));max-height:65vh;overflow-y:auto;margin:0!important;padding:12px;border:1px solid rgba(112,164,226,.38);border-radius:16px;background:rgba(245,250,255,.96);color:#20334d;box-shadow:0 18px 55px rgba(19,43,76,.24);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.dl-friend-requests[hidden]{display:none!important}
+.dl-friend-requests .section-heading{margin:0 0 8px;color:#31547d}
+.dl-friend-requests .dl-empty{margin:4px 2px;color:#49627e}
