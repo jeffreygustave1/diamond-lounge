@@ -5585,9 +5585,22 @@ document.querySelectorAll("[data-server-menu-action]").forEach(button => button.
 
 let defaultVoiceChatStop = null;
 
+
+// Keep guest voice-channel chat guidance inside the Diamond Lounge interface;
+// guests may join voice audio, but messaging requires a member account.
+document.getElementById("guestVoiceChatNoticeOk")?.addEventListener("click", () => {
+    const notice = document.getElementById("guestVoiceChatNotice");
+    if (notice) notice.hidden = true;
+});
+
 function openDefaultVoiceChat(channelName) {
     if (!currentUser || isGuestAccount()) {
-        alert("Create an account or sign in to use voice channel chat.");
+        const notice = document.getElementById("guestVoiceChatNotice");
+        const ok = document.getElementById("guestVoiceChatNoticeOk");
+        if (notice) {
+            notice.hidden = false;
+            ok?.focus();
+        }
         return;
     }
 
