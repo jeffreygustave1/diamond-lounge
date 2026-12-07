@@ -10365,3 +10365,14 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .dl-friend-request-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:0 0 auto;flex-wrap:wrap}
 .dl-friend-request-actions button{min-height:32px;padding:6px 10px;border-radius:9px}
 @media(max-width:520px){.dl-friend-request-row{align-items:flex-start;flex-wrap:wrap}.dl-friend-request-identity{padding-top:3px}.dl-friend-request-actions{width:100%;padding-left:51px;justify-content:flex-start}}
+
+
+/* Profile image integrity: keep the complete saved crop visible in the dock and preview. */
+#myProfilePicture.member-picture{background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important}
+#profileModal .profile-modal-preview img{object-fit:contain!important}
+#profileModal .crop-frame img{object-fit:contain!important}
+#profileModal #profileForm{grid-template-columns:minmax(0,1fr)!important}
+#profileModal #profileForm>label,#profileModal #profileForm>input,#profileModal #profileForm>.profile-badges-note{grid-column:1/-1!important}
+#profileModal #profileForm>input{box-sizing:border-box!important}
+#profileModal #profileForm .server-modal-actions{grid-column:1/-1!important}
+@media(max-width:600px){#profileModal .profile-modal-preview{width:132px;height:132px}}
