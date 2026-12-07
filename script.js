@@ -1538,6 +1538,9 @@ window.addEventListener("scroll", positionDefaultServerMenu, true);
 function loadMembers() {
     if (!dmMemberList || !currentUser) return;
     stopMemberListener();
+    dmConversationUids = new Set();
+    dmConversationMessageUids = new Set();
+    dmConversationDirectoryVersion++;
     const stops = [];
     const refresh = () => {
         renderMembers();
@@ -1634,7 +1637,7 @@ function loadMembers() {
             try {
                 const recentMessages = await getDocs(query(
                     collection(db, "conversations", entry.id, "messages"),
-                    limitToLast(1)
+                    limit(1)
                 ));
                 if (!recentMessages.empty) activeMessageContacts.add(other);
             } catch (error) {
