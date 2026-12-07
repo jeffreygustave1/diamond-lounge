@@ -105,15 +105,8 @@ const BRAND_DIAMOND_OPTIONS = ["gold", "silver", "pink"];
 function applyBrandDiamond(key, announce = false) {
     const selected = BRAND_DIAMOND_OPTIONS.includes(key) ? key : "gold";
     try { localStorage.setItem("diamond-lounge-brand-diamond", selected); } catch {}
-    const animatedLogo = `/diamond-${selected}.svg?v=1`;
-    document.querySelectorAll('img[src="diamond.gif"]:not(#profilePreviewImage):not(#dlShopPreviewImage)').forEach(image => {
-        image.dataset.brandDiamondLogo = "true";
-    });
-    document.querySelectorAll('img[data-brand-diamond-logo="true"], .workspace-gem, .rail-gem, .default-server-open-gem, .dl-ai-assistant-gem, #dmHomeButton img').forEach(image => {
-        image.src = animatedLogo;
-    });
-    const favicon = document.querySelector('link[rel="icon"]');
-    if (favicon) favicon.href = animatedLogo;
+    // This preference affects ONLY the installable home-screen app icon.
+    // Never replace or recolor any diamond/logo inside the website itself.
     const appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
     if (appleIcon) appleIcon.href = selected === "gold" ? "/diamond-app-icon.png?v=2" : `/diamond-app-icon-${selected}.png?v=1`;
     const manifest = document.querySelector('link[rel="manifest"]');
@@ -124,13 +117,12 @@ function applyBrandDiamond(key, announce = false) {
         button.setAttribute("aria-pressed", String(active));
     });
     const status = document.getElementById("dlBrandDiamondStatus");
-    if (status && announce) status.textContent = `${selected === "gold" ? "Gold Brilliant" : selected === "silver" ? "Silver Princess" : "Pink Heart"} selected. Your website logo has updated. Remove and re-add the home-screen shortcut to refresh its icon.`;
+    if (status && announce) status.textContent = `${selected === "gold" ? "Gold Brilliant" : selected === "silver" ? "Silver Princess" : "Pink Heart"} selected for your home-screen app icon. Your website appearance is unchanged. Remove and re-add the home-screen shortcut to refresh its icon.`;
 }
 document.querySelectorAll(".dl-brand-diamond-choice").forEach(button => {
     button.addEventListener("click", () => applyBrandDiamond(button.dataset.brandDiamond, true));
 });
 applyBrandDiamond((() => { try { return localStorage.getItem("diamond-lounge-brand-diamond"); } catch { return "gold"; } })());
-
 
 // Prevent decorative workspace gems from intercepting clicks.
 document.querySelectorAll(".workspace-gem").forEach((gem) => {
