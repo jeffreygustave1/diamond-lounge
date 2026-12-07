@@ -8067,7 +8067,8 @@ window.logout = logoutUser;
         const emoji = makeTool("☻", "Emoji picker", "dl-composer-emoji");
         toolbar.append(gift, gif, sticker, emoji);
 
-        form.insertBefore(plus, input);
+        // Keep the attachment control beside the message field, not in a separate leading slot.
+        form.insertBefore(plus, submit);
         form.insertBefore(toolbar, submit);
 
         plus.addEventListener("click", event => {
