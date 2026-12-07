@@ -572,3 +572,63 @@
   .created-server-voice-sidebar-members { padding-left: 28px; gap: 6px; }
   .created-server-voice-sidebar-card { padding-right: 7px; }
 }
+
+
+/* MOBILE VIEWPORT FIT — keep the app at the device's real CSS-pixel width.
+   Fixed desktop sidebar minimums must never widen the mobile layout viewport. */
+@media (max-width: 900px) {
+  html,
+  body {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+    -webkit-text-size-adjust: 100% !important;
+    text-size-adjust: 100% !important;
+  }
+
+  .dashboard {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .mobile-sidebar {
+    width: min(351px, 100vw) !important;
+    min-width: 0 !important;
+    max-width: 100vw !important;
+    flex: 0 0 min(351px, 100vw) !important;
+    grid-template-columns: 76px minmax(0, 1fr) !important;
+  }
+
+  .mobile-sidebar > .servers,
+  .mobile-sidebar > #channelsSidebar,
+  .mobile-sidebar > .profile-card,
+  .dashboard > .chat-area,
+  #dmConversationView,
+  #dmMessages,
+  #dmMessageForm,
+  #dmMessageInput {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .mobile-sidebar > #channelsSidebar {
+    width: auto !important;
+  }
+
+  .dashboard > .chat-area {
+    flex: 1 1 0 !important;
+    width: auto !important;
+  }
+
+  #dmMessageForm {
+    width: 100% !important;
+  }
+
+  #dmMessageInput {
+    font-size: 16px !important;
+  }
+}
