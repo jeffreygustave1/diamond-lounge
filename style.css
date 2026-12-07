@@ -10268,3 +10268,8 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .dl-ai-voice-pack{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:7px;margin:9px 0;padding:10px;border:1px solid rgba(145,193,222,.18);border-radius:11px;background:rgba(255,255,255,.035)}
 .dl-ai-voice-pack strong,.dl-ai-voice-pack span{grid-column:1/-1}.dl-ai-voice-pack strong{color:#f1d7a0;font-size:12px}.dl-ai-voice-pack span{font-size:11px;color:#b9cbd8}.dl-ai-voice-pack button{font-size:10px;padding:7px 8px!important}
 @media(max-width:480px){.dl-ai-voice-pack{grid-template-columns:1fr 1fr}.dl-ai-voice-pack button{width:100%}}
+
+/* Dedicated speech cancellation control */
+#diamondAssistantStopTalking{border:1px solid rgba(242,190,145,.4);background:rgba(173,105,71,.13);color:#ffe5d4}
+#diamondAssistantStopTalking:hover{background:rgba(173,105,71,.25);border-color:rgba(255,206,165,.7)}
+#diamondAssistantStopTalking:active{transform:scale(.97)}
