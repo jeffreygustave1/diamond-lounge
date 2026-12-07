@@ -10927,3 +10927,43 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     max-width:175px !important;
   }
 }
+
+
+/* DIAMOND LOUNGE — clear champagne-gold glass for guest notices */
+.dl-guest-kick-backdrop {
+  background: radial-gradient(ellipse at 50% 38%, rgba(239,210,151,.20), transparent 58%), rgba(16,22,32,.30) !important;
+  backdrop-filter: blur(22px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+}
+.dl-guest-kick-card,
+#guestVoiceKickDialog .dl-guest-kick-card {
+  border: 1px solid rgba(213,177,103,.78) !important;
+  background: linear-gradient(145deg, rgba(255,255,255,.78), rgba(255,249,235,.58) 54%, rgba(238,229,208,.48)) !important;
+  color: #26364b !important;
+  box-shadow: 0 24px 78px rgba(12,22,38,.24), 0 0 30px rgba(206,169,96,.20), inset 0 1px 0 rgba(255,255,255,.92) !important;
+  backdrop-filter: blur(30px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(170%) !important;
+}
+.dl-guest-kick-eyebrow {
+  color: #9a7433 !important;
+  text-shadow: 0 1px 10px rgba(218,183,113,.18) !important;
+}
+.dl-guest-kick-card h2 { color: #24364d !important; }
+.dl-guest-kick-card p { color: rgba(37,52,72,.88) !important; }
+.dl-guest-kick-ok {
+  border: 1px solid rgba(181,143,68,.72) !important;
+  background: linear-gradient(135deg, rgba(232,207,151,.88), rgba(201,166,101,.82)) !important;
+  color: #29384b !important;
+  box-shadow: 0 8px 24px rgba(137,102,42,.18), inset 0 1px 0 rgba(255,255,255,.72) !important;
+}
+.dl-guest-kick-ok span {
+  border: 1px solid rgba(255,255,255,.62) !important;
+  background: rgba(255,255,255,.20) !important;
+  color: #29384b !important;
+}
+#guestVoiceKickDialog .dl-guest-kick-ok img,
+#guestVoiceChatNotice .dl-guest-kick-ok img { opacity: .22 !important; }
+.dl-guest-kick-ok:focus-visible {
+  outline: 3px solid rgba(188,148,71,.85) !important;
+  outline-offset: 3px !important;
+}
