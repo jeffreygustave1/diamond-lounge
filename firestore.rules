@@ -543,6 +543,31 @@ service cloud.firestore {
       }
     }
 
+    match /voiceInvites/{inviteId} {
+      allow get: if request.auth != null && request.auth.uid == resource.data.recipientUid;
+      allow list: if request.auth != null && request.auth.uid == resource.data.recipientUid;
+      allow create: if isMemberAccount()
+        && request.resource.data.keys().hasOnly(['serverId','channelId','channelName','channelType','senderUid','recipientUid','senderName','serverName','createdAt'])
+        && request.resource.data.serverId is string
+        && request.resource.data.channelId is string
+        && request.resource.data.channelName is string
+        && request.resource.data.channelType == 'voice'
+        && request.resource.data.senderUid == request.auth.uid
+        && request.resource.data.recipientUid is string
+        && request.resource.data.recipientUid != request.auth.uid
+        && request.resource.data.senderName is string
+        && request.resource.data.serverName is string
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/servers/$(request.resource.data.serverId))
+        && request.auth.uid in get(/databases/$(database)/documents/servers/$(request.resource.data.serverId)).data.memberUids
+        && request.resource.data.recipientUid in get(/databases/$(database)/documents/servers/$(request.resource.data.serverId)).data.memberUids
+        && exists(/databases/$(database)/documents/servers/$(request.resource.data.serverId)/channels/$(request.resource.data.channelId))
+        && get(/databases/$(database)/documents/servers/$(request.resource.data.serverId)/channels/$(request.resource.data.channelId)).data.type == 'voice';
+      allow update: if false;
+      allow delete: if request.auth != null
+        && (request.auth.uid == resource.data.recipientUid || request.auth.uid == resource.data.senderUid);
+    }
+
     match /inviteCodes/{inviteCode} {
       allow get: if request.auth != null;
       allow list: if false;
