@@ -606,3 +606,13 @@ body.auth-page {
 @media(max-width:560px) {
     .landing-support-panel { right:12px;bottom:12px;width:calc(100vw - 24px);height:min(560px,calc(100dvh - 24px)); }
 }
+
+/* Native details/summary launcher: popup opens even if page JavaScript is unavailable */
+.landing-support-widget { display:inline-block; position:relative; }
+.landing-support-widget > summary { list-style:none; }
+.landing-support-widget > summary::-webkit-details-marker { display:none; }
+.landing-support-widget[open] > .landing-support-backdrop { display:block !important; }
+.landing-support-widget:not([open]) > .landing-support-backdrop { display:none !important; }
+.landing-support-widget[open] .landing-support-panel { display:flex !important; }
+.landing-support-widget:not([open]) .landing-support-panel { display:none !important; }
+.landing-support-widget .landing-support-close { cursor:pointer; }
