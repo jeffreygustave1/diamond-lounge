@@ -10335,3 +10335,20 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .default-server-action.default-server-ai-action .dl-ai-assistant-dot {
   box-shadow: none !important;
 }
+
+
+/* DM member long-press: prevent browser text selection/callout over rows and menus. */
+.dm-member-list,
+.dm-member-list *,
+.dm-contact-list,
+.dm-contact-list *,
+.dl-dm-member-menu,
+.dl-dm-member-menu * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+.dl-dm-member-menu {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
