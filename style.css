@@ -10352,3 +10352,16 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
+
+
+/* Incoming friend requests: compact, full-width Diamond Lounge glass cards. */
+.dl-friend-requests{display:grid;gap:10px;margin:12px 0 16px;min-width:0}
+.dl-friend-requests[hidden]{display:none!important}
+.dl-friend-request-row{display:flex;align-items:center;gap:11px;min-width:0;padding:11px 12px;border:1px solid rgba(214,184,119,.28);border-radius:14px;background:rgba(255,255,255,.055);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.dl-friend-request-avatar{width:40px;height:40px;flex:0 0 40px}
+.dl-friend-request-identity{display:flex;flex:1 1 auto;flex-direction:column;gap:3px;min-width:0}
+.dl-friend-request-identity strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl-friend-request-identity small{opacity:.72;font-size:11px}
+.dl-friend-request-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:0 0 auto;flex-wrap:wrap}
+.dl-friend-request-actions button{min-height:32px;padding:6px 10px;border-radius:9px}
+@media(max-width:520px){.dl-friend-request-row{align-items:flex-start;flex-wrap:wrap}.dl-friend-request-identity{padding-top:3px}.dl-friend-request-actions{width:100%;padding-left:51px;justify-content:flex-start}}
