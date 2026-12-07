@@ -1486,11 +1486,42 @@ function loadMessages(channelName) {
     );
 }
 
+function handleDiamondBotCommand(rawCommand) {
+    const command = rawCommand.trim().toLowerCase().replace(/\\s+/g, " ");
+    if (!command.startsWith("/diamond")) return false;
+
+    const parts = command.split(" ");
+    const action = parts[1] || "help";
+    const replies = {
+        help: "Commands: /diamond help · /diamond status · /diamond join · /diamond leave · /diamond play · /diamond stop",
+        status: "Command system is active. Voice runtime is not connected yet, so DIAMOND BOT is not currently in a voice channel.",
+        join: "Voice joining is not available yet. The real-time voice bot runtime still needs to be connected; no fake participant will be shown.",
+        leave: "DIAMOND BOT is not connected to a voice channel.",
+        play: "Playback is unavailable until the real DIAMOND BOT voice runtime is connected.",
+        stop: "There is no DIAMOND BOT audio session running."
+    };
+    const reply = replies[action] || "I don't recognize that command. Try /diamond help.";
+    const message = document.createElement("article");
+    message.className = "message diamond-bot-command-reply";
+    const author = document.createElement("strong");
+    author.textContent = "💎 DIAMOND BOT";
+    const body = document.createElement("span");
+    body.textContent = ": " + reply;
+    message.append(author, body);
+    messagesElement?.appendChild(message);
+    if (messagesElement) messagesElement.scrollTop = messagesElement.scrollHeight;
+    input.value = "";
+    clearChatReply("public");
+    input.focus();
+    return true;
+}
+
 async function sendMessage() {
     if (!currentUser || isGuestAccount() || !input || !sendButton || !activeTextChannel) return;
 
     const text = input.value.trim();
     if (!text) return;
+    if (handleDiamondBotCommand(text)) return;
 
     sendButton.disabled = true;
 
