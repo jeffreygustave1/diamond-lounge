@@ -4441,11 +4441,14 @@ button {
 }
 
 
-/* Mobile navigation is gesture-only; suppress iOS horizontal navigation bounce. */
+/* Mobile navigation is gesture-only. Allow horizontal drawer swipes as well
+   as vertical scrolling; pan-y alone prevents iOS from recognizing column swipes. */
 @media (max-width: 900px) {
   .mobile-menu-button { display: none !important; }
   html, body { overscroll-behavior-x: none; }
-  .dashboard, .chat-area, .mobile-sidebar { touch-action: pan-y; }
+  .dashboard, .chat-area, .mobile-sidebar {
+    touch-action: pan-x pan-y !important;
+  }
 }
 
 
