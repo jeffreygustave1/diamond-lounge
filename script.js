@@ -2487,11 +2487,17 @@ function renderMembers() {
         dmIncomingFriendRequests.some(request => request.senderUid === uid) ||
         dmOutgoingFriendUids.has(uid)
     );
-    const visible = visibleIds.map(uid => byUid.get(uid)).filter(Boolean);
+    const visible = visibleIds.map(uid => byUid.get(uid) || {
+        uid,
+        displayName: "Diamond Lounge member",
+        fullName: "Diamond Lounge member",
+        username: "",
+        photoURL: ""
+    });
 
-    // Some legacy accounts have a conversation/request but no entry in the
-    // directory snapshot yet. Hydrate those individual profiles so contacts
-    // don't vanish simply because the full directory is late or incomplete.
+    // Render a stable placeholder immediately, then hydrate the member profile.
+    // A delayed or incomplete directory snapshot must never make a saved contact
+    // disappear or show the empty-state message.
     visibleIds.forEach(uid => {
         if (byUid.has(uid) || dmContactProfileFetches.has(uid)) return;
         dmContactProfileFetches.add(uid);
@@ -2708,90 +2714,53 @@ async function sendOrAcceptDmFriendRequest(member) {
     }
     if (dmFriendUids.has(member.uid)) return "friends";
 
-    const requests = collection(db, "friendRequests");
-    // Query only documents the signed-in user is allowed to read. A getDoc()
-    // against a missing request document is denied by the current rules.
-    const [incomingSnapshot, outgoingSnapshot] = await Promise.all([
-        getDocs(query(requests, where("recipientUid", "==", currentUser.uid))),
-        getDocs(query(requests, where("senderUid", "==", currentUser.uid)))
-    ]);
-    const incoming = incomingSnapshot.docs.find(entry => entry.data()?.senderUid === member.uid);
-    const outgoing = outgoingSnapshot.docs.find(entry => entry.data()?.recipientUid === member.uid);
     const pairId = getConversationId(currentUser.uid, member.uid);
-
     const requestRef = doc(db, "friendRequests", pairId);
     const friendshipRef = doc(db, "friendships", pairId);
+    let outcome = "sent";
 
-    // If both members send requests, that is mutual intent: complete the
-    // friendship instead of leaving one request hidden behind the same pair ID.
-    if (incoming) {
-        await setDoc(friendshipRef, {
-            participants: [currentUser.uid, member.uid].sort(),
-            initiatedBy: currentUser.uid,
-            createdAt: serverTimestamp()
-        });
-        await deleteDoc(requestRef);
-        await deleteDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid)).catch(() => {});
-        dmFriendUids.add(member.uid);
-        dmIncomingFriendRequests = dmIncomingFriendRequests.filter(item => item.id !== pairId);
-        pinDmContact(member.uid);
-        return "friends";
-    }
-    if (outgoing) {
-        dmOutgoingFriendUids.add(member.uid);
-        pinDmContact(member.uid);
-        return "already-sent";
-    }
-
-    try {
-        await setDoc(requestRef, {
+    // One deterministic document per pair plus a transaction prevents two
+    // members' near-simultaneous requests from overwriting each other.
+    await runTransaction(db, async transaction => {
+        const requestSnapshot = await transaction.get(requestRef);
+        if (requestSnapshot.exists()) {
+            const request = requestSnapshot.data() || {};
+            if (request.senderUid === currentUser.uid && request.recipientUid === member.uid) {
+                outcome = "already-sent";
+                return;
+            }
+            if (request.senderUid === member.uid && request.recipientUid === currentUser.uid) {
+                transaction.set(friendshipRef, {
+                    participants: [currentUser.uid, member.uid].sort(),
+                    initiatedBy: currentUser.uid,
+                    createdAt: serverTimestamp()
+                });
+                transaction.delete(requestRef);
+                outcome = "friends";
+                return;
+            }
+            throw new Error("There is already a different friend request for this pair. Refresh and try again.");
+        }
+        transaction.set(requestRef, {
             senderUid: currentUser.uid,
             recipientUid: member.uid,
             createdAt: serverTimestamp()
         });
-        await deleteDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid)).catch(() => {});
-        pinDmContact(member.uid);
-        dmOutgoingFriendUids.add(member.uid);
-        return "sent";
-    } catch (sendError) {
-        // Another device may have created the reverse request at the same
-        // moment. Re-read the permitted recipient query and resolve the
-        // simultaneous request as a mutual friendship.
-        const [latestIncoming, latestOutgoing, latestFriendships] = await Promise.all([
-            getDocs(query(requests, where("recipientUid", "==", currentUser.uid))),
-            getDocs(query(requests, where("senderUid", "==", currentUser.uid))),
-            getDocs(query(collection(db, "friendships"), where("participants", "array-contains", currentUser.uid)))
-        ]);
-        const reverse = latestIncoming.docs.find(entry => entry.data()?.senderUid === member.uid);
-        const alreadyOutgoing = latestOutgoing.docs.some(entry => entry.data()?.recipientUid === member.uid);
-        const alreadyFriends = latestFriendships.docs.some(entry => (entry.data()?.participants || []).includes(member.uid));
-        if (alreadyFriends) {
-            dmFriendUids.add(member.uid);
-            pinDmContact(member.uid);
-            return "friends";
-        }
-        if (reverse) {
-            await setDoc(friendshipRef, {
-                participants: [currentUser.uid, member.uid].sort(),
-                initiatedBy: currentUser.uid,
-                createdAt: serverTimestamp()
-            });
-            await deleteDoc(requestRef);
-            await deleteDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid)).catch(() => {});
-            dmFriendUids.add(member.uid);
-            dmIncomingFriendRequests = dmIncomingFriendRequests.filter(item => item.id !== pairId);
-            pinDmContact(member.uid);
-            return "friends";
-        }
-        if (alreadyOutgoing) {
-            dmOutgoingFriendUids.add(member.uid);
-            pinDmContact(member.uid);
-            return "already-sent";
-        }
-        throw sendError;
-    }
-}
+        outcome = "sent";
+    });
 
+    await deleteDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid)).catch(() => {});
+    pinDmContact(member.uid);
+    if (outcome === "friends") {
+        dmFriendUids.add(member.uid);
+        dmIncomingFriendRequests = dmIncomingFriendRequests.filter(item => item.senderUid !== member.uid);
+        dmOutgoingFriendUids.delete(member.uid);
+    } else {
+        dmOutgoingFriendUids.add(member.uid);
+    }
+    renderMembers();
+    return outcome;
+}
 function getConversationId(firstUid, secondUid) {
     return [firstUid, secondUid].sort().join("_");
 }
