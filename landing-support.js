@@ -20,8 +20,25 @@
     if(started)return;started=true;
     addMessage("Welcome to Diamond Lounge. I'm Diamond Support 💎. I can help with signing in, creating an account, password resets, and getting started. What can I help you with?");
   }
+  function positionPanel(){
+    if(!openButton||!panel)return;
+    const rect=openButton.getBoundingClientRect();
+    const margin=12;
+    const width=Math.min(390,window.innerWidth-margin*2);
+    const left=Math.max(margin,Math.min(rect.left,window.innerWidth-width-margin));
+    let top=rect.bottom+8;
+    const available=window.innerHeight-top-margin;
+    if(available<260)top=Math.max(margin,rect.top-Math.min(560,window.innerHeight-margin*2)-8);
+    panel.style.position="fixed";
+    panel.style.right="auto";
+    panel.style.bottom="auto";
+    panel.style.left=left+"px";
+    panel.style.top=top+"px";
+    panel.style.width=width+"px";
+    panel.style.maxHeight="calc(100dvh - "+(top+margin)+"px)";
+  }
   function open(){
-    previousFocus=document.activeElement;backdrop.hidden=false;start();input.focus();
+    previousFocus=document.activeElement;backdrop.hidden=false;positionPanel();start();input.focus();
   }
   function close(){
     backdrop.hidden=true;if(previousFocus&&previousFocus.focus)previousFocus.focus();
@@ -48,6 +65,8 @@
   openButton.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();open();});
   // Delegated fallback keeps the launcher working if homepage scripts re-render the header.
   document.addEventListener("click",e=>{const trigger=e.target&&e.target.closest?e.target.closest("#landingSupportOpen"):null;if(trigger&&backdrop.hidden){e.preventDefault();open();}});
+  window.addEventListener("resize",()=>{if(!backdrop.hidden)positionPanel();});
+  window.addEventListener("scroll",()=>{if(!backdrop.hidden)positionPanel();},true);
   closeButton?.addEventListener("click",close);
   document.addEventListener("pointerdown",e=>{if(backdrop.hidden)return;if(!backdrop.querySelector("#landingSupportPanel")?.contains(e.target)&&e.target!==openButton&&!openButton.contains(e.target))close();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!backdrop.hidden)close();});
