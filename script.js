@@ -278,7 +278,11 @@ function pinDmContact(uid) {
         memberUid: uid,
         updatedAt: serverTimestamp()
     }, { merge: true }).catch(error => {
-        console.warn("Could not sync DM contact to account:", uid, error);
+        console.error("Could not sync DM contact to account:", uid, error);
+        if (dmStatus) {
+            dmStatus.textContent = "Contact sync failed (" + (error.code || error.message || "unknown error") + ").";
+            dmStatus.classList.add("error");
+        }
     });
 }
 
@@ -1642,7 +1646,7 @@ function loadMembers() {
             });
             legacyPinnedContacts.clear();
         }
-        dmPinnedContactUids = accountContacts;
+        dmPinnedContactUids = new Set([...dmPinnedContactUids, ...accountContacts]);
         persistDmPinnedContacts();
         refresh();
     }, error => {
