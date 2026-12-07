@@ -10748,3 +10748,25 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .dl-request-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:rgba(87,153,235,.22);border:1px solid rgba(120,181,255,.48);color:#eaf5ff;font-size:10px;letter-spacing:0;font-weight:800;text-shadow:none}
 .dl-request-count[hidden]{display:none!important}
 .dl-dm-request-row{border-color:rgba(111,177,255,.3)}
+
+
+/* Voice-channel member invites and incoming invitation notices. */
+.dl-voice-invite-members{display:flex;flex-direction:column;gap:10px;margin:12px 0 18px;padding:12px;border:1px solid rgba(112,164,226,.24);border-radius:14px;background:rgba(224,238,255,.38)}
+.dl-voice-invite-search{width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid rgba(105,158,225,.3);border-radius:11px;background:rgba(255,255,255,.84);color:#20334d;font:inherit}
+.dl-voice-invite-list{display:flex;flex-direction:column;gap:7px;max-height:260px;overflow:auto}
+.dl-voice-invite-member{display:flex;align-items:center;gap:10px;min-width:0;padding:8px;border:1px solid rgba(125,169,224,.18);border-radius:11px;background:rgba(255,255,255,.58)}
+.dl-voice-invite-avatar{display:grid;place-items:center;flex:none;width:36px;height:36px;overflow:hidden;border-radius:50%;background:linear-gradient(145deg,#e7f2ff,#bcd7fa);color:#24466f;font-weight:800}
+.dl-voice-invite-avatar img{width:100%;height:100%;object-fit:cover}
+.dl-voice-invite-identity{display:flex;flex:1;flex-direction:column;min-width:0;color:#20334d}
+.dl-voice-invite-identity strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.dl-voice-invite-identity small{opacity:.68;font-size:11px}
+.dl-voice-invite-member button{flex:none}
+.dl-voice-invite-notifications{position:fixed;z-index:12000;top:16px;right:16px;display:flex;flex-direction:column;gap:10px;width:min(340px,calc(100vw - 32px));pointer-events:none}
+.dl-voice-invite-notifications[hidden]{display:none!important}
+.dl-voice-invite-notice{display:flex;flex-direction:column;gap:7px;padding:13px;border:1px solid rgba(111,170,240,.48);border-radius:15px;background:rgba(246,250,255,.96);color:#20334d;box-shadow:0 12px 34px rgba(25,54,91,.2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);pointer-events:auto}
+.dl-voice-invite-notice strong{font-size:13px}
+.dl-voice-invite-notice span{font-size:12px;opacity:.8}
+.dl-voice-invite-notice-actions{display:flex;gap:8px}
+.dl-voice-invite-notice-actions button{padding:7px 12px;border:1px solid rgba(104,155,220,.3);border-radius:9px;background:rgba(220,236,255,.82);color:#20334d;font:inherit;font-size:12px;cursor:pointer}
+.dl-voice-invite-notice-actions button:first-child{font-weight:750}
+@media(max-width:600px){.dl-voice-invite-notifications{top:10px;right:10px;width:calc(100vw - 20px)}.dl-voice-invite-list{max-height:34vh}}
