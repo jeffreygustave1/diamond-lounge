@@ -1812,9 +1812,10 @@ function openDmMemberMenu(member, x, y) {
         ["Copy User ID", "copy-user-id"]
     ];
     if (!isSelf) {
+        const hasOutgoingRequest = dmOutgoingFriendUids.has(member.uid);
         actions.push([
-            isFriend ? "Remove friend" : (dmOutgoingFriendUids.has(member.uid) ? "Request sent" : "Add friend"),
-            isFriend ? "remove-friend" : "add-friend"
+            isFriend ? "Remove friend" : (hasOutgoingRequest ? "Cancel friend request" : "Add friend"),
+            isFriend ? "remove-friend" : (hasOutgoingRequest ? "cancel-friend-request" : "add-friend")
         ]);
         actions.push(["Send DMs", "send-dm"]);
         actions.push([dmHiddenUids.has(member.uid) ? "Stop ignoring" : "Ignore", dmHiddenUids.has(member.uid) ? "unignore" : "ignore"]);
@@ -1845,6 +1846,13 @@ function openDmMemberMenu(member, x, y) {
                         : result === "already-sent" ? "Friend request already sent." : "Friend request sent.";
                 } else if (action === "remove-friend") {
                     await deleteDoc(doc(db, "friendships", pairId));
+                } else if (action === "cancel-friend-request") {
+                    await deleteDoc(doc(db, "friendRequests", pairId));
+                    dmOutgoingFriendUids.delete(member.uid);
+                    if (dmStatus) {
+                        dmStatus.textContent = "Friend request cancelled.";
+                        dmStatus.classList.remove("error");
+                    }
                 } else if (action === "send-dm") {
                     await deleteDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid)).catch(() => {});
                     await openConversation(member);
@@ -2159,53 +2167,8 @@ function renderMembers() {
         // Desktop right-click and mobile press/hold expose member actions here too.
         attachDmMemberMenu(item, member);
 
-        if(incomingRequest || outgoingRequest) {
-            const requestActions=document.createElement("div");
-            requestActions.className="dm-contact-request-actions";
-            const makeAction=(label,handler,kind="")=>{
-                const actionButton=document.createElement("button");
-                actionButton.type="button"; actionButton.textContent=label;
-                actionButton.className=kind; actionButton.addEventListener("click",async event=>{
-                    event.preventDefault(); event.stopPropagation();
-                    actionButton.disabled=true;
-                    try { await handler(); }
-                    catch(error) {
-                        console.error("Friend request action failed:",error);
-                        if(dmStatus){dmStatus.textContent="Friend request action failed ("+(error.code||"error")+").";dmStatus.classList.add("error");}
-                        actionButton.disabled=false;
-                    }
-                });
-                requestActions.append(actionButton);
-            };
-            if(incomingRequest) {
-                makeAction("Accept",async()=>{
-                    const pairId=incomingRequest.id;
-                    await setDoc(doc(db,"friendships",pairId),{
-                        participants:[currentUser.uid,member.uid].sort(),
-                        initiatedBy:currentUser.uid,createdAt:serverTimestamp()
-                    });
-                    await deleteDoc(doc(db,"friendRequests",pairId));
-                    if(dmStatus){dmStatus.textContent="Friend request accepted.";dmStatus.classList.remove("error");}
-                },"primary");
-                makeAction("Ignore",async()=>{
-                    await deleteDoc(doc(db,"friendRequests",incomingRequest.id));
-                    if(dmStatus){dmStatus.textContent="Friend request ignored.";dmStatus.classList.remove("error");}
-                });
-                makeAction("Block",async()=>{
-                    await setDoc(doc(db,"blocks",currentUser.uid,"members",member.uid),{
-                        uid:currentUser.uid,memberUid:member.uid,createdAt:serverTimestamp()
-                    });
-                    await deleteDoc(doc(db,"friendRequests",incomingRequest.id));
-                    if(dmStatus){dmStatus.textContent="Member blocked and request removed.";dmStatus.classList.remove("error");}
-                },"danger");
-            } else {
-                makeAction("Cancel request",async()=>{
-                    await deleteDoc(doc(db,"friendRequests",getConversationId(currentUser.uid,member.uid)));
-                    if(dmStatus){dmStatus.textContent="Friend request cancelled.";dmStatus.classList.remove("error");}
-                });
-            }
-            item.appendChild(requestActions);
-        }
+        // Pending friend-request controls live in the long-press/right-click menu,
+        // not beside the member name, so the contact row keeps its full width.
 
         if (searchResult) {
             const gear = document.createElement("button");
