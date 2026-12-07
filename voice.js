@@ -1,7 +1,8 @@
 import { auth, db } from "./firebase.js";
 
 import {
-    onAuthStateChanged
+    onAuthStateChanged,
+    signInAnonymously
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 
 import {
@@ -2403,14 +2404,27 @@ async function toggleScreen(trigger) {
 ========================================== */
 
 async function joinVoice() {
-    if (!user) {
-        setStatus("Sign in before joining a voice lounge.");
-        return;
-    }
+    if (localStream || joining) return;
 
     if (!selectedChannel || !roomId) {
         setStatus("Click a voice lounge first.");
         return;
+    }
+
+    // Guests receive a Firebase anonymous session automatically. This grants
+    // only the authenticated voice-presence identity; chat/DM permissions
+    // remain restricted by the existing member-account checks.
+    if (!user) {
+        setStatus("Preparing guest voice access...");
+        try {
+            const credential = await signInAnonymously(auth);
+            user = credential.user;
+            watchChannelCounts();
+        } catch (error) {
+            console.error("Guest voice sign-in failed:", error);
+            setStatus("Guest voice access could not start. Please try again.");
+            return;
+        }
     }
 
     if (user?.isAnonymous) {
@@ -2425,8 +2439,6 @@ async function joinVoice() {
             console.warn("Guest voice timer storage could not be read:", error);
         }
     }
-
-    if (localStream || joining) return;
 
     if (!navigator.mediaDevices?.getUserMedia) {
         setStatus(
