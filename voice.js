@@ -2769,6 +2769,8 @@ async function selectMicrophoneDevice(deviceId) {
     if (!nextTrack) { nextStream.getTracks().forEach(track => track.stop()); throw new Error("The selected microphone did not provide an audio track."); }
     const previousTrack = localStream.getAudioTracks()[0] || null;
     try {
+        // Preserve the member's mute choice when replacing the live microphone.
+        nextTrack.enabled = !muted;
         if (previousTrack) localStream.removeTrack(previousTrack);
         localStream.addTrack(nextTrack);
         microphoneInputDeviceId = nextTrack.getSettings?.().deviceId || deviceId;
