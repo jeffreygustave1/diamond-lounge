@@ -5299,7 +5299,7 @@ document.addEventListener("click", event => {
             // Pass the actual visible quick-action button through to voice.js.
             // Without this event, the hidden legacy screenToggleBtn is used as
             // the anchor and the menu is clamped into the page's top-left corner.
-            void controls?.toggleScreen?.(event);
+            void controls?.toggleScreen?.(button);
             break;
         case "hand":
             void controls?.toggleRaiseHand?.();
