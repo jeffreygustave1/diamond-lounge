@@ -1817,6 +1817,7 @@ function openDmMemberMenu(member, x, y) {
             isFriend ? "remove-friend" : "add-friend"
         ]);
         actions.push(["Send DMs", "send-dm"]);
+        actions.push([dmHiddenUids.has(member.uid) ? "Stop ignoring" : "Ignore", dmHiddenUids.has(member.uid) ? "unignore" : "ignore"]);
         if (hasConversation) actions.push(["Clear DMs", "clear-dms"]);
         actions.push([isBlocked ? "Unblock" : "Block", isBlocked ? "unblock" : "block"]);
         actions.push(["Report", "report"]);
@@ -1847,6 +1848,12 @@ function openDmMemberMenu(member, x, y) {
                 } else if (action === "send-dm") {
                     await deleteDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid)).catch(() => {});
                     await openConversation(member);
+                } else if (action === "ignore") {
+                    await setDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid), {
+                        uid: currentUser.uid, memberUid: member.uid, hiddenAt: serverTimestamp()
+                    });
+                } else if (action === "unignore") {
+                    await deleteDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid));
                 } else if (action === "clear-dms") {
                     await setDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid), {
                         uid: currentUser.uid, memberUid: member.uid, hiddenAt: serverTimestamp()
@@ -1874,6 +1881,8 @@ function openDmMemberMenu(member, x, y) {
                     const successMessages = {
                         "remove-friend": "Friend removed.",
                         "send-dm": "Private conversation opened.",
+                        "ignore": "Member ignored and hidden from your Contacts list.",
+                        "unignore": "Member is no longer ignored.",
                         "clear-dms": "Conversation hidden from your Direct Messages list.",
                         "block": "Member blocked.",
                         "unblock": "Member unblocked.",
