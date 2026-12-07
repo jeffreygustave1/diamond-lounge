@@ -10430,3 +10430,23 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   background:rgba(32,27,19,.86)!important;color:#fff3d2!important;
   font-size:28px!important;cursor:pointer!important;
 }
+
+
+/* Ensure real member photos fill both autocomplete suggestions and contacts. */
+#dmMemberSuggestions .dm-suggestion-avatar,
+.dm-member-avatar{
+  position:relative!important;
+  overflow:hidden!important;
+  flex-shrink:0!important;
+}
+#dmMemberSuggestions .dm-suggestion-avatar img,
+.dm-member-avatar img{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:100%!important;
+  min-height:100%!important;
+  object-fit:cover!important;
+  object-position:center!important;
+  border-radius:inherit!important;
+}
