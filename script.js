@@ -235,6 +235,9 @@ let dmFriendUids = new Set();
 let dmIncomingFriendRequests = [];
 let dmOutgoingFriendUids = new Set();
 let dmConversationUids = new Set();
+let dmConversationMessageUids = new Set();
+let dmConversationDirectoryVersion = 0;
+let dmSendInFlight = false;
 let dmHiddenUids = new Set();
 let dmBlockedUids = new Set();
 let selectedMember = null;
@@ -1620,12 +1623,28 @@ function loadMembers() {
     }, error => console.error("Friend list failed:", error)));
 
     stops.push(onSnapshot(query(collection(db, "conversations"), where("participantUids", "array-contains", currentUser.uid)), snapshot => {
-        dmConversationUids = new Set();
-        snapshot.forEach(entry => {
+        // Opening a member's chat creates an empty conversation shell. Do not
+        // treat that shell as a contact: only show a conversation after at
+        // least one real message exists in its messages subcollection.
+        const version = ++dmConversationDirectoryVersion;
+        const activeMessageContacts = new Set();
+        void Promise.all(snapshot.docs.map(async entry => {
             const other = (entry.data().participantUids || []).find(uid => uid !== currentUser.uid);
-            if (other) dmConversationUids.add(other);
+            if (!other) return;
+            try {
+                const recentMessages = await getDocs(query(
+                    collection(db, "conversations", entry.id, "messages"),
+                    limitToLast(1)
+                ));
+                if (!recentMessages.empty) activeMessageContacts.add(other);
+            } catch (error) {
+                console.warn("Could not verify DM contact activity:", entry.id, error);
+            }
+        })).then(() => {
+            if (version !== dmConversationDirectoryVersion) return;
+            dmConversationUids = activeMessageContacts;
+            refresh();
         });
-        refresh();
     }, error => console.error("DM contact list failed:", error)));
 
     stops.push(onSnapshot(collection(db, "dmHidden", currentUser.uid, "members"), snapshot => {
@@ -2049,7 +2068,7 @@ function renderMembers() {
     dmMemberList.replaceChildren();
     const byUid = new Map(members.map(member => [member.uid, member]));
     const incomingUids = dmIncomingFriendRequests.map(request => request.senderUid).filter(Boolean);
-    const visible = [...new Set([...dmFriendUids, ...dmConversationUids, ...incomingUids, ...dmOutgoingFriendUids])]
+    const visible = [...new Set([...dmFriendUids, ...dmConversationUids, ...dmConversationMessageUids, ...incomingUids, ...dmOutgoingFriendUids])]
         .filter(uid => !dmHiddenUids.has(uid) || incomingUids.includes(uid) || dmOutgoingFriendUids.has(uid))
         .map(uid => byUid.get(uid)).filter(Boolean);
 
@@ -2456,12 +2475,14 @@ async function sendDirectMessage() {
         !currentConversationId ||
         !selectedMember ||
         !dmMessageInput ||
-        !dmSendButton
-    ) return;
+        !dmSendButton ||
+        dmSendInFlight
+    ) return false;
 
     const text = dmMessageInput.value.trim();
-    if (!text) return;
+    if (!text) return false;
 
+    dmSendInFlight = true;
     dmSendButton.disabled = true;
 
     try {
@@ -2484,6 +2505,10 @@ async function sendDirectMessage() {
             }
         );
 
+        // Promote the conversation into Contacts only after a message really
+        // succeeds. This also makes the first sent message appear immediately.
+        dmConversationMessageUids.add(selectedMember.uid);
+        renderMembers();
         dmMessageInput.value = "";
         if (dmStatus) {
             dmStatus.textContent = "";
@@ -2502,6 +2527,7 @@ async function sendDirectMessage() {
         }
         return false;
     } finally {
+        dmSendInFlight = false;
         dmSendButton.disabled = isGuestAccount() || dmBlockedUids.has(selectedMember?.uid);
     }
 }
@@ -2509,6 +2535,18 @@ async function sendDirectMessage() {
 dmMessageForm?.addEventListener("submit", (event) => {
     event.preventDefault();
     void sendDirectMessage();
+});
+
+// Some mobile keyboards emit Enter without reliably triggering implicit form
+// submission when the visible submit control is hidden for the compact layout.
+dmMessageInput?.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    if (typeof dmMessageForm?.requestSubmit === "function") {
+        dmMessageForm.requestSubmit();
+    } else {
+        void sendDirectMessage();
+    }
 });
 
 window.diamondAssistantSendDM = async (memberName, message) => {
