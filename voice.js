@@ -2412,10 +2412,15 @@ async function joinVoice() {
         return;
     }
 
+    // Always prefer the live Firebase identity. The dashboard and voice
+    // modules have separate auth observers, so a guest can otherwise reach
+    // this click handler before the voice observer has caught up.
+    const liveAuthUser = auth.currentUser;
+    if (liveAuthUser && (!user || user.uid !== liveAuthUser.uid)) user = liveAuthUser;
+
     // Guests receive a Firebase anonymous session automatically. This grants
     // only the authenticated voice-presence identity; chat/DM permissions
     // remain restricted by the existing member-account checks.
-    if (!user && auth.currentUser) user = auth.currentUser;
     if (!user) {
         setStatus("Preparing guest voice access...");
         try {
@@ -2491,11 +2496,26 @@ async function joinVoice() {
         activeVoiceProfile = {};
         activeRemoteScreenUids.clear();
         syncLocalScreenPreview();
-        try {
-            const profileSnapshot = await getDoc(doc(db, "users", user.uid));
-            activeVoiceProfile = profileSnapshot.exists() ? profileSnapshot.data() : {};
-        } catch (profileError) {
-            console.warn("Voice profile could not be loaded:", profileError);
+        // Anonymous guests do not have a normal member profile document.
+        // Skip that lookup entirely and use a rules-valid, read-only guest
+        // presentation so profile setup cannot block voice presence creation.
+        activeVoiceProfile = user?.isAnonymous ? {
+            displayName: "Guest",
+            cosmetics: {
+                aura: "none",
+                frame: "none",
+                nameplate: "classic",
+                badges: [],
+                backdrop: "midnight"
+            }
+        } : {};
+        if (!user?.isAnonymous) {
+            try {
+                const profileSnapshot = await getDoc(doc(db, "users", user.uid));
+                activeVoiceProfile = profileSnapshot.exists() ? profileSnapshot.data() : {};
+            } catch (profileError) {
+                console.warn("Voice profile could not be loaded:", profileError);
+            }
         }
 
         if (controlsRow) {
@@ -2535,7 +2555,7 @@ async function joinVoice() {
             return setDoc(presenceRef, {
                 uid: user.uid,
 
-                name: String(activeVoiceProfile.displayName || user.displayName || "Member").slice(0, 80),
+                name: String(activeVoiceProfile.displayName || user.displayName || (user.isAnonymous ? "Guest" : "Member")).slice(0, 80),
 
                 sessionId,
                 heartbeatAt: Date.now(),
