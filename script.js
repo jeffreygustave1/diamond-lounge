@@ -4756,30 +4756,123 @@ function makeCreatedServerVoiceButton(action, icon, label, className = "") {
 
 function openCreatedServerVoiceSettings() {
     const content = serverFeatureDialog("Settings");
-    content.append(sfNode("p", "Adjust the volume of other people in this voice room."));
+    content.classList.add("dl-voice-device-settings");
+    content.append(sfNode("p", "Choose the microphone you speak through and the speaker or headphones you hear voice chat from."));
+
+    const makeDeviceControl = (labelText, id) => {
+        const wrap = document.createElement("div");
+        wrap.className = "dl-voice-device-field";
+        const label = sfNode("label", labelText);
+        label.htmlFor = id;
+        const select = document.createElement("select");
+        select.id = id;
+        select.className = "dl-voice-device-select";
+        select.disabled = true;
+        select.append(new Option("Loading devices…", ""));
+        wrap.append(label, select);
+        content.append(wrap);
+        return select;
+    };
+    const micSelect = makeDeviceControl("Microphone", "dlVoiceMicrophoneDevice");
+    const speakerSelect = makeDeviceControl("Speaker", "dlVoiceSpeakerDevice");
+    const deviceStatus = sfNode("p", "Loading available audio devices…");
+    deviceStatus.className = "dl-voice-device-status";
+    content.append(deviceStatus);
+
+    const refreshDevices = async () => {
+        const controls = window.diamondVoiceControls;
+        if (!controls?.getAudioDevices) { deviceStatus.textContent = "Voice audio controls are still loading. Reopen Settings in a moment."; return; }
+        try {
+            const devices = await controls.getAudioDevices();
+            micSelect.replaceChildren();
+            if (!devices.inputs.length) micSelect.append(new Option("No microphone found", ""));
+            devices.inputs.forEach(device => micSelect.append(new Option(device.label, device.deviceId)));
+            micSelect.disabled = !devices.inputs.length;
+            if (devices.microphoneInputDeviceId) micSelect.value = devices.microphoneInputDeviceId;
+            else if (micSelect.options.length) micSelect.selectedIndex = 0;
+
+            speakerSelect.replaceChildren();
+            speakerSelect.append(new Option("Default speaker", ""));
+            devices.outputs.filter(device => device.deviceId).forEach(device => speakerSelect.append(new Option(device.label, device.deviceId)));
+            speakerSelect.disabled = !devices.supportsOutputSelection;
+            speakerSelect.value = devices.speakerOutputDeviceId || "";
+            if (!devices.supportsOutputSelection) {
+                deviceStatus.textContent = "This browser manages speaker routing at the system level. On iPhone or iPad, use Control Center or the audio output control to switch speakers or headphones.";
+            } else if (!devices.supportsOutputPermissionPicker && devices.outputs.length <= 1) {
+                deviceStatus.textContent = "Only the default speaker is available to this browser.";
+            } else {
+                deviceStatus.textContent = "Device changes apply to your current voice connection.";
+            }
+        } catch (error) {
+            console.warn("Could not list voice devices:", error);
+            deviceStatus.textContent = "Could not load audio devices. Check browser permissions and try again.";
+        }
+    };
+
+    micSelect.addEventListener("change", async () => {
+        micSelect.disabled = true;
+        deviceStatus.textContent = "Switching microphone…";
+        try {
+            await window.diamondVoiceControls?.selectMicrophoneDevice?.(micSelect.value);
+            deviceStatus.textContent = "Microphone changed successfully.";
+        } catch (error) {
+            console.warn("Microphone selection failed:", error);
+            deviceStatus.textContent = error?.name === "NotAllowedError" ? "Microphone permission was denied. Allow access in your browser settings." : (error?.message || "Could not switch microphone.");
+        } finally { micSelect.disabled = false; }
+    });
+
+    speakerSelect.addEventListener("change", async () => {
+        speakerSelect.disabled = true;
+        deviceStatus.textContent = "Switching speaker…";
+        try {
+            const result = await window.diamondVoiceControls?.selectSpeakerDevice?.(speakerSelect.value);
+            if (result === null) { deviceStatus.textContent = "This browser does not support selecting a speaker from the website."; }
+            else deviceStatus.textContent = "Speaker changed successfully.";
+        } catch (error) {
+            console.warn("Speaker selection failed:", error);
+            deviceStatus.textContent = error?.message || "Could not switch speaker. The browser may require device permission first.";
+        } finally { speakerSelect.disabled = false; }
+    });
+
+    const deviceActions = document.createElement("div");
+    deviceActions.className = "dl-voice-device-actions";
+    const allowSpeaker = document.createElement("button");
+    allowSpeaker.type = "button";
+    allowSpeaker.className = "created-server-feature-action";
+    allowSpeaker.textContent = "Allow speaker device access";
+    allowSpeaker.addEventListener("click", async () => {
+        try {
+            const result = await window.diamondVoiceControls?.requestSpeakerDeviceAccess?.();
+            if (result === null) deviceStatus.textContent = "This browser does not provide a speaker device picker.";
+            else { deviceStatus.textContent = "Speaker access updated."; await refreshDevices(); }
+        } catch (error) { deviceStatus.textContent = error?.message || "Speaker permission was not granted."; }
+    });
+    const refresh = document.createElement("button");
+    refresh.type = "button";
+    refresh.className = "created-server-feature-action";
+    refresh.textContent = "Refresh devices";
+    refresh.addEventListener("click", refreshDevices);
+    deviceActions.append(allowSpeaker, refresh);
+    content.append(deviceActions);
+    void refreshDevices();
+
+    const volumeLabel = sfNode("label", "Output volume");
     const volume = document.createElement("input");
     volume.type = "range";
     volume.min = "0";
     volume.max = "100";
     volume.value = String(Math.round((window.diamondVoiceControls?.getState?.().outputVolume ?? 1) * 100));
     const value = sfNode("span", volume.value + "%");
-    volume.oninput = () => {
-        value.textContent = volume.value + "%";
-        window.diamondVoiceControls?.setOutputVolume?.(Number(volume.value) / 100);
-    };
-    content.append(sfNode("label", "Output volume"), volume, value);
+    volume.oninput = () => { value.textContent = volume.value + "%"; window.diamondVoiceControls?.setOutputVolume?.(Number(volume.value) / 100); };
+    content.append(volumeLabel, volume, value);
 
     const social = document.createElement("button");
     social.type = "button";
     social.className = "created-server-feature-action dl-settings-social-launch";
     social.textContent = "◎  Social Apps";
-    social.addEventListener("click", () => {
-        document.getElementById("serverFeatureDialog")?.remove();
-        window.dispatchEvent(new CustomEvent("diamond-open-social-apps"));
-    });
+    social.addEventListener("click", () => { document.getElementById("serverFeatureDialog")?.remove(); window.dispatchEvent(new CustomEvent("diamond-open-social-apps")); });
     content.append(social);
 }
-
 function openCreatedServerVoiceActivities() {
     const content = serverFeatureDialog("Apps & Activities");
     content.append(sfNode("p", "Launch the built-in activities that are available in this voice room."));
