@@ -10294,3 +10294,17 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .default-server-action-label{position:absolute;left:54px;top:50%;transform:translateY(-50%);padding:6px 9px;border:1px solid rgba(231,205,151,.38);border-radius:9px;background:rgba(30,25,18,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff0c4;font-size:9px;font-weight:800;letter-spacing:.1em;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.28)}
 .default-server-action:focus-visible{outline:2px solid #fff0c4;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.default-server-action{transition:none}}
+
+
+/* DIAMOND AI radial gem: remove every gold/pink glow from the gem and its button */
+.default-server-ai-action,
+.default-server-ai-action:hover,
+.default-server-ai-action:focus-visible {
+  box-shadow: 0 8px 22px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.42) !important;
+}
+.default-server-ai-action .dl-ai-assistant-gem {
+  filter: hue-rotate(115deg) saturate(.82) !important;
+  -webkit-filter: hue-rotate(115deg) saturate(.82) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
