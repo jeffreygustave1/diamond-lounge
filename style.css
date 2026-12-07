@@ -10536,3 +10536,40 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
         flex: 0 0 auto !important;
     }
 }
+
+
+/* FINAL iPhone composer anchoring: remove the bottom safe-area-sized margin.
+   The conversation already fills the viewport; the composer itself must touch
+   the bottom edge instead of reserving another 8–34px below the input. */
+@media (max-width: 900px) {
+  #messageForm:not([hidden]),
+  #dmMessageForm:not([hidden]),
+  #supportBotForm:not([hidden]),
+  #createdServerMessageForm:not([hidden]),
+  #loungeView .message-box.dl-discord-composer,
+  #dmConversationView .message-box.dl-discord-composer,
+  #supportBotView .message-box.dl-discord-composer,
+  .created-server-chat .message-box.dl-discord-composer {
+    margin-bottom: 0 !important;
+  }
+  #messageForm:not([hidden]),
+  #dmMessageForm:not([hidden]),
+  #supportBotForm:not([hidden]),
+  #createdServerMessageForm:not([hidden]) {
+    align-self: stretch !important;
+  }
+}
+
+/* Keep the + immediately after the typing field, on the same compact row. */
+@media (max-width: 900px) {
+  .message-box.dl-discord-composer > input[type="text"] {
+    order: 0 !important;
+  }
+  .message-box.dl-discord-composer > .dl-composer-left-add {
+    order: 1 !important;
+    margin: 0 !important;
+  }
+  .message-box.dl-discord-composer > .dl-composer-tools {
+    order: 2 !important;
+  }
+}
