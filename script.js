@@ -1711,6 +1711,19 @@ function closeDmMemberProfile() {
 }
 async function openDmMemberProfile(member) {
     if (!member?.uid) return;
+    // Refresh incoming requests before rendering actions so the recipient sees
+    // Accept/Decline even if the realtime listener has not delivered its first update.
+    if (currentUser && member.uid !== currentUser.uid) {
+        try {
+            const incomingSnapshot = await getDocs(query(
+                collection(db, "friendRequests"),
+                where("recipientUid", "==", currentUser.uid)
+            ));
+            dmIncomingFriendRequests = incomingSnapshot.docs.map(entry => ({ id: entry.id, ...entry.data() }));
+        } catch (error) {
+            console.warn("Could not refresh incoming friend requests for profile:", error);
+        }
+    }
     closeDmMemberMenu();
     closeDmMemberProfile();
     const overlay = document.createElement("div");
