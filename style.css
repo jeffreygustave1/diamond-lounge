@@ -10573,3 +10573,93 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     order: 2 !important;
   }
 }
+
+
+/* MOBILE COMPOSER VISIBILITY + BOTTOM ANCHOR HOTFIX.
+   Keep the real form and its input above the iOS browser chrome; never let
+   the compact-row ordering collapse the text field. */
+@media (max-width: 900px) {
+  #loungeView:not([hidden]),
+  #dmConversationView:not([hidden]),
+  #supportBotView:not([hidden]),
+  .created-server-chat {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+  }
+
+  #messageForm:not([hidden]),
+  #dmMessageForm:not([hidden]),
+  #supportBotForm:not([hidden]),
+  #createdServerMessageForm:not([hidden]) {
+    display: flex !important;
+    position: relative !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    align-self: stretch !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 50px !important;
+    margin: 0 8px 0 !important;
+    padding: 5px 8px max(5px, env(safe-area-inset-bottom, 0px)) !important;
+    box-sizing: border-box !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    overflow: visible !important;
+    z-index: 20 !important;
+  }
+
+  #messageForm:not([hidden]) > input[type="text"],
+  #dmMessageForm:not([hidden]) > input[type="text"],
+  #supportBotForm:not([hidden]) > input[type="text"],
+  #createdServerMessageForm:not([hidden]) > input[type="text"] {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    flex: 1 1 0% !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    margin: 0 !important;
+    order: 0 !important;
+  }
+
+  #messageForm:not([hidden]) > .dl-composer-left-add,
+  #dmMessageForm:not([hidden]) > .dl-composer-left-add,
+  #supportBotForm:not([hidden]) > .dl-composer-left-add,
+  #createdServerMessageForm:not([hidden]) > .dl-composer-left-add {
+    display: inline-flex !important;
+    visibility: visible !important;
+    flex: 0 0 28px !important;
+    width: 28px !important;
+    height: 34px !important;
+    order: 1 !important;
+    margin: 0 !important;
+  }
+
+  #messageForm:not([hidden]) > .dl-composer-tools,
+  #dmMessageForm:not([hidden]) > .dl-composer-tools,
+  #supportBotForm:not([hidden]) > .dl-composer-tools,
+  #createdServerMessageForm:not([hidden]) > .dl-composer-tools {
+    display: flex !important;
+    visibility: visible !important;
+    flex: 0 0 auto !important;
+    order: 2 !important;
+  }
+
+  #messageForm:not([hidden]) > button[type="submit"],
+  #dmMessageForm:not([hidden]) > button[type="submit"],
+  #supportBotForm:not([hidden]) > button[type="submit"],
+  #createdServerMessageForm:not([hidden]) > button[type="submit"] {
+    display: none !important;
+  }
+
+  #loungeView > .messages,
+  #dmConversationView > .messages,
+  #supportBotView > .messages,
+  .created-server-chat > .created-server-messages {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+  }
+}
