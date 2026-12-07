@@ -256,7 +256,24 @@ const createdServerMessageStatus = document.getElementById("createdServerMessage
 let members = [];
 let dmFriendUids = new Set();
 let dmIncomingFriendRequests = [];
+let dmGlobalFriendRequests = [];
+let dmInboxFriendRequests = [];
 let dmOutgoingFriendUids = new Set();
+
+function syncDmIncomingFriendRequests() {
+    const merged = new Map();
+    [...dmGlobalFriendRequests, ...dmInboxFriendRequests].forEach(request => {
+        if (!request?.senderUid || !request?.recipientUid) return;
+        const id = request.id || getConversationId(request.senderUid, request.recipientUid);
+        merged.set(id, { ...request, id });
+    });
+    dmIncomingFriendRequests = [...merged.values()];
+    dmIncomingFriendRequests.forEach(request => {
+        dmPinnedContactUids.add(request.senderUid);
+        persistDmPinnedContacts();
+        pinDmContact(request.senderUid);
+    });
+}
 let dmPinnedContactUids = new Set();
 const dmContactProfileFetches = new Set();
 
@@ -1719,19 +1736,24 @@ function loadMembers() {
     }));
 
     stops.push(onSnapshot(query(collection(db, "friendRequests"), where("recipientUid", "==", currentUser.uid)), snapshot => {
-        dmIncomingFriendRequests = snapshot.docs.map(entry => ({ id: entry.id, ...entry.data() }));
-        dmIncomingFriendRequests.forEach(request => {
-            if (request.senderUid) {
-                dmPinnedContactUids.add(request.senderUid);
-                persistDmPinnedContacts();
-                pinDmContact(request.senderUid);
-            }
-        });
+        dmGlobalFriendRequests = snapshot.docs.map(entry => ({ id: entry.id, ...entry.data() }));
+        syncDmIncomingFriendRequests();
         refresh();
     }, error => {
         console.error("Incoming friend requests failed:", error);
         if(dmStatus){dmStatus.textContent="Incoming friend requests failed: "+(error.code||error.message||"unknown Firestore error")+". The request cannot appear until this is fixed.";dmStatus.classList.add("error");}
-        // Preserve the last known request rows during a transient listener error.
+        refresh();
+    }));
+
+    // Recipient-owned inbox is the reliable delivery path; keep the shared
+    // collection listener above for legacy requests during migration.
+    stops.push(onSnapshot(collection(db, "friendRequestInbox", currentUser.uid, "requests"), snapshot => {
+        dmInboxFriendRequests = snapshot.docs.map(entry => ({ id: entry.id, ...entry.data() }));
+        syncDmIncomingFriendRequests();
+        refresh();
+    }, error => {
+        console.error("Recipient friend-request inbox failed:", error);
+        if(dmStatus){dmStatus.textContent="Friend request inbox failed: "+(error.code||error.message||"unknown Firestore error")+".";dmStatus.classList.add("error");}
         refresh();
     }));
 
@@ -1876,25 +1898,7 @@ async function openDmMemberProfile(member) {
             acceptRequestButton = addAction("Accept Friend Request", async () => {
                 acceptRequestButton.disabled = true;
                 try {
-                    await runTransaction(db, async transaction => {
-                        const requestRef = doc(db, "friendRequests", incomingRequest.id || pairId);
-                        const requestSnapshot = await transaction.get(requestRef);
-                        if (!requestSnapshot.exists()) throw new Error("This friend request is no longer available.");
-                        const requestData = requestSnapshot.data() || {};
-                        if (requestData.senderUid !== member.uid || requestData.recipientUid !== currentUser.uid) {
-                            throw new Error("This friend request does not belong to your account.");
-                        }
-                        transaction.set(doc(db, "friendships", pairId), {
-                            participants: [currentUser.uid, member.uid].sort(),
-                            initiatedBy: currentUser.uid,
-                            createdAt: serverTimestamp()
-                        });
-                        transaction.delete(requestRef);
-                    });
-                    dmIncomingFriendRequests = dmIncomingFriendRequests.filter(request => request.id !== (incomingRequest.id || pairId));
-                    dmFriendUids.add(member.uid);
-                    pinDmContact(member.uid);
-                    renderMembers();
+                    await acceptDmFriendRequest(incomingRequest, member.uid);
                     closeDmMemberProfile();
                 } catch (error) {
                     console.error("Could not accept friend request:", error);
@@ -1910,9 +1914,7 @@ async function openDmMemberProfile(member) {
             declineRequestButton = addAction("Decline Friend Request", async () => {
                 declineRequestButton.disabled = true;
                 try {
-                    await deleteDoc(doc(db, "friendRequests", incomingRequest.id || pairId));
-                    dmIncomingFriendRequests = dmIncomingFriendRequests.filter(request => request.id !== (incomingRequest.id || pairId));
-                    renderMembers();
+                    await declineDmFriendRequest(incomingRequest, member.uid);
                     closeDmMemberProfile();
                 } catch (error) {
                     console.error("Could not decline friend request:", error);
@@ -1931,7 +1933,10 @@ async function openDmMemberProfile(member) {
                             dmFriendUids.delete(member.uid);
                             friendButton.textContent = "Add Friend";
                         } else if (dmOutgoingFriendUids.has(member.uid)) {
-                            await deleteDoc(doc(db, "friendRequests", pairId));
+                            await Promise.all([
+                                deleteDoc(doc(db, "friendRequests", pairId)),
+                                deleteDoc(doc(db, "friendRequestInbox", member.uid, "requests", currentUser.uid))
+                            ]);
                             dmOutgoingFriendUids.delete(member.uid);
                             unpinDmContact(member.uid);
                             friendButton.textContent = "Add Friend";
@@ -2116,16 +2121,10 @@ function openDmMemberMenu(member, x, y) {
                     const request = dmIncomingFriendRequests.find(item => item.senderUid === member.uid);
                     if (request) {
                         if (action === "accept-friend-request") {
-                            await setDoc(doc(db, "friendships", pairId), {
-                                participants: [currentUser.uid, member.uid].sort(),
-                                initiatedBy: currentUser.uid,
-                                createdAt: serverTimestamp()
-                            });
-                            pinDmContact(member.uid);
+                            await acceptDmFriendRequest(request, member.uid);
+                        } else {
+                            await declineDmFriendRequest(request, member.uid);
                         }
-                        await deleteDoc(doc(db, "friendRequests", request.id || pairId));
-                        dmIncomingFriendRequests = dmIncomingFriendRequests.filter(item => item.id !== (request.id || pairId));
-                        if (action === "accept-friend-request") dmFriendUids.add(member.uid);
                         renderMembers();
                         if (dmStatus) dmStatus.textContent = action === "accept-friend-request" ? "Friend request accepted." : "Friend request declined.";
                     }
@@ -2139,7 +2138,10 @@ function openDmMemberMenu(member, x, y) {
                 } else if (action === "remove-friend") {
                     await deleteDoc(doc(db, "friendships", pairId));
                 } else if (action === "cancel-friend-request") {
-                    await deleteDoc(doc(db, "friendRequests", pairId));
+                    await Promise.all([
+                        deleteDoc(doc(db, "friendRequests", pairId)),
+                        deleteDoc(doc(db, "friendRequestInbox", member.uid, "requests", currentUser.uid))
+                    ]);
                     dmOutgoingFriendUids.delete(member.uid);
                     unpinDmContact(member.uid);
                     if (dmStatus) {
@@ -2437,13 +2439,7 @@ function renderIncomingFriendRequests() {
             accept.disabled = true;
             try {
                 const pairId = request.id;
-                await setDoc(doc(db, "friendships", pairId), {
-                    participants: [currentUser.uid, request.senderUid].sort(),
-                    initiatedBy: currentUser.uid,
-                    createdAt: serverTimestamp()
-                });
-                await deleteDoc(doc(db, "friendRequests", pairId));
-                dmFriendUids.add(request.senderUid);
+                await acceptDmFriendRequest(request, request.senderUid);
                 if (dmStatus) {
                     dmStatus.textContent = "Friend request accepted. " + (member.displayName || "This member") + " is now in your contacts.";
                     dmStatus.classList.remove("error");
@@ -2465,8 +2461,7 @@ function renderIncomingFriendRequests() {
         decline.addEventListener("click", async () => {
             decline.disabled = true;
             try {
-                await deleteDoc(doc(db, "friendRequests", request.id));
-                dmIncomingFriendRequests = dmIncomingFriendRequests.filter(item => item.id !== request.id);
+                await declineDmFriendRequest(request, request.senderUid);
                 if (dmStatus) {
                     dmStatus.textContent = "Friend request declined.";
                     dmStatus.classList.remove("error");
@@ -2747,24 +2742,76 @@ document.addEventListener("pointerdown", event => {
     }
 });
 
+async function acceptDmFriendRequest(request, senderUid) {
+    if (!currentUser?.uid || !senderUid || senderUid === currentUser.uid) throw new Error("Invalid friend request.");
+    const pairId = getConversationId(currentUser.uid, senderUid);
+    const requestRef = doc(db, "friendRequests", pairId);
+    const inboxRef = doc(db, "friendRequestInbox", currentUser.uid, "requests", senderUid);
+    const friendshipRef = doc(db, "friendships", pairId);
+
+    await runTransaction(db, async transaction => {
+        const [requestSnapshot, inboxSnapshot, friendshipSnapshot] = await Promise.all([
+            transaction.get(requestRef), transaction.get(inboxRef), transaction.get(friendshipRef)
+        ]);
+        const data = requestSnapshot.exists() ? requestSnapshot.data() : (inboxSnapshot.exists() ? inboxSnapshot.data() : null);
+        if (!data || data.senderUid !== senderUid || data.recipientUid !== currentUser.uid) {
+            if (!friendshipSnapshot.exists()) throw new Error("This friend request is no longer available.");
+        } else if (!friendshipSnapshot.exists()) {
+            transaction.set(friendshipRef, {
+                participants: [currentUser.uid, senderUid].sort(),
+                initiatedBy: currentUser.uid,
+                createdAt: serverTimestamp()
+            });
+        }
+        if (requestSnapshot.exists()) transaction.delete(requestRef);
+        if (inboxSnapshot.exists()) transaction.delete(inboxRef);
+    });
+
+    dmIncomingFriendRequests = dmIncomingFriendRequests.filter(item => item.senderUid !== senderUid);
+    dmGlobalFriendRequests = dmGlobalFriendRequests.filter(item => item.senderUid !== senderUid);
+    dmInboxFriendRequests = dmInboxFriendRequests.filter(item => item.senderUid !== senderUid);
+    dmFriendUids.add(senderUid);
+    dmOutgoingFriendUids.delete(senderUid);
+    pinDmContact(senderUid);
+    renderMembers();
+}
+
+async function declineDmFriendRequest(request, senderUid) {
+    if (!currentUser?.uid || !senderUid) throw new Error("Invalid friend request.");
+    const pairId = getConversationId(currentUser.uid, senderUid);
+    await Promise.all([
+        deleteDoc(doc(db, "friendRequests", pairId)),
+        deleteDoc(doc(db, "friendRequestInbox", currentUser.uid, "requests", senderUid))
+    ]);
+    dmIncomingFriendRequests = dmIncomingFriendRequests.filter(item => item.senderUid !== senderUid);
+    dmGlobalFriendRequests = dmGlobalFriendRequests.filter(item => item.senderUid !== senderUid);
+    dmInboxFriendRequests = dmInboxFriendRequests.filter(item => item.senderUid !== senderUid);
+    renderMembers();
+}
+
 async function sendOrAcceptDmFriendRequest(member) {
-    if (!currentUser || !member?.uid || member.uid === currentUser.uid) {
-        throw new Error("Choose another member.");
-    }
+    if (!currentUser || !member?.uid || member.uid === currentUser.uid) throw new Error("Choose another member.");
     if (dmFriendUids.has(member.uid)) return "friends";
 
     const pairId = getConversationId(currentUser.uid, member.uid);
     const requestRef = doc(db, "friendRequests", pairId);
+    const inboxRef = doc(db, "friendRequestInbox", member.uid, "requests", currentUser.uid);
     const friendshipRef = doc(db, "friendships", pairId);
     let outcome = "sent";
 
-    // One deterministic document per pair plus a transaction prevents two
-    // members' near-simultaneous requests from overwriting each other.
     await runTransaction(db, async transaction => {
-        const requestSnapshot = await transaction.get(requestRef);
+        const [requestSnapshot, inboxSnapshot, friendshipSnapshot] = await Promise.all([
+            transaction.get(requestRef),
+            transaction.get(doc(db, "friendRequestInbox", currentUser.uid, "requests", member.uid)),
+            transaction.get(friendshipRef)
+        ]);
+        if (friendshipSnapshot.exists()) { outcome = "friends"; return; }
         if (requestSnapshot.exists()) {
             const request = requestSnapshot.data() || {};
             if (request.senderUid === currentUser.uid && request.recipientUid === member.uid) {
+                if (!inboxSnapshot.exists()) transaction.set(inboxRef, {
+                    senderUid: currentUser.uid, recipientUid: member.uid, createdAt: request.createdAt || serverTimestamp()
+                });
                 outcome = "already-sent";
                 return;
             }
@@ -2775,15 +2822,17 @@ async function sendOrAcceptDmFriendRequest(member) {
                     createdAt: serverTimestamp()
                 });
                 transaction.delete(requestRef);
+                transaction.delete(doc(db, "friendRequestInbox", currentUser.uid, "requests", member.uid));
                 outcome = "friends";
                 return;
             }
             throw new Error("There is already a different friend request for this pair. Refresh and try again.");
         }
         transaction.set(requestRef, {
-            senderUid: currentUser.uid,
-            recipientUid: member.uid,
-            createdAt: serverTimestamp()
+            senderUid: currentUser.uid, recipientUid: member.uid, createdAt: serverTimestamp()
+        });
+        transaction.set(inboxRef, {
+            senderUid: currentUser.uid, recipientUid: member.uid, createdAt: serverTimestamp()
         });
         outcome = "sent";
     });
@@ -2794,7 +2843,7 @@ async function sendOrAcceptDmFriendRequest(member) {
         dmFriendUids.add(member.uid);
         dmIncomingFriendRequests = dmIncomingFriendRequests.filter(item => item.senderUid !== member.uid);
         dmOutgoingFriendUids.delete(member.uid);
-    } else {
+    } else if (outcome !== "friends") {
         dmOutgoingFriendUids.add(member.uid);
     }
     renderMembers();
