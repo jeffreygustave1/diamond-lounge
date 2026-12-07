@@ -10805,3 +10805,16 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   color:#fff4d2!important
 }
 .dl-dm-request-row{border-color:rgba(218,184,112,.3)!important}
+
+
+/* Voice settings: device dropdowns with the Diamond Lounge champagne-gold glass treatment. */
+.dl-voice-device-settings{display:grid;gap:12px}
+.dl-voice-device-field{display:grid;gap:6px;min-width:0}
+.dl-voice-device-field>label{font-size:12px;font-weight:750;letter-spacing:.04em;color:inherit}
+.dl-voice-device-select{box-sizing:border-box;width:100%;min-height:42px;padding:10px 36px 10px 12px;border:1px solid rgba(218,184,112,.36);border-radius:11px;background:rgba(226,195,132,.09);color:inherit;font:inherit;outline:none}
+.dl-voice-device-select:focus{border-color:rgba(218,184,112,.75);box-shadow:0 0 0 2px rgba(218,184,112,.14)}
+.dl-voice-device-select option{background:#211d16;color:#fff8e8}
+.dl-voice-device-select:disabled{opacity:.55;cursor:not-allowed}
+.dl-voice-device-status{margin:0;font-size:12px;line-height:1.5;opacity:.78}
+.dl-voice-device-actions{display:flex;gap:8px;flex-wrap:wrap}
+.dl-voice-device-actions button{flex:1 1 150px}
