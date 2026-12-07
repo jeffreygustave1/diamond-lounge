@@ -603,7 +603,7 @@ service cloud.firestore {
 
     match /dmContacts/{userId}/members/{memberUid} {
       allow get, list: if request.auth != null && request.auth.uid == userId;
-      allow create, update: if isMemberAccount()
+      allow create, update: if request.auth != null
         && request.auth.uid == userId && memberUid != userId
         && request.resource.data.keys().hasOnly(['ownerUid', 'memberUid', 'updatedAt'])
         && request.resource.data.ownerUid == userId
