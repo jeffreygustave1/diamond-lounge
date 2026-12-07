@@ -145,6 +145,7 @@ let deafened = false;
 let raisedHand = false;
 let outputVolume = 1;
 let speakerOutputDeviceId = "";
+let microphoneInputDeviceId = "";
 let joining = false;
 let activeVoiceProfile = {};
 let activeVoiceServerName = "";
@@ -296,7 +297,9 @@ function publishVoiceUiState() {
         roomId,
         status: statusElement?.textContent || "",
         serverName: activeVoiceServerName,
-        outputVolume
+        outputVolume,
+        microphoneInputDeviceId,
+        speakerOutputDeviceId
     };
     window.dispatchEvent(new CustomEvent("diamond-voice-state", { detail }));
 }
@@ -2382,8 +2385,10 @@ async function joinVoice() {
 
     try {
         localStream = await navigator.mediaDevices.getUserMedia({
-            audio: true
+            audio: microphoneInputDeviceId ? { deviceId: { exact: microphoneInputDeviceId } } : true
         });
+        const initialMicrophoneTrack = localStream.getAudioTracks()[0];
+        microphoneInputDeviceId = initialMicrophoneTrack?.getSettings?.().deviceId || microphoneInputDeviceId || "";
         startVoiceActivityMeter(user.uid, localStream);
 
         if (!localStream.getAudioTracks().length) {
@@ -2744,6 +2749,61 @@ function setOutputVolume(value) {
     publishVoiceUiState();
 }
 
+async function getAudioDevices() {
+    if (!navigator.mediaDevices?.enumerateDevices) return { inputs: [], outputs: [], supportsOutputSelection: false, microphoneInputDeviceId, speakerOutputDeviceId };
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    return {
+        inputs: devices.filter(device => device.kind === "audioinput").map((device, index) => ({ deviceId: device.deviceId, label: device.label || ("Microphone " + (index + 1)) })),
+        outputs: devices.filter(device => device.kind === "audiooutput").map((device, index) => ({ deviceId: device.deviceId, label: device.label || (index === 0 ? "Default speaker" : ("Speaker " + (index + 1))) })),
+        supportsOutputSelection: typeof document.createElement("audio").setSinkId === "function",
+        supportsOutputPermissionPicker: typeof navigator.mediaDevices?.selectAudioOutput === "function",
+        microphoneInputDeviceId, speakerOutputDeviceId
+    };
+}
+
+async function selectMicrophoneDevice(deviceId) {
+    if (!localStream || !navigator.mediaDevices?.getUserMedia) throw new Error("Join a voice channel before changing your microphone.");
+    if (!deviceId) return false;
+    const nextStream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: deviceId } } });
+    const nextTrack = nextStream.getAudioTracks()[0];
+    if (!nextTrack) { nextStream.getTracks().forEach(track => track.stop()); throw new Error("The selected microphone did not provide an audio track."); }
+    const previousTrack = localStream.getAudioTracks()[0] || null;
+    try {
+        if (previousTrack) localStream.removeTrack(previousTrack);
+        localStream.addTrack(nextTrack);
+        microphoneInputDeviceId = nextTrack.getSettings?.().deviceId || deviceId;
+        if (screenAudioEnabled && screenAudioMixStream && screenStream?.getAudioTracks?.().length) await rebuildScreenAudioMix();
+        else await Promise.all([...peers.values()].map(async peer => { if (!peer.audioSender) return; await peer.audioSender.replaceTrack(nextTrack); peer.audioSender.setStreams?.(localStream); }));
+        previousTrack?.stop();
+        startVoiceActivityMeter(user?.uid, localStream);
+        publishVoiceUiState();
+        return true;
+    } catch (error) {
+        localStream.removeTrack(nextTrack);
+        if (previousTrack && previousTrack.readyState === "live") localStream.addTrack(previousTrack);
+        nextTrack.stop();
+        throw error;
+    } finally { nextStream.getTracks().filter(track => track !== nextTrack).forEach(track => track.stop()); }
+}
+
+async function selectSpeakerDevice(deviceId) {
+    const audioElements = [...(audioContainer?.querySelectorAll("audio") || [])];
+    if (typeof document.createElement("audio").setSinkId !== "function") return null;
+    const results = await Promise.allSettled(audioElements.map(audio => audio.setSinkId(deviceId || "default")));
+    if (results.some(result => result.status === "rejected")) throw (results.find(result => result.status === "rejected")?.reason || new Error("The speaker could not be selected."));
+    speakerOutputDeviceId = deviceId || "";
+    publishVoiceUiState();
+    return true;
+}
+
+async function requestSpeakerDeviceAccess() {
+    if (typeof navigator.mediaDevices?.selectAudioOutput !== "function") return null;
+    const device = await navigator.mediaDevices.selectAudioOutput();
+    if (!device?.deviceId) return false;
+    await selectSpeakerDevice(device.deviceId);
+    return true;
+}
+
 async function toggleSpeakerOutput() {
     const audioElements = [...(audioContainer?.querySelectorAll("audio") || [])];
     const audioProbe = document.createElement("audio");
@@ -2943,6 +3003,10 @@ window.diamondVoiceControls = {
     toggleDeafen,
     toggleRaiseHand,
     toggleSpeakerOutput,
+    getAudioDevices,
+    selectMicrophoneDevice,
+    selectSpeakerDevice,
+    requestSpeakerDeviceAccess,
     showSpeakerOutputHelp: () => { const message = "This browser does not allow Diamond Lounge to switch speaker output directly. On iPhone or iPad, use Control Center or the audio output button in the system media controls to choose Speaker or another device."; setStatus(message); window.alert(message); },
     refreshProfile: async () => {
         if (!user) return;
