@@ -7579,6 +7579,9 @@ profileForm?.addEventListener("submit", async (event) => {
                 ? "Name updated. Your next free change is " + new Date(result.nextFreeNameChangeAt).toLocaleDateString() + "."
                 : "Name updated. Your next free change is available in three months.";
             await currentUser.reload();
+            // Re-read the server-authoritative eligibility and entitlement state.
+            // A consumed early-change pass must lock the field again immediately.
+            await loadProfile();
         }
         await setDoc(doc(db, "users", currentUser.uid), profileUpdate, { merge: true });
 
