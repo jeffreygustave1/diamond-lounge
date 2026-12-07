@@ -2177,13 +2177,15 @@ async function rebuildScreenAudioMix() {
 }
 
 function showScreenShareMenu(trigger = screenButton) {
-    // Keep the options attached to the visible Voice Connected dock, not the
-    // hidden legacy screen-share control or the top-left of the document.
+    // Anchor to the real, visible Voice Connected dock. The legacy screen
+    // button is hidden and must never be used for positioning this menu.
     const connectedPanel = document.getElementById("mainVoiceConnectionPanel");
-    const anchor = connectedPanel?.getClientRects?.().length
-        ? connectedPanel
-        : (trigger instanceof HTMLElement ? trigger : screenButton);
-    if (!anchor) return;
+    const anchor = trigger instanceof HTMLElement
+        ? (trigger.closest("#mainVoiceConnectionPanel") || connectedPanel)
+        : connectedPanel;
+    if (!anchor || anchor.hidden) return;
+    const anchorRect = anchor.getBoundingClientRect();
+    if (!anchorRect.width || !anchorRect.height) return;
     document.getElementById("diamondScreenShareMenu")?.remove();
     const menu = document.createElement("div");
     menu.id = "diamondScreenShareMenu";
@@ -2229,18 +2231,23 @@ function showScreenShareMenu(trigger = screenButton) {
         menu.append(label);
         addAction("Share screen", () => startScreenShare(false));
     }
-    document.documentElement.append(menu);
-    // Position in viewport coordinates, centered over the Voice Connected
-    // panel so the choices are visually grouped with the connection controls.
-    const rect = anchor.getBoundingClientRect();
+    Object.assign(menu.style, { visibility: "hidden", left: "0px", top: "0px" });
+    document.body.append(menu);
+    // Measure after attachment and center over the dock. Keep the menu above
+    // the dock; if space is tight, make its contents scroll instead of
+    // clamping it into an unrelated corner.
     const menuRect = menu.getBoundingClientRect();
     const edge = 8;
-    let left = rect.left + (rect.width - menuRect.width) / 2;
-    left = Math.max(edge, Math.min(left, window.innerWidth - menuRect.width - edge));
-    let top = rect.top - menuRect.height - 10;
-    top = Math.max(edge, Math.min(top, window.innerHeight - menuRect.height - edge));
+    const left = Math.max(edge, Math.min(
+        anchorRect.left + (anchorRect.width - menuRect.width) / 2,
+        window.innerWidth - menuRect.width - edge
+    ));
+    const top = Math.max(edge, anchorRect.top - menuRect.height - 10);
     menu.style.left = left + "px";
     menu.style.top = top + "px";
+    menu.style.maxHeight = Math.max(120, anchorRect.top - edge - 10) + "px";
+    menu.style.overflowY = "auto";
+    menu.style.visibility = "visible";
     const dismiss = event => {
         if (!menu.contains(event.target) && event.target !== screenButton) {
             menu.remove();
