@@ -1834,12 +1834,12 @@ async function openDmMemberProfile(member) {
 
     try {
         let data = dmMemberProfileCache.get(member.uid);
-        if (!data) {
+        if (!data || typeof data.then === "function") {
             const snapshot = await getDoc(doc(db, "users", member.uid));
             data = snapshot.exists() ? snapshot.data() : {};
             dmMemberProfileCache.set(member.uid, data);
         }
-        const photo = String(data.picture || data.photoURL || data.photoUrl || data.avatarURL || data.avatarUrl || data.profilePictureUrl || data.profileImageUrl || data.avatar || member.photoURL || "").trim();
+        const photo = getDmMemberPhotoUrl(data, member.photoURL || "");
         if (photo) {
             const image = document.createElement("img");
             image.src = photo;
@@ -2058,6 +2058,56 @@ function attachDmMemberMenu(item, member) {
     );
 }
 
+const dmMemberPhotoLookupCache = new Map();
+
+function getDmMemberPhotoUrl(profile = {}, fallback = "") {
+    const candidates = [
+        profile.picture, profile.photoURL, profile.photoUrl, profile.avatarURL,
+        profile.avatarUrl, profile.profilePictureUrl, profile.profileImageUrl,
+        profile.profilePicture, profile.profileImage, profile.photo, fallback,
+        // "avatar" is usually a preset name (gold/diamond/etc.), so only accept
+        // it when it is an actual URL or embedded image.
+        (typeof profile.avatar === "string" && /^(https?:|data:image\/|blob:)/i.test(profile.avatar) ? profile.avatar : "")
+    ];
+    return String(candidates.find(value => typeof value === "string" && /^(https?:|data:image\/|blob:)/i.test(value.trim())) || "").trim();
+}
+
+function loadDmMemberPhoto(member, onPhoto) {
+    if (!member?.uid || !onPhoto) return;
+    const cached = getDmMemberPhotoUrl({}, member.photoURL || "");
+    if (cached) { onPhoto(cached); return; }
+    let request = dmMemberPhotoLookupCache.get(member.uid);
+    if (!request) {
+        request = getDoc(doc(db, "users", member.uid))
+            .then(snapshot => snapshot.exists() ? snapshot.data() : {})
+            .catch(error => { console.warn("Member profile picture lookup failed:", error); return {}; });
+        dmMemberPhotoLookupCache.set(member.uid, request);
+    }
+    request.then(profile => {
+        const photo = getDmMemberPhotoUrl(profile, member.photoURL || "");
+        if (photo) {
+            member.photoURL = photo;
+            onPhoto(photo);
+        }
+    });
+}
+
+function setDmAvatarImage(avatar, photoUrl, alt = "") {
+    if (!avatar || !photoUrl) return;
+    const image = document.createElement("img");
+    image.src = photoUrl;
+    image.alt = alt;
+    image.loading = "lazy";
+    image.referrerPolicy = "no-referrer";
+    image.addEventListener("error", () => {
+        image.remove();
+        if (!avatar.textContent.trim()) {
+            avatar.textContent = "✦";
+        }
+    }, { once: true });
+    avatar.replaceChildren(image);
+}
+
 function renderDmMemberSuggestions() {
     if (!dmMemberSuggestions || !memberSearch) return;
     const searchText = memberSearch.value.trim();
@@ -2099,16 +2149,14 @@ function renderDmMemberSuggestions() {
             button.setAttribute("aria-selected", "false");
             const avatar = document.createElement("span");
             avatar.className = "dm-suggestion-avatar";
-            const avatarUrl = String(member.photoURL || member.photoUrl || member.avatarURL || member.avatarUrl || "").trim();
+            const avatarUrl = getDmMemberPhotoUrl({}, member.photoURL || "");
             if (avatarUrl) {
-                const image = document.createElement("img");
-                image.src = avatarUrl;
-                image.alt = "";
-                image.loading = "lazy";
-                image.referrerPolicy = "no-referrer";
-                avatar.appendChild(image);
+                setDmAvatarImage(avatar, avatarUrl);
             } else {
                 avatar.textContent = String(member.displayName || "M").trim().slice(0, 1).toUpperCase();
+                loadDmMemberPhoto(member, photo => {
+                    if (button.isConnected) setDmAvatarImage(avatar, photo, "Profile picture of " + (member.displayName || "member"));
+                });
             }
             const copy = document.createElement("span");
             copy.className = "dm-suggestion-copy";
@@ -2175,14 +2223,9 @@ function renderIncomingFriendRequests() {
 
         const avatar = document.createElement("span");
         avatar.className = "dm-member-avatar dl-friend-request-avatar";
-        const avatarUrl = String(member.photoURL || "").trim();
+        const avatarUrl = getDmMemberPhotoUrl({}, member.photoURL || "");
         if (avatarUrl) {
-            const image = document.createElement("img");
-            image.src = avatarUrl;
-            image.alt = "";
-            image.loading = "lazy";
-            image.referrerPolicy = "no-referrer";
-            avatar.appendChild(image);
+            setDmAvatarImage(avatar, avatarUrl);
         } else {
             avatar.textContent = String(member.displayName || "M").trim().slice(0, 1).toUpperCase();
         }
@@ -2369,20 +2412,16 @@ function renderMembers() {
         attachDmMemberMenu(item, member);
         dmMemberList.appendChild(item);
 
-        let profilePromise = dmMemberProfileCache.get(member.uid);
-        if (!profilePromise) {
-            profilePromise = getDoc(doc(db, "users", member.uid))
-                .then(snapshot => snapshot.exists() ? snapshot.data() : {})
-                .catch(() => ({}));
-            dmMemberProfileCache.set(member.uid, profilePromise);
-        }
+        const profilePromise = dmMemberPhotoLookupCache.get(member.uid) || getDoc(doc(db, "users", member.uid))
+            .then(snapshot => snapshot.exists() ? snapshot.data() : {})
+            .catch(() => ({}));
+        dmMemberPhotoLookupCache.set(member.uid, profilePromise);
         profilePromise.then(profile => {
             if (!button.isConnected) return;
-            if (typeof profile.picture === "string" && profile.picture) {
-                const image = document.createElement("img");
-                image.src = profile.picture;
-                image.alt = "";
-                avatar.replaceChildren(image);
+            const resolvedPhoto = getDmMemberPhotoUrl(profile, member.photoURL || "");
+            if (resolvedPhoto) {
+                member.photoURL = resolvedPhoto;
+                setDmAvatarImage(avatar, resolvedPhoto, "Profile picture of " + (member.displayName || "member"));
             } else {
                 const presets = {
                     gold: ["#c7a96b", "#1a1610", "G"], silver: ["#c9ccd2", "#191a1d", "S"],
