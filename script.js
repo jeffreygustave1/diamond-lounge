@@ -2800,16 +2800,18 @@ async function sendOrAcceptDmFriendRequest(member) {
     let outcome = "sent";
 
     await runTransaction(db, async transaction => {
-        const [requestSnapshot, inboxSnapshot, friendshipSnapshot] = await Promise.all([
+        const ownInboxRef = doc(db, "friendRequestInbox", currentUser.uid, "requests", member.uid);
+        const [requestSnapshot, recipientInboxSnapshot, ownInboxSnapshot, friendshipSnapshot] = await Promise.all([
             transaction.get(requestRef),
-            transaction.get(doc(db, "friendRequestInbox", currentUser.uid, "requests", member.uid)),
+            transaction.get(inboxRef),
+            transaction.get(ownInboxRef),
             transaction.get(friendshipRef)
         ]);
         if (friendshipSnapshot.exists()) { outcome = "friends"; return; }
         if (requestSnapshot.exists()) {
             const request = requestSnapshot.data() || {};
             if (request.senderUid === currentUser.uid && request.recipientUid === member.uid) {
-                if (!inboxSnapshot.exists()) transaction.set(inboxRef, {
+                if (!recipientInboxSnapshot.exists()) transaction.set(inboxRef, {
                     senderUid: currentUser.uid, recipientUid: member.uid, createdAt: request.createdAt || serverTimestamp()
                 });
                 outcome = "already-sent";
@@ -2822,7 +2824,7 @@ async function sendOrAcceptDmFriendRequest(member) {
                     createdAt: serverTimestamp()
                 });
                 transaction.delete(requestRef);
-                transaction.delete(doc(db, "friendRequestInbox", currentUser.uid, "requests", member.uid));
+                if (ownInboxSnapshot.exists()) transaction.delete(ownInboxRef);
                 outcome = "friends";
                 return;
             }
