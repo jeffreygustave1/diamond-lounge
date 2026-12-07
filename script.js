@@ -1882,6 +1882,9 @@ function openDmMemberMenu(member, x, y) {
                     }
                 } else if (action === "send-dm") {
                     await deleteDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid)).catch(() => {});
+                    pinDmContact(member.uid);
+                    dmHiddenUids.delete(member.uid);
+                    renderMembers();
                     await openConversation(member);
                 } else if (action === "ignore") {
                     await setDoc(doc(db, "dmHidden", currentUser.uid, "members", member.uid), {
@@ -2205,7 +2208,7 @@ function renderMembers() {
     dmMemberList.replaceChildren();
     const byUid = new Map(members.map(member => [member.uid, member]));
     const incomingUids = dmIncomingFriendRequests.map(request => request.senderUid).filter(Boolean);
-    const visible = [...new Set([...dmFriendUids, ...dmConversationUids, ...dmConversationMessageUids, ...incomingUids, ...dmOutgoingFriendUids])]
+    const visible = [...new Set([...dmFriendUids, ...dmConversationUids, ...dmConversationMessageUids, ...incomingUids, ...dmOutgoingFriendUids, ...dmPinnedContactUids])]
         .filter(uid => !dmHiddenUids.has(uid))
         .map(uid => byUid.get(uid)).filter(Boolean);
 
@@ -2436,6 +2439,7 @@ function getConversationId(firstUid, secondUid) {
 
 async function openConversation(member) {
     if (!currentUser || !member?.uid) return;
+    pinDmContact(member.uid);
     setMobileSidebar(false);
 
     stopDirectMessages();
