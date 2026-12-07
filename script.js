@@ -1768,7 +1768,7 @@ async function openDmMemberProfile(member) {
                 try {
                     await setDoc(doc(db, "friendships", pairId), {
                         participants: [currentUser.uid, member.uid].sort(),
-                        initiatedBy: member.uid,
+                        initiatedBy: currentUser.uid,
                         createdAt: serverTimestamp()
                     });
                     await deleteDoc(doc(db, "friendRequests", incomingRequest.id || pairId));
