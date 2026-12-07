@@ -2453,6 +2453,7 @@ async function sendDirectMessage() {
             dmStatus.classList.remove("error");
         }
         dmMessageInput.focus();
+        return true;
     } catch (error) {
         console.error("Private message send failed:", error);
 
@@ -2462,6 +2463,7 @@ async function sendDirectMessage() {
                 : "Your message could not be sent: " + (error.code || error.message || "unknown error");
             dmStatus.classList.add("error");
         }
+        return false;
     } finally {
         dmSendButton.disabled = isGuestAccount() || dmBlockedUids.has(selectedMember?.uid);
     }
@@ -2471,6 +2473,22 @@ dmMessageForm?.addEventListener("submit", (event) => {
     event.preventDefault();
     void sendDirectMessage();
 });
+
+window.diamondAssistantSendDM = async (memberName, message) => {
+    if (!currentUser || isGuestAccount()) return { ok:false, message:"You must be signed in with a member account to send private messages." };
+    const wanted=String(memberName||"").trim().toLocaleLowerCase();
+    const found=members.filter(m=>m.uid!==currentUser.uid && [m.displayName,m.fullName,m.username].some(v=>String(v||"").trim().replace(/^@/,"").toLocaleLowerCase()===wanted));
+    if(found.length!==1)return {ok:false,message:found.length?"I found more than one matching member. Please use their exact username.":"I couldn't find that member. Check the spelling and make sure they're a Diamond Lounge member."};
+    const member=found[0];
+    await openConversation(member);
+    if(selectedMember?.uid!==member.uid||!currentConversationId)return {ok:false,message:"I couldn't open that member's private conversation."};
+    const blocked=await getDoc(doc(db,"blocks",currentUser.uid,"members",member.uid));
+    if(blocked.exists())return {ok:false,message:"You have blocked this member. Unblock them before sending."};
+    dmMessageInput.value=String(message||"").trim().slice(0,2000);
+    if(!dmMessageInput.value)return {ok:false,message:"The message was empty."};
+    const ok=await sendDirectMessage();
+    return ok?{ok:true,name:member.displayName||member.username||"the member"}:{ok:false,message:dmStatus?.textContent||"The message was not sent."};
+};
 
 // ==================================================
 // CREATE SERVER MODAL AND SERVER CREATION
