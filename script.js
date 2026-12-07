@@ -1011,14 +1011,17 @@ onAuthStateChanged(auth, async (user) => {
         currentName.textContent = displayName;
     }
 
+    // Start the contact and friend-request listeners independently of profile
+    // bookkeeping. A denied lastSeenAt/welcome transaction must never prevent
+    // incoming requests from being received or rendered.
+    loadMembers();
+
     try {
         await ensureUserProfile();
-        loadMembers();
     } catch (error) {
-        console.error("Profile setup failed:", error);
-
-        if (dmMemberList) {
-            dmMemberList.textContent = "Member profiles could not load.";
+        console.error("Profile setup failed (contact sync continues):", error);
+        if (profileStatus) {
+            profileStatus.textContent = "Profile bookkeeping could not sync (" + (error.code || "permission-denied") + "). Your contacts and friend requests will continue loading.";
         }
     }
 
