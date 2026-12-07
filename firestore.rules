@@ -579,8 +579,26 @@ service cloud.firestore {
           || request.auth.uid == resource.data.recipientUid);
     }
 
+    match /friendRequestInbox/{recipientUid}/requests/{senderUid} {
+      allow get: if request.auth != null
+        && (request.auth.uid == recipientUid || request.auth.uid == senderUid);
+      allow list: if request.auth != null && request.auth.uid == recipientUid;
+      allow create, update: if isMemberAccount()
+        && request.auth.uid == senderUid
+        && senderUid != recipientUid
+        && request.resource.data.keys().hasOnly(['senderUid', 'recipientUid', 'createdAt'])
+        && request.resource.data.senderUid == senderUid
+        && request.resource.data.recipientUid == recipientUid
+        && request.resource.data.createdAt is timestamp;
+      allow delete: if request.auth != null
+        && (request.auth.uid == senderUid || request.auth.uid == recipientUid);
+    }
+
     match /friendships/{friendshipId} {
-      allow get, list: if request.auth != null
+      allow get: if request.auth != null
+        && (!exists(/databases/$(database)/documents/friendships/$(friendshipId))
+          || request.auth.uid in resource.data.participants);
+      allow list: if request.auth != null
         && request.auth.uid in resource.data.participants;
       allow create: if isMemberAccount()
         && request.resource.data.keys().hasOnly(['participants', 'initiatedBy', 'createdAt'])
