@@ -1758,13 +1758,9 @@ async function openDmMemberProfile(member) {
             closeDmMemberProfile();
             void openConversation(member);
         }, "primary");
-        const friendAction = addAction(
-            dmFriendUids.has(member.uid) ? "Remove Friend" : (dmOutgoingFriendUids.has(member.uid) ? "Request Sent" : "Add Friend"),
-            async event => {}
-        );
-        friendAction.replaceWith(friendAction.cloneNode(true));
-        const friendButton = actions.lastElementChild;
-        friendButton.addEventListener("click", async () => {
+        const friendButton = addAction(
+            dmFriendUids.has(member.uid) ? "Remove Friend" : (dmOutgoingFriendUids.has(member.uid) ? "Cancel Request" : "Add Friend"),
+            async () => {
             friendButton.disabled = true;
             try {
                 if (dmFriendUids.has(member.uid)) {
