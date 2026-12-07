@@ -1805,6 +1805,21 @@ async function openDmMemberProfile(member) {
         } catch (error) {
             console.warn("Could not refresh incoming friend requests for profile:", error);
         }
+        try {
+            const directRequest = await getDoc(doc(db, "friendRequests", getConversationId(currentUser.uid, member.uid)));
+            if (directRequest.exists()) {
+                const data = directRequest.data() || {};
+                if (data.senderUid === member.uid && data.recipientUid === currentUser.uid) {
+                    dmIncomingFriendRequests = [...dmIncomingFriendRequests.filter(item => item.senderUid !== member.uid), { id: directRequest.id, ...data }];
+                }
+            }
+        } catch (error) {
+            console.warn("Could not read direct friend request:", error);
+            if (dmStatus) {
+                dmStatus.textContent = "Friend request status could not load (" + (error.code || "permission-denied") + ").";
+                dmStatus.classList.add("error");
+            }
+        }
     }
     closeDmMemberMenu();
     closeDmMemberProfile();
@@ -2494,6 +2509,7 @@ function renderMembers() {
     // friend request. Clearing a conversation only hides that DM entry.
     const visibleIds = contactIds.filter(uid =>
         !dmHiddenUids.has(uid) ||
+        dmFriendUids.has(uid) ||
         dmIncomingFriendRequests.some(request => request.senderUid === uid) ||
         dmOutgoingFriendUids.has(uid)
     );
