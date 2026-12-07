@@ -1819,11 +1819,13 @@ async function openDmMemberProfile(member) {
     // Accept/Decline even if the realtime listener has not delivered its first update.
     if (currentUser && member.uid !== currentUser.uid) {
         try {
-            const incomingSnapshot = await getDocs(query(
-                collection(db, "friendRequests"),
-                where("recipientUid", "==", currentUser.uid)
-            ));
-            dmIncomingFriendRequests = incomingSnapshot.docs.map(entry => ({ id: entry.id, ...entry.data() }));
+            const [incomingSnapshot, inboxSnapshot] = await Promise.all([
+                getDocs(query(collection(db, "friendRequests"), where("recipientUid", "==", currentUser.uid))),
+                getDocs(collection(db, "friendRequestInbox", currentUser.uid, "requests"))
+            ]);
+            dmGlobalFriendRequests = incomingSnapshot.docs.map(entry => ({ id: entry.id, ...entry.data() }));
+            dmInboxFriendRequests = inboxSnapshot.docs.map(entry => ({ id: entry.id, ...entry.data() }));
+            syncDmIncomingFriendRequests();
         } catch (error) {
             console.warn("Could not refresh incoming friend requests for profile:", error);
         }
