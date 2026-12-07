@@ -27,12 +27,63 @@ async function enableCallNotifications(){
 }
 function show(){if(voicePanel){voicePanel.hidden=false;voicePanel.style.pointerEvents="auto";voicePanel.style.position="relative";voicePanel.style.zIndex="12001";}if(callControls){callControls.hidden=false;callControls.style.pointerEvents="auto";}if(callVideos){callVideos.hidden=false;const stage=document.getElementById("remoteVideoGrid");if(stage&&callVideos.parentElement!==stage)stage.append(callVideos);}}
 function clearListeners(){callListener?.();callListener=null;candidateListener?.();candidateListener=null;}
-function teardown(){callStarting=false;stopRinging();clearListeners();pc?.close();pc=null;local?.getTracks().forEach(t=>t.stop());local=null;screen?.getTracks().forEach(t=>t.stop());screen=null;remoteVideo.srcObject=null;localVideo.srcObject=null;activeRef=null;sharing=false;camera=false;muted=false;remoteStream=null;if(callControls)callControls.hidden=true;if(callVideos)callVideos.hidden=true;if(voicePanel&&!window.diamondVoiceControls?.getState?.().connected)voicePanel.hidden=true;if(mute){const label=mute.querySelector(".voice-control-label");if(label)label.textContent="Mute";else mute.textContent="Mute";}if(cam){const label=cam.querySelector(".voice-control-label");if(label)label.textContent="Camera on";else cam.textContent="Camera on";}if(share){const label=share.querySelector(".voice-control-label");if(label)label.textContent="Share screen";else {const label=share.querySelector(".voice-control-label");if(label)label.textContent="Share screen";else share.textContent="Share screen";}}}
+function teardown(){callStarting=false;closeIncomingCallPrompt(false);stopRinging();clearListeners();pc?.close();pc=null;local?.getTracks().forEach(t=>t.stop());local=null;screen?.getTracks().forEach(t=>t.stop());screen=null;remoteVideo.srcObject=null;localVideo.srcObject=null;activeRef=null;sharing=false;camera=false;muted=false;remoteStream=null;if(callControls)callControls.hidden=true;if(callVideos)callVideos.hidden=true;if(voicePanel&&!window.diamondVoiceControls?.getState?.().connected)voicePanel.hidden=true;if(mute){const label=mute.querySelector(".voice-control-label");if(label)label.textContent="Mute";else mute.textContent="Mute";}if(cam){const label=cam.querySelector(".voice-control-label");if(label)label.textContent="Camera on";else cam.textContent="Camera on";}if(share){const label=share.querySelector(".voice-control-label");if(label)label.textContent="Share screen";else {const label=share.querySelector(".voice-control-label");if(label)label.textContent="Share screen";else share.textContent="Share screen";}}}
 function listenCandidates(ref,name){candidateListener?.();candidateListener=onSnapshot(collection(ref,name),snap=>snap.docChanges().forEach(async change=>{if(change.type==="added"&&pc){try{await pc.addIceCandidate(change.doc.data().candidate);}catch(e){console.warn("DM call ICE candidate:",e);}}}));}
 function buildPeer(ref,name){pc=new RTCPeerConnection({iceServers:window.diamondVoiceIceServers||rtcConfig.iceServers});remoteStream=new MediaStream();if(remoteVideo)remoteVideo.srcObject=remoteStream;pc.ontrack=e=>{if(e.track&&!remoteStream.getTracks().some(t=>t.id===e.track.id))remoteStream.addTrack(e.track);};pc.onconnectionstatechange=()=>{const state=pc?.connectionState;if(state)setStatus(state==="connected"?"Connected":state==="failed"?"Connection failed — network relay may be needed":state);};pc.onicecandidate=e=>{if(e.candidate)addDoc(collection(ref,name),{candidate:e.candidate.toJSON()}).catch(console.error);};local?.getTracks().forEach(t=>pc.addTrack(t,local));return pc;}
 async function startCall(type){if(callStarting||!user||user.isAnonymous||!contact||activeRef){if(user?.isAnonymous)setStatus("Private calls require a member account. Guests can join server voice channels for up to 30 minutes.");return;}callStarting=true;let stage="device permissions";try{if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){throw new Error("Device access unavailable. Use HTTPS and a supported browser.");}setStatus("Requesting device permissions…");local=await navigator.mediaDevices.getUserMedia({audio:true,video:type==="video"});if(localVideo)localVideo.srcObject=local;camera=type==="video";if(cam){const label=cam.querySelector(".voice-control-label");if(label)label.textContent=camera?"Camera off":"Camera on";else {const label=cam.querySelector(".voice-control-label");if(label)label.textContent=camera?"Camera off":"Camera on";else cam.textContent=camera?"Camera off":"Camera on";}}stage="creating private-call record";activeRef=doc(collection(db,"dmCalls"));const ref=activeRef;await setDoc(ref,{callerUid:user.uid,calleeUid:contact.uid,callerName:user.displayName||"Member",participants:[user.uid,contact.uid],callType:type,status:"ringing",createdAt:serverTimestamp()});stage="setting up WebRTC";show();setStatus("Calling "+(contact.displayName||"member")+"…");buildPeer(ref,"calleeCandidates");if(type==="audio")pc.addTransceiver("video",{direction:"sendrecv"});stage="saving call offer";const offer=await pc.createOffer();await pc.setLocalDescription(offer);await updateDoc(ref,{offer:{type:offer.type,sdp:offer.sdp}});listenCandidates(ref,"callerCandidates");callListener=onSnapshot(ref,s=>{const d=s.data();if(!d)return;if(["ended","declined"].includes(d.status)){setStatus(d.status==="declined"?"Call declined":"Call ended");setTimeout(teardown,1200);}else if(d.answer&&pc&&pc.signalingState==="have-local-offer"){void pc.setRemoteDescription(d.answer).catch(console.error);}});}catch(e){console.error("DM call start:",e);const reason=e?.name==="NotAllowedError"||e?.name==="PermissionDeniedError"?"Browser blocked microphone"+(type==="video"?" or camera":"")+" access. Click the lock/site-controls icon beside the address bar, set Microphone"+(type==="video"?" and Camera":"")+" to Allow, then reload.":e?.name==="NotFoundError"?"No usable "+(type==="video"?"camera or microphone":"microphone")+" was found. Connect a device and retry.":e?.name==="NotReadableError"?"Your microphone or camera is busy in another app. Close other apps or tabs using it and retry.":e?.name==="SecurityError"?"Device access was blocked by browser security. Open the site over HTTPS and allow device permissions.":e?.message||"Unknown device error.";alert("Private call failed ("+stage+"): "+reason);setStatus(reason);teardown();}}
 async function acceptCall(ref,data){if(callStarting||!user||user.isAnonymous||activeRef)return;callStarting=true;try{contact={uid:data.callerUid,displayName:data.callerName||"Member"};activeRef=ref;local=await navigator.mediaDevices.getUserMedia({audio:true,video:data.callType==="video"});localVideo.srcObject=local;camera=data.callType==="video";if(cam)cam.textContent=camera?"Camera off":"Camera on";show();setStatus("Joining call…");buildPeer(ref,"callerCandidates");if(data.callType==="audio")pc.addTransceiver("video",{direction:"sendrecv"});await pc.setRemoteDescription(data.offer);listenCandidates(ref,"callerCandidates");const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await updateDoc(ref,{answer:{type:answer.type,sdp:answer.sdp},status:"accepted"});listenCandidates(ref,"calleeCandidates");callListener=onSnapshot(ref,s=>{if(["ended","declined"].includes(s.data()?.status)){setStatus("Call ended");setTimeout(teardown,1000);}});}catch(e){console.error("DM call accept:",e);setStatus("Could not join call");teardown();}}
-async function handleIncoming(snap){const d=snap.data();if(!d||d.status!=="ringing"||handledIncoming===snap.id||activeRef||callStarting)return;handledIncoming=snap.id;startRinging();if("Notification" in window&&Notification.permission==="granted"){try{callNotification=new Notification("DIAMOND LOUNGE — Incoming call",{body:(d.callerName||"A member")+" is calling you ("+d.callType+")",tag:"dm-call-"+snap.id});callNotification.onclick=()=>{window.focus();callNotification?.close();};}catch(e){console.warn(e);}}const ok=confirm((d.callerName||"A member")+" is calling you ("+d.callType+"). Accept?");stopRinging();if(ok)await acceptCall(snap.ref,d);else{try{await updateDoc(snap.ref,{status:"declined"});}catch(e){console.warn(e);}handledIncoming=null;}}
+let incomingPromptElement=null,resolveIncomingPrompt=null;
+function closeIncomingCallPrompt(accepted=false){
+ const resolve=resolveIncomingPrompt;
+ resolveIncomingPrompt=null;
+ incomingPromptElement?.remove();
+ incomingPromptElement=null;
+ resolve?.(accepted);
+}
+function showIncomingCallPrompt(data){
+ closeIncomingCallPrompt(false);
+ return new Promise(resolve=>{
+  resolveIncomingPrompt=resolve;
+  const overlay=document.createElement("div");
+  overlay.className="dl-incoming-call-overlay";
+  overlay.setAttribute("role","presentation");
+  const panel=document.createElement("section");
+  panel.className="dl-incoming-call-card";
+  panel.setAttribute("role","dialog");
+  panel.setAttribute("aria-modal","true");
+  panel.setAttribute("aria-labelledby","dlIncomingCallTitle");
+  const title=document.createElement("h2");
+  title.id="dlIncomingCallTitle";
+  title.textContent="Incoming "+(data.callType==="video"?"video":"voice")+" call";
+  const detail=document.createElement("p");
+  detail.textContent=(data.callerName||"A member")+" is calling you";
+  const actions=document.createElement("div");
+  actions.className="dl-incoming-call-actions";
+  const accept=document.createElement("button");
+  accept.type="button";
+  accept.className="dl-incoming-call-accept";
+  accept.textContent="Accept";
+  accept.addEventListener("click",async()=>{
+   await unlockCallAudio();
+   closeIncomingCallPrompt(true);
+  });
+  const decline=document.createElement("button");
+  decline.type="button";
+  decline.className="dl-incoming-call-decline";
+  decline.textContent="Decline";
+  decline.addEventListener("click",()=>closeIncomingCallPrompt(false));
+  actions.append(accept,decline);
+  panel.append(title,detail,actions);
+  overlay.append(panel);
+  overlay.addEventListener("keydown",event=>{
+   if(event.key==="Escape"){event.preventDefault();closeIncomingCallPrompt(false);}
+  });
+  incomingPromptElement=overlay;
+  document.body.append(overlay);
+  accept.focus({preventScroll:true});
+ });
+}
+async function handleIncoming(snap){const d=snap.data();if(!d||d.status!=="ringing"||handledIncoming===snap.id||activeRef||callStarting)return;handledIncoming=snap.id;startRinging();if("Notification" in window&&Notification.permission==="granted"){try{callNotification=new Notification("DIAMOND LOUNGE — Incoming call",{body:(d.callerName||"A member")+" is calling you ("+d.callType+")",tag:"dm-call-"+snap.id});callNotification.onclick=()=>{window.focus();callNotification?.close();};}catch(e){console.warn(e);}}const ok=await showIncomingCallPrompt(d);stopRinging();if(ok)await acceptCall(snap.ref,d);else{try{await updateDoc(snap.ref,{status:"declined"});}catch(e){console.warn(e);}handledIncoming=null;}}
 function subscribeIncoming(){
  incomingListener?.();
  incomingListener=onSnapshot(
