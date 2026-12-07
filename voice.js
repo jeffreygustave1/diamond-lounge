@@ -2193,14 +2193,14 @@ function showScreenShareMenu(trigger = screenButton) {
     menu.setAttribute("aria-label", screenOn ? "Screen share options" : "Screen sharing options");
     Object.assign(menu.style, {
         position: "fixed", zIndex: "10050", minWidth: "220px", padding: "12px",
-        border: "1px solid rgba(116,174,255,.42)", borderRadius: "14px",
-        background: "rgba(247,251,255,.97)", color: "#18304d",
-        boxShadow: "0 14px 38px rgba(24,66,120,.2)", backdropFilter: "blur(18px)",
+        border: "1px solid rgba(226,205,157,.30)", borderRadius: "14px",
+        background: "rgba(255,255,255,.14)", color: "var(--text, #f4f0e8)",
+        boxShadow: "0 14px 38px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.22)", backdropFilter: "blur(28px) saturate(150%)",
         display: "grid", gap: "10px", fontSize: "13px"
     });
     const styleButton = button => Object.assign(button.style, {
-        width: "100%", padding: "10px 12px", border: "1px solid rgba(85,145,220,.28)",
-        borderRadius: "10px", background: "rgba(220,237,255,.78)", color: "#18304d",
+        width: "100%", padding: "10px 12px", border: "1px solid rgba(226,205,157,.22)",
+        borderRadius: "10px", background: "rgba(255,255,255,.10)", color: "var(--text, #f4f0e8)",
         fontFamily: "inherit", fontSize: "13px", fontWeight: "600", textAlign: "left", cursor: "pointer"
     });
     const addAction = (label, action, danger = false) => {
@@ -2209,8 +2209,8 @@ function showScreenShareMenu(trigger = screenButton) {
         button.textContent = label;
         styleButton(button);
         if (danger) {
-            button.style.background = "rgba(255,235,235,.92)";
-            button.style.color = "#9c3440";
+            button.style.background = "rgba(199,169,107,.12)";
+            button.style.color = "var(--gold-bright, #e1c98f)";
         }
         button.addEventListener("click", async () => { menu.remove(); await action(); });
         menu.append(button);
@@ -2223,6 +2223,7 @@ function showScreenShareMenu(trigger = screenButton) {
         Object.assign(label.style, { display: "flex", alignItems: "center", gap: "9px", padding: "4px 2px", cursor: "pointer", fontWeight: "600" });
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
+        checkbox.style.accentColor = "var(--gold, #c7a96b)";
         checkbox.checked = screenAudioEnabled;
         checkbox.addEventListener("change", () => { screenAudioEnabled = checkbox.checked; });
         const copy = document.createElement("span");
