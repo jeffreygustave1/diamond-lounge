@@ -1600,18 +1600,26 @@ function loadMembers() {
                 });
             }
         });
-        // Always index the signed-in profile from Firebase Auth as well; the
-        // Firestore displayName can lag behind a recently changed profile name.
+        // Keep the signed-in member in autocomplete. Prefer the Firestore
+        // profile (which contains the app display name), then Auth as fallback.
+        const ownProfile = members.find(member => member.uid === currentUser.uid);
         members = members.filter(member => member.uid !== currentUser.uid);
-        const ownDisplayName = String(currentUser.displayName || "").trim();
+        const ownDisplayName = String(
+            ownProfile?.displayName ||
+            currentUser.displayName ||
+            document.getElementById("profileName")?.textContent ||
+            document.getElementById("profileDisplayName")?.value ||
+            ""
+        ).trim();
         if (ownDisplayName) {
             members.push({
+                ...(ownProfile || {}),
                 uid: currentUser.uid,
                 displayName: ownDisplayName,
-                fullName: ownDisplayName,
-                username: ownDisplayName,
-                email: String(currentUser.email || ""),
-                photoURL: String(currentUser.photoURL || "")
+                fullName: ownProfile?.fullName || ownDisplayName,
+                username: ownProfile?.username || ownDisplayName,
+                email: ownProfile?.email || String(currentUser.email || ""),
+                photoURL: ownProfile?.photoURL || String(currentUser.photoURL || "")
             });
         }
         members.sort((a, b) => a.displayName.localeCompare(b.displayName, undefined, { sensitivity: "base" }));
@@ -2340,12 +2348,22 @@ memberSearch?.addEventListener("input", () => {
                     email: String(data.email || "")
                 } : null;
             }).filter(Boolean);
+            const ownProfile = directory.find(member => member.uid === currentUser.uid);
             members = directory.filter(member => member.uid !== currentUser.uid);
-            const ownName = String(currentUser.displayName || "").trim();
+            const ownName = String(
+                ownProfile?.displayName ||
+                currentUser.displayName ||
+                document.getElementById("profileName")?.textContent ||
+                document.getElementById("profileDisplayName")?.value ||
+                ""
+            ).trim();
             if (ownName) members.push({
-                uid: currentUser.uid, displayName: ownName,
-                fullName: ownName, username: ownName,
-                email: String(currentUser.email || "")
+                ...(ownProfile || {}),
+                uid: currentUser.uid,
+                displayName: ownName,
+                fullName: ownProfile?.fullName || ownName,
+                username: ownProfile?.username || ownName,
+                email: ownProfile?.email || String(currentUser.email || "")
             });
             renderDmMemberSuggestions();
             renderMembers();
