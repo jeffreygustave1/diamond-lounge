@@ -4850,11 +4850,30 @@ button {
 
 /* MOBILE-LIVE: gesture-only navigation with an integrated two-column dock. */
 @media (max-width: 900px) {
-  .mobile-menu-button,
-  .mobile-sidebar-backdrop {
+  .mobile-menu-button {
     display: none !important;
     visibility: hidden !important;
     pointer-events: none !important;
+  }
+
+  /* Keep the outside-drawer hit target alive: JS toggles hidden/aria state.
+     It sits behind the drawer, so sidebar controls remain directly tappable. */
+  .mobile-sidebar-backdrop {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1001 !important;
+    border: 0 !important;
+    padding: 0 !important;
+    background: rgba(0, 0, 0, .42) !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  .dashboard.mobile-nav-open .mobile-sidebar-backdrop {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
   }
 
   .mobile-sidebar {
