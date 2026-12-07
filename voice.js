@@ -27,6 +27,7 @@ const HEARTBEAT_MS = 10000;
 const STALE_AFTER_MS = 90000;
 const GUEST_VOICE_LIMIT_MS = 30 * 60 * 1000;
 let guestVoiceTimer = null;
+let guestSignInPromise = null;
 
 // Presence expiry uses Firestore server timestamps so old participant
 // documents do not appear newly online after a page refresh.
@@ -2418,15 +2419,22 @@ async function joinVoice() {
     if (!user) {
         setStatus("Preparing guest voice access...");
         try {
-            const credential = await signInAnonymously(auth);
-            user = credential.user;
-            watchChannelCounts();
+            if (!guestSignInPromise) {
+                guestSignInPromise = signInAnonymously(auth).then(credential => {
+                    user = credential.user;
+                    watchChannelCounts();
+                    return user;
+                }).finally(() => { guestSignInPromise = null; });
+            }
+            await guestSignInPromise;
         } catch (error) {
             console.error("Guest voice sign-in failed:", error);
             setStatus("Guest voice access could not start. Please try again.");
             return;
         }
     }
+
+    if (localStream || joining) return;
 
     if (user?.isAnonymous) {
         try {
