@@ -2443,7 +2443,6 @@ function renderMembers() {
     // friend request. Clearing a conversation only hides that DM entry.
     const visibleIds = contactIds.filter(uid =>
         !dmHiddenUids.has(uid) ||
-        dmFriendUids.has(uid) ||
         dmIncomingFriendRequests.some(request => request.senderUid === uid) ||
         dmOutgoingFriendUids.has(uid)
     );
