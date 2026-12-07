@@ -4447,7 +4447,9 @@ button {
   .mobile-menu-button { display: none !important; }
   html, body { overscroll-behavior-x: none; }
   .dashboard, .chat-area, .mobile-sidebar {
-    touch-action: pan-x pan-y !important;
+    /* Keep vertical scrolling native; reserve horizontal swipes for our drawer controller. */
+    touch-action: pan-y !important;
+    -webkit-overflow-scrolling: touch;
   }
 }
 
