@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="diamond-animated.svg?v=2">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="style.css?v=243">
+    <link rel="stylesheet" href="style.css?v=244">
     <link rel="stylesheet" href="luxury.css?v=11">
     <link rel="stylesheet" href="branding-polish.css?v=9">
     <link rel="stylesheet" href="dm.css?v=16">
@@ -896,6 +896,26 @@
                 <button type="button" class="profile-choice" data-avatar="royal">Royal</button>
             </div>
 
+            <section class="dl-brand-diamond-picker" aria-label="App and website diamond collection">
+                <div class="dl-brand-diamond-heading">
+                    <span class="eyebrow">YOUR DIAMOND IDENTITY</span>
+                    <h3>App &amp; Website Diamond</h3>
+                    <p>Choose a color and cut. This updates the animated website diamonds and the icon used when you add Diamond Lounge to your home screen.</p>
+                </div>
+                <div class="dl-brand-diamond-grid">
+                    <button type="button" class="dl-brand-diamond-choice" data-brand-diamond="gold" aria-pressed="false">
+                        <img src="/diamond-gold.svg" alt=""><span>Gold Brilliant</span>
+                    </button>
+                    <button type="button" class="dl-brand-diamond-choice" data-brand-diamond="silver" aria-pressed="false">
+                        <img src="/diamond-silver.svg" alt=""><span>Silver Princess</span>
+                    </button>
+                    <button type="button" class="dl-brand-diamond-choice" data-brand-diamond="pink" aria-pressed="false">
+                        <img src="/diamond-pink.svg" alt=""><span>Pink Heart</span>
+                    </button>
+                </div>
+                <p class="dl-brand-diamond-note" id="dlBrandDiamondStatus" role="status">Choose a diamond to preview it.</p>
+            </section>
+
 
             <section class="dl-name-change-card" aria-label="Username change schedule">
                 <div class="dl-name-change-copy">
@@ -1075,7 +1095,7 @@
     </section>
 
     <!-- APPLICATION SCRIPTS: load each application module once -->
-    <script type="module" src="script.js?v=258"></script>
+    <script type="module" src="script.js?v=259"></script>
 <script type="module" src="watch-feature.js?v=62"></script>
 <script type="module" src="apps-center.js?v=5"></script>
 <script type="module" src="shared-apps.js?v=5"></script>
