@@ -21,10 +21,10 @@
     addMessage("Welcome to Diamond Lounge. I'm Diamond Support 💎. I can help with signing in, creating an account, password resets, and getting started. What can I help you with?");
   }
   function open(){
-    previousFocus=document.activeElement;backdrop.hidden=false;document.body.style.overflow="hidden";start();input.focus();
+    previousFocus=document.activeElement;backdrop.hidden=false;start();input.focus();
   }
   function close(){
-    backdrop.hidden=true;document.body.style.overflow="";if(previousFocus&&previousFocus.focus)previousFocus.focus();
+    backdrop.hidden=true;if(previousFocus&&previousFocus.focus)previousFocus.focus();
   }
   async function send(value){
     value=String(value||"").trim();if(!value||busy)return;
@@ -47,7 +47,7 @@
   }
   openButton.addEventListener("click",open);
   closeButton?.addEventListener("click",close);
-  backdrop.addEventListener("click",e=>{if(e.target===backdrop)close();});
+  document.addEventListener("pointerdown",e=>{if(backdrop.hidden)return;if(!backdrop.querySelector("#landingSupportPanel")?.contains(e.target)&&e.target!==openButton&&!openButton.contains(e.target))close();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!backdrop.hidden)close();});
   form.addEventListener("submit",e=>{e.preventDefault();send(input.value);});
   topics?.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>send(b.textContent)));
