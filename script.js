@@ -258,6 +258,7 @@ function isDiamondLoungeOwner() {
 }
 let customizationCollectionEntitled = false;
 let premiumCategoryEntitlements = {};
+let aiVoiceEntitlements = { feminine:false, masculine:false };
 const PREMIUM_CATEGORY_FIELDS = { aura:"profileAuras", frame:"avatarFrames", nameplate:"nameplateStyles", badges:"profileBadges", backdrop:"profileBackdrops", voiceTheme:"profileBackdrops" };
 function hasCustomizationCollectionAccess() {
     return isDiamondLoungeOwner() || customizationCollectionEntitled;
@@ -6928,8 +6929,10 @@ async function loadProfile() {
         purchasedSilverGif = data.silverGifPack === true;
         purchasedCustomizationCollection = data.customizationCollection === true;
         purchasedCategoryEntitlements = { profileAuras:data.profileAuras===true, avatarFrames:data.avatarFrames===true, nameplateStyles:data.nameplateStyles===true, profileBadges:data.profileBadges===true, profileBackdrops:data.profileBackdrops===true };
+        aiVoiceEntitlements = { feminine:data.aiVoiceFeminine===true, masculine:data.aiVoiceMasculine===true };
     } catch (error) { console.warn("Premium entitlements could not be loaded:", error); }
     customizationCollectionEntitled = purchasedCustomizationCollection;
+    window.diamondAssistantVoiceEntitlements = { feminine:isDiamondLoungeOwner()||aiVoiceEntitlements.feminine, masculine:isDiamondLoungeOwner()||aiVoiceEntitlements.masculine };
     premiumCategoryEntitlements = purchasedCategoryEntitlements;
     silverGifEntitled = isDiamondLoungeOwner() || purchasedSilverGif;
     syncCustomizationShopOwnerState();
@@ -7804,10 +7807,12 @@ async function startSilverGifCheckout(button, note) {
 }
 
 async function startPremiumCheckout(sku, button, note) {
-    const routes = new Set(["customization-collection","profile-auras","avatar-frames","nameplate-styles","profile-badges","profile-backdrops","server-themes","silver-gif-pack"]);
+    const routes = new Set(["customization-collection","profile-auras","avatar-frames","nameplate-styles","profile-badges","profile-backdrops","server-themes","silver-gif-pack","ai-voice-feminine","ai-voice-masculine"]);
     if (!routes.has(sku)) return;
     const current = auth.currentUser;
     if (!current || current.isAnonymous) { if (note) note.textContent = "Sign in with a member account before purchasing."; return; }
+    if (sku.startsWith("ai-voice-") && isDiamondLoungeOwner()) { if(note)note.textContent="All AI voice packs are included free with the owner account."; return; }
+    if (sku.startsWith("ai-voice-") && aiVoiceEntitlements[sku.endsWith("feminine")?"feminine":"masculine"]) { if(note)note.textContent="This AI voice pack is already unlocked on your account."; return; }
     if (sku === "customization-collection" && hasCustomizationCollectionAccess()) { if (note) note.textContent = "The complete customization collection is already unlocked."; return; }
     const category = Object.keys(PREMIUM_CATEGORY_FIELDS).find(key => premiumCategorySku(key) === sku);
     if (category && hasPremiumCategoryAccess(category)) { if (note) note.textContent = "This category is already unlocked."; return; }
@@ -7821,9 +7826,10 @@ async function startPremiumCheckout(sku, button, note) {
     } catch (error) {
         console.error("Diamond Lounge checkout failed:", sku, error);
         if (note) note.textContent = error.message || "Unable to start secure checkout.";
-        if (button) { button.disabled = false; delete button.dataset.checkoutBusy; button.textContent = sku === "customization-collection" ? "Try checkout again · $4.99" : sku === "silver-gif-pack" ? "Continue to checkout" : "Unlock category · $1.99"; }
+        if (button) { button.disabled = false; delete button.dataset.checkoutBusy; button.textContent = sku === "customization-collection" ? "Try checkout again · $4.99" : sku === "silver-gif-pack" ? "Continue to checkout" : sku.startsWith("ai-voice-") ? "Try voice-pack checkout again" : "Unlock category · $1.99"; }
     }
 }
+window.diamondAssistantPurchaseVoice = (kind, button, note) => startPremiumCheckout("ai-voice-"+(kind==="masculine"?"masculine":"feminine"),button,note);
 function startPremiumCategoryCheckout(category, button) {
     return startPremiumCheckout(premiumCategorySku(category), button, document.getElementById("dlStorePaymentNote"));
 }
