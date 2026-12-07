@@ -235,6 +235,7 @@ let dmFriendUids = new Set();
 let dmIncomingFriendRequests = [];
 let dmOutgoingFriendUids = new Set();
 let dmPinnedContactUids = new Set();
+const dmContactProfileFetches = new Set();
 
 function persistDmPinnedContacts() {
     if (!currentUser?.uid) return;
@@ -1758,36 +1759,71 @@ async function openDmMemberProfile(member) {
             closeDmMemberProfile();
             void openConversation(member);
         }, "primary");
-        const friendButton = addAction(
-            dmFriendUids.has(member.uid) ? "Remove Friend" : (dmOutgoingFriendUids.has(member.uid) ? "Cancel Request" : "Add Friend"),
-            async () => {
-            friendButton.disabled = true;
-            try {
-                if (dmFriendUids.has(member.uid)) {
-                    await deleteDoc(doc(db, "friendships", getConversationId(currentUser.uid, member.uid)));
-                    dmFriendUids.delete(member.uid);
-                    friendButton.textContent = "Add Friend";
-                } else if (dmOutgoingFriendUids.has(member.uid)) {
-                    await deleteDoc(doc(db, "friendRequests", getConversationId(currentUser.uid, member.uid)));
-                    dmOutgoingFriendUids.delete(member.uid);
-                    unpinDmContact(member.uid);
-                    friendButton.textContent = "Add Friend";
-                } else {
-                    const result = await sendOrAcceptDmFriendRequest(member);
-                    if (result === "friends") {
-                        friendButton.textContent = "Remove Friend";
-                    } else {
-                        friendButton.textContent = "Request Sent";
-                    }
+        const incomingRequest = dmIncomingFriendRequests.find(request => request.senderUid === member.uid);
+        const pairId = getConversationId(currentUser.uid, member.uid);
+        if (incomingRequest) {
+            addAction("Accept Friend Request", async button => {
+                button.disabled = true;
+                try {
+                    await setDoc(doc(db, "friendships", pairId), {
+                        participants: [currentUser.uid, member.uid].sort(),
+                        initiatedBy: member.uid,
+                        createdAt: serverTimestamp()
+                    });
+                    await deleteDoc(doc(db, "friendRequests", incomingRequest.id || pairId));
+                    dmIncomingFriendRequests = dmIncomingFriendRequests.filter(request => request.id !== (incomingRequest.id || pairId));
+                    dmFriendUids.add(member.uid);
+                    pinDmContact(member.uid);
+                    renderMembers();
+                    closeDmMemberProfile();
+                } catch (error) {
+                    console.error("Could not accept friend request:", error);
+                    button.textContent = "Could Not Accept";
+                    button.disabled = false;
                 }
-                renderMembers();
-            } catch (error) {
-                console.error("Could not update friendship:", error);
-                friendButton.textContent = "Try Again";
-            } finally {
-                friendButton.disabled = false;
-            }
-        });
+            }, "primary");
+            addAction("Decline Friend Request", async button => {
+                button.disabled = true;
+                try {
+                    await deleteDoc(doc(db, "friendRequests", incomingRequest.id || pairId));
+                    dmIncomingFriendRequests = dmIncomingFriendRequests.filter(request => request.id !== (incomingRequest.id || pairId));
+                    renderMembers();
+                    closeDmMemberProfile();
+                } catch (error) {
+                    console.error("Could not decline friend request:", error);
+                    button.textContent = "Could Not Decline";
+                    button.disabled = false;
+                }
+            }, "subtle");
+        } else {
+            const friendButton = addAction(
+                dmFriendUids.has(member.uid) ? "Remove Friend" : (dmOutgoingFriendUids.has(member.uid) ? "Cancel Request" : "Add Friend"),
+                async () => {
+                    friendButton.disabled = true;
+                    try {
+                        if (dmFriendUids.has(member.uid)) {
+                            await deleteDoc(doc(db, "friendships", pairId));
+                            dmFriendUids.delete(member.uid);
+                            friendButton.textContent = "Add Friend";
+                        } else if (dmOutgoingFriendUids.has(member.uid)) {
+                            await deleteDoc(doc(db, "friendRequests", pairId));
+                            dmOutgoingFriendUids.delete(member.uid);
+                            unpinDmContact(member.uid);
+                            friendButton.textContent = "Add Friend";
+                        } else {
+                            const result = await sendOrAcceptDmFriendRequest(member);
+                            if (result === "friends") friendButton.textContent = "Remove Friend";
+                            else friendButton.textContent = "Cancel Request";
+                        }
+                        renderMembers();
+                    } catch (error) {
+                        console.error("Could not update friendship:", error);
+                        friendButton.textContent = "Try Again";
+                    } finally {
+                        friendButton.disabled = false;
+                    }
+                });
+        }
         const blocked = dmBlockedUids.has(member.uid);
         const blockButton = addAction(blocked ? "Unblock" : "Block", async () => {
             blockButton.disabled = true;
@@ -2333,9 +2369,43 @@ function renderMembers() {
     dmMemberList.replaceChildren();
     const byUid = new Map(members.map(member => [member.uid, member]));
     const incomingUids = dmIncomingFriendRequests.map(request => request.senderUid).filter(Boolean);
-    const visible = [...new Set([...dmFriendUids, ...dmConversationUids, ...dmConversationMessageUids, ...incomingUids, ...dmOutgoingFriendUids, ...dmPinnedContactUids])]
-        .filter(uid => !dmHiddenUids.has(uid))
-        .map(uid => byUid.get(uid)).filter(Boolean);
+    const contactIds = [...new Set([...dmFriendUids, ...dmConversationUids, ...dmConversationMessageUids, ...incomingUids, ...dmOutgoingFriendUids, ...dmPinnedContactUids])];
+    // A locally hidden/cleared DM must never hide a live friendship or pending
+    // friend request. Clearing a conversation only hides that DM entry.
+    const visibleIds = contactIds.filter(uid =>
+        !dmHiddenUids.has(uid) ||
+        dmFriendUids.has(uid) ||
+        dmIncomingFriendRequests.some(request => request.senderUid === uid) ||
+        dmOutgoingFriendUids.has(uid)
+    );
+    const visible = visibleIds.map(uid => byUid.get(uid)).filter(Boolean);
+
+    // Some legacy accounts have a conversation/request but no entry in the
+    // directory snapshot yet. Hydrate those individual profiles so contacts
+    // don't vanish simply because the full directory is late or incomplete.
+    visibleIds.forEach(uid => {
+        if (byUid.has(uid) || dmContactProfileFetches.has(uid)) return;
+        dmContactProfileFetches.add(uid);
+        getDoc(doc(db, "users", uid)).then(snapshot => {
+            const data = snapshot.exists() ? snapshot.data() || {} : {};
+            const displayName = String(data.displayName || data.fullName || data.username || "Member").trim();
+            const profile = {
+                uid,
+                displayName,
+                fullName: String(data.fullName || data.displayName || displayName),
+                username: String(data.username || data.handle || ""),
+                email: String(data.email || ""),
+                photoURL: String(data.picture || data.photoURL || data.photoUrl || data.avatarURL || data.avatarUrl || data.profilePictureUrl || data.profileImageUrl || data.avatar || "")
+            };
+            const existingIndex = members.findIndex(item => item.uid === uid);
+            if (existingIndex >= 0) members[existingIndex] = { ...members[existingIndex], ...profile };
+            else members.push(profile);
+            renderMembers();
+            if (memberSearch?.value.trim()) renderDmMemberSuggestions();
+        }).catch(error => {
+            console.warn("Contact profile hydration failed:", uid, error);
+        }).finally(() => dmContactProfileFetches.delete(uid));
+    });
 
     if (!visible.length) {
         const empty = document.createElement("li");
