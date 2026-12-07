@@ -10666,6 +10666,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 
 
 /* FINAL MOBILE DRAWER GEOMETRY — pin the profile dock to the visible viewport.
+*/
 @media (max-width: 900px) {
   .dashboard.mobile-nav-open .mobile-sidebar {
     position: fixed !important;
@@ -10712,6 +10713,30 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     max-width: none !important;
     flex: none !important;
     margin: 0 12px 0 !important;
+    box-sizing: border-box !important;
+  }
+}
+
+
+/* MOBILE VIEWPORT RECOVERY — prevent horizontal overflow from widening the page. */
+@media (max-width: 900px) {
+  html, body {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+  }
+  .dashboard {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .dashboard > .mobile-sidebar,
+  .dashboard > .chat-area,
+  .dashboard > #channelsSidebar {
+    min-width: 0 !important;
+    max-width: 100% !important;
     box-sizing: border-box !important;
   }
 }
