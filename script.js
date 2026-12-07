@@ -7011,8 +7011,9 @@ function applyAvatar(key) {
             myProfilePicture.style.background = "transparent";
             myProfilePicture.style.backgroundImage =
                 `url("${uploadedPicture}")`;
-            myProfilePicture.style.backgroundSize = "cover";
+            myProfilePicture.style.backgroundSize = "contain";
             myProfilePicture.style.backgroundPosition = "center";
+            myProfilePicture.style.backgroundRepeat = "no-repeat";
             myProfilePicture.style.color = "transparent";
             myProfilePicture.textContent = "";
         }
@@ -7022,7 +7023,7 @@ function applyAvatar(key) {
             profilePreviewImage.alt = "Your profile picture";
             profilePreviewImage.style.display = "block";
             profilePreviewImage.style.background = "transparent";
-            profilePreviewImage.style.objectFit = "cover";
+            profilePreviewImage.style.objectFit = "contain";
         }
 
         profileChoiceButtons.forEach((button) => {
@@ -7065,7 +7066,7 @@ function renderProfileAvatarDraft(key, picture = "") {
             profilePreviewImage.src = picture;
             profilePreviewImage.alt = "Profile picture preview";
             profilePreviewImage.style.background = "transparent";
-            profilePreviewImage.style.objectFit = "cover";
+            profilePreviewImage.style.objectFit = "contain";
         } else {
             profilePreviewImage.removeAttribute("src");
             profilePreviewImage.alt = avatarKey + " avatar preview";
@@ -7109,6 +7110,7 @@ async function loadProfile() {
         }
 
         if (typeof data.displayName === "string" && data.displayName) {
+            if (profileDisplayName) profileDisplayName.value = data.displayName;
             if (profileName) {
                 profileName.textContent = data.displayName;
             }
@@ -7152,6 +7154,7 @@ function openProfileModal() {
 
     selectedAvatar = currentAvatar;
     selectedUploadedPicture = uploadedPicture;
+    if (profileDisplayName) profileDisplayName.value = String(profileName?.textContent || currentUser?.displayName || "Member").trim();
     pendingGifFile = null;
     rawPicture = "";
     if (profileBadgesInput) {
@@ -7301,7 +7304,9 @@ function renderCroppedPicture() {
 
             const ratio = SIZE / FRAME;
 
-            const baseScale = Math.max(
+            // Fit the entire selected portrait inside the saved square. Using
+            // max() cropped tall full-body photos at the top and bottom.
+            const baseScale = Math.min(
                 FRAME / image.width,
                 FRAME / image.height
             );
@@ -7384,7 +7389,12 @@ profileForm?.addEventListener("submit", async (event) => {
 
     if (!currentUser) return;
 
-    const nextName = String(profileName?.textContent || currentUser.displayName || "Member").trim().slice(0, 30) || "Member";
+    const nextName = String(profileDisplayName?.value || "").trim().replace(/\\s+/g, " ").slice(0, 30);
+    if (!nextName || nextName.length < 2) {
+        if (profileStatus) { profileStatus.textContent = "Choose a display name between 2 and 30 characters."; profileStatus.className = "error"; }
+        profileDisplayName?.focus();
+        return;
+    }
     const nextBadges = (profileBadgesInput?.value || "")
         .split(",")
         .map(value => value.trim().replace(/\s+/g, " "))
