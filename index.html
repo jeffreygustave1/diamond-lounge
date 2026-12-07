@@ -69,7 +69,7 @@
                 <img class="brand-gem-image" src="diamond.gif" alt="">
                 <span>DIAMOND LOUNGE</span>
             </a>
-            <button class="landing-support-link" id="landingSupportOpen" type="button" aria-haspopup="dialog" aria-controls="landingSupportPanel" onclick="event.preventDefault();var p=document.getElementById('landingSupportBackdrop');if(p){p.hidden=false;var f=document.getElementById('landingSupportInput');if(f)f.focus();}">Diamond Support</button>
+            <details class="landing-support-widget" id="landingSupportWidget"><summary class="landing-support-link">Diamond Support</summary>
         </div>
         <nav aria-label="Main navigation">
             <a href="login.html">Sign in</a>
@@ -98,7 +98,7 @@
             <article><span>✦</span><h2>Get started</h2><p>Create an account to join Diamond Lounge, or sign in if you are already a member.</p></article>
         </section>
     </main>
-    <div class="landing-support-backdrop" id="landingSupportBackdrop" hidden>
+    <div class="landing-support-backdrop" id="landingSupportBackdrop">
         <section class="landing-support-panel" id="landingSupportPanel" role="dialog" aria-modal="false" aria-labelledby="landingSupportTitle">
             <header class="landing-support-header">
                 <div class="landing-support-identity">
@@ -118,7 +118,8 @@
             <div class="landing-support-footnote">Never share your password or verification code.</div>
         </section>
     </div>
-    <script src="landing-support.js?v=4" defer></script>
+    </details>
+    <script src="landing-support.js?v=5" defer></script>
     <footer class="landing-footer">
         DIAMOND LOUNGE <span>✦</span> MADE FOR YOUR COMMUNITY
         <span aria-hidden="true"> · </span><a href="jeffrey-gustave.html">Created by Jeffrey Gustave</a><span aria-hidden="true"> · </span><a href="https://diamond-bot.pages.dev/" target="_blank" rel="noopener noreferrer">Diamond Bot</a>
