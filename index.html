@@ -69,7 +69,7 @@
                 <img class="brand-gem-image" src="diamond.gif" alt="">
                 <span>DIAMOND LOUNGE</span>
             </a>
-            <button class="landing-support-link" id="landingSupportOpen" type="button" aria-haspopup="dialog" aria-controls="landingSupportPanel">Diamond Support</button>
+            <button class="landing-support-link" id="landingSupportOpen" type="button" aria-haspopup="dialog" aria-controls="landingSupportPanel" onclick="event.preventDefault();var p=document.getElementById(\'landingSupportBackdrop\');if(p){p.hidden=false;var f=document.getElementById(\'landingSupportInput\');if(f)f.focus();}">Diamond Support</button>
         </div>
         <nav aria-label="Main navigation">
             <a href="login.html">Sign in</a>
@@ -105,7 +105,7 @@
                     <img src="diamond.gif" alt="" class="landing-support-gem">
                     <div><span class="landing-support-eyebrow">DIAMOND LOUNGE ASSISTANCE</span><h2 id="landingSupportTitle">Diamond Support</h2><span class="landing-support-status"><i></i> Here to help</span></div>
                 </div>
-                <button class="landing-support-close" id="landingSupportClose" type="button" aria-label="Close Diamond Support">×</button>
+                <button class="landing-support-close" id="landingSupportClose" type="button" aria-label="Close Diamond Support" onclick="document.getElementById(\'landingSupportBackdrop\').hidden=true">×</button>
             </header>
             <div class="landing-support-messages" id="landingSupportMessages" aria-live="polite"></div>
             <div class="landing-support-topics" id="landingSupportTopics">
@@ -118,7 +118,7 @@
             <div class="landing-support-footnote">Never share your password or verification code.</div>
         </section>
     </div>
-    <script src="landing-support.js?v=3" defer></script>
+    <script src="landing-support.js?v=4" defer></script>
     <footer class="landing-footer">
         DIAMOND LOUNGE <span>✦</span> MADE FOR YOUR COMMUNITY
         <span aria-hidden="true"> · </span><a href="jeffrey-gustave.html">Created by Jeffrey Gustave</a><span aria-hidden="true"> · </span><a href="https://diamond-bot.pages.dev/" target="_blank" rel="noopener noreferrer">Diamond Bot</a>
