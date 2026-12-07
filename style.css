@@ -10452,7 +10452,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 }
 
 
-/* Personal app + website diamond collection */
+/* Home-screen app icon choices only */
 .dl-brand-diamond-picker{margin:18px 0;padding:18px;border:1px solid rgba(210,177,105,.28);border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(35,31,24,.56));backdrop-filter:blur(18px)}
 .dl-brand-diamond-heading h3{margin:5px 0 6px;color:#f3dfb0}
 .dl-brand-diamond-heading p,.dl-brand-diamond-note{font-size:.84rem;line-height:1.5;color:rgba(255,255,255,.72)}
