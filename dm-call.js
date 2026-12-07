@@ -36,8 +36,8 @@ async function handleIncoming(snap){const d=snap.data();if(!d||d.status!=="ringi
 function subscribeIncoming(){
  incomingListener?.();
  incomingListener=onSnapshot(
-  query(collection(db,"dmCalls"),where("participants","array-contains",user.uid),where("calleeUid","==",user.uid),where("status","==","ringing")),
-  s=>s.docChanges().forEach(change=>{if(change.type==="added")void handleIncoming(change.doc);}),
+  query(collection(db,"dmCalls"),where("calleeUid","==",user.uid)),
+  s=>s.docChanges().forEach(change=>{if(change.type==="added"&&change.doc.data()?.status==="ringing")void handleIncoming(change.doc);}),
   error=>{console.error("Incoming DM call listener failed:",error);setStatus("Incoming calls could not connect ("+(error.code||error.message||"unknown Firestore error")+"). Check the call listener/index and refresh.");}
  );
 }
