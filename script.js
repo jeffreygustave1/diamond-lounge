@@ -1956,11 +1956,17 @@ function openDmMemberMenu(member, x, y) {
         ["Copy User ID", "copy-user-id"]
     ];
     if (!isSelf) {
+        const hasIncomingRequest = dmIncomingFriendRequests.some(request => request.senderUid === member.uid);
         const hasOutgoingRequest = dmOutgoingFriendUids.has(member.uid);
-        actions.push([
-            isFriend ? "Remove friend" : (hasOutgoingRequest ? "Cancel friend request" : "Add friend"),
-            isFriend ? "remove-friend" : (hasOutgoingRequest ? "cancel-friend-request" : "add-friend")
-        ]);
+        if (hasIncomingRequest) {
+            actions.push(["Accept friend request", "accept-friend-request"]);
+            actions.push(["Decline friend request", "decline-friend-request"]);
+        } else {
+            actions.push([
+                isFriend ? "Remove friend" : (hasOutgoingRequest ? "Cancel friend request" : "Add friend"),
+                isFriend ? "remove-friend" : (hasOutgoingRequest ? "cancel-friend-request" : "add-friend")
+            ]);
+        }
         actions.push(["Send DMs", "send-dm"]);
         actions.push([dmHiddenUids.has(member.uid) ? "Stop ignoring" : "Ignore", dmHiddenUids.has(member.uid) ? "unignore" : "ignore"]);
         if (hasConversation) actions.push(["Clear DMs", "clear-dms"]);
@@ -1983,6 +1989,23 @@ function openDmMemberMenu(member, x, y) {
                     await navigator.clipboard?.writeText(String(member.displayName || member.username || member.fullName || ""));
                 } else if (action === "copy-user-id") {
                     await navigator.clipboard?.writeText(String(member.uid || ""));
+                } else if (action === "accept-friend-request" || action === "decline-friend-request") {
+                    const request = dmIncomingFriendRequests.find(item => item.senderUid === member.uid);
+                    if (request) {
+                        if (action === "accept-friend-request") {
+                            await setDoc(doc(db, "friendships", pairId), {
+                                participants: [currentUser.uid, member.uid].sort(),
+                                initiatedBy: currentUser.uid,
+                                createdAt: serverTimestamp()
+                            });
+                            pinDmContact(member.uid);
+                        }
+                        await deleteDoc(doc(db, "friendRequests", request.id || pairId));
+                        dmIncomingFriendRequests = dmIncomingFriendRequests.filter(item => item.id !== (request.id || pairId));
+                        if (action === "accept-friend-request") dmFriendUids.add(member.uid);
+                        renderMembers();
+                        if (dmStatus) dmStatus.textContent = action === "accept-friend-request" ? "Friend request accepted." : "Friend request declined.";
+                    }
                 } else if (action === "add-friend") {
                     const result = await sendOrAcceptDmFriendRequest(member);
                     if (dmStatus) dmStatus.textContent = result === "friends"
