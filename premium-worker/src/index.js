@@ -45,6 +45,7 @@ async function patchFirestore(env,path,fields,mask){
  const r=await fetch("https://firestore.googleapis.com/v1/projects/"+project+"/databases/(default)/documents/"+path+"?"+qs,{method:"PATCH",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({fields})});
  if(!r.ok)throw new Error("Could not update profile record");return await r.json();
 }
+function addCalendarMonths(date,months){const result=new Date(date),day=result.getDate();result.setDate(1);result.setMonth(result.getMonth()+months);result.setDate(Math.min(day,new Date(result.getFullYear(),result.getMonth()+1,0).getDate()));return result;}
 async function changeName(req,env){
  const auth=req.headers.get("Authorization")||"";if(!auth.startsWith("Bearer "))return json({error:"Sign in required"},401);
  let user;try{user=await firebaseUser(auth.slice(7),env)}catch{return json({error:"Authentication failed"},401)}
@@ -57,11 +58,11 @@ async function changeName(req,env){
  const storedNext=profile&&profile.fields&&profile.fields.nextFreeNameChangeAt?profile.fields.nextFreeNameChangeAt.timestampValue:null;
  const lastChanged=profile&&profile.fields&&profile.fields.lastNameChangeAt?profile.fields.lastNameChangeAt.timestampValue:null;
  // Recalculate legacy six-month dates from the actual last change using the new 90-day policy.
- const nextAt=lastChanged?new Date(new Date(lastChanged).getTime()+90*24*60*60*1000):(storedNext?new Date(storedNext):null);
+ const nextAt=lastChanged?addCalendarMonths(new Date(lastChanged),3):(storedNext?new Date(storedNext):null);
  const free=owner||!nextAt||nextAt.getTime()<=Date.now();
  let usedPass=false;
  if(!free){const ent=await firestoreDoc(env,"premiumEntitlements/"+encodeURIComponent(user.uid));if(!ent||!ent.fields||!ent.fields.nameChangePass||ent.fields.nameChangePass.booleanValue!==true)return json({error:"Your next free display-name change is not available yet. Purchase the $0.86 early-change pass to change it now.",nextFreeNameChangeAt:nextAt.toISOString()},403);usedPass=true;}
- const now=new Date(),nextFree=!owner?new Date(now.getTime()+90*24*60*60*1000):null;
+ const now=new Date(),nextFree=!owner?addCalendarMonths(now,3):null;
  const fields={displayName:{stringValue:name},lastNameChangeAt:{timestampValue:now.toISOString()}},mask=["displayName","lastNameChangeAt"];
  if(nextFree&&!owner){fields.nextFreeNameChangeAt={timestampValue:nextFree.toISOString()};mask.push("nextFreeNameChangeAt");}
  await patchFirestore(env,path,fields,mask);
