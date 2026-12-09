@@ -11288,3 +11288,47 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   }
   .dl-watch-member-controls { display: none !important; }
 }
+
+
+/* Explicit mobile expanded-card dimensions override compact voice tile sizing. */
+@media (max-width: 900px) {
+  #loungeVoiceStage.dl-media-stage-expanded,
+  .created-server-voice-stage.dl-media-stage-expanded,
+  .created-server-voice-stage-mobile.dl-media-stage-expanded {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    gap: 12px !important;
+  }
+  #loungeVoiceStage .created-server-voice-tile.dl-media-expanded,
+  .created-server-voice-stage .created-server-voice-tile.dl-media-expanded,
+  .created-server-voice-stage-mobile .created-server-voice-tile.dl-media-expanded {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    height: min(560px, 54dvh) !important;
+    min-height: min(440px, 48dvh) !important;
+    max-height: min(560px, 54dvh) !important;
+    flex: 0 0 min(560px, 54dvh) !important;
+    grid-row: 1 !important;
+    order: -100 !important;
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    overflow: hidden !important;
+  }
+  #loungeVoiceStage .created-server-voice-tile:not(.dl-media-expanded),
+  .created-server-voice-stage .created-server-voice-tile:not(.dl-media-expanded),
+  .created-server-voice-stage-mobile .created-server-voice-tile:not(.dl-media-expanded) {
+    height: 150px !important;
+    min-height: 150px !important;
+    max-height: 150px !important;
+    flex: 0 0 150px !important;
+    order: 0 !important;
+  }
+}
