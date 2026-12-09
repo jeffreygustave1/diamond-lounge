@@ -11368,3 +11368,37 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     flex: 0 0 58px !important;
   }
 }
+
+
+/* Expanded view: non-selected member tiles retain their normal square card size. */
+@media (max-width: 900px) {
+  #loungeVoiceStage.dl-media-stage-expanded > .created-server-voice-tile:not(.dl-media-expanded),
+  .created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-tile:not(.dl-media-expanded),
+  .created-server-voice-stage-mobile.dl-media-stage-expanded > .created-server-voice-tile:not(.dl-media-expanded) {
+    display: grid !important;
+    box-sizing: border-box !important;
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 1 / 1 !important;
+    flex: 0 0 auto !important;
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+    order: 1 !important;
+    margin: 0 !important;
+    transform: none !important;
+    overflow: hidden !important;
+  }
+  #loungeVoiceStage.dl-media-stage-expanded > .created-server-voice-tile:not(.dl-media-expanded) .created-server-voice-avatar,
+  .created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-tile:not(.dl-media-expanded) .created-server-voice-avatar,
+  .created-server-voice-stage-mobile.dl-media-stage-expanded > .created-server-voice-tile:not(.dl-media-expanded) .created-server-voice-avatar {
+    width: min(34%, 110px) !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
+    flex: 0 0 auto !important;
+  }
+}
