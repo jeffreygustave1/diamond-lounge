@@ -11077,3 +11077,48 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     scrollbar-gutter: stable !important;
   }
 }
+
+
+/* MOBILE MEMBER CARDS — bottom-right, bare gold dots, revealed by tapping the card. */
+@media (max-width: 900px) {
+  .created-server-voice-tile > .dl-card-menu {
+    top: auto !important;
+    left: auto !important;
+    right: 7px !important;
+    bottom: 7px !important;
+    width: 34px !important;
+    height: 34px !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: opacity .14s ease, visibility .14s ease !important;
+  }
+  .created-server-voice-tile.dl-card-menu-visible > .dl-card-menu,
+  .created-server-voice-tile > .dl-card-menu.is-open {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  .created-server-voice-tile > .dl-card-menu .dl-card-menu-trigger {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: #f4d58a !important;
+    font-size: 27px !important;
+    opacity: 1 !important;
+  }
+  .created-server-voice-tile > .dl-card-menu .dl-card-menu-trigger:active,
+  .created-server-voice-tile > .dl-card-menu .dl-card-menu-trigger:focus-visible {
+    background: transparent !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+}
