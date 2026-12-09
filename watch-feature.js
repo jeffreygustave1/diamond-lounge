@@ -464,13 +464,12 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
             onReady: event => {
               event.target.mute();
               if (startAt > 0) event.target.seekTo(Math.floor(startAt), true);
-              if (autoplay) event.target.playVideo();
-              else {
-                event.target.pauseVideo();
-                [250, 700, 1400].forEach(delay => setTimeout(() => {
-                  if (ownPlayer === event.target && ownPlaybackAction === "pause") event.target.pauseVideo();
-                }, delay));
-              }
+              // Posting/loading a video must never start playback. Only the
+              // viewer's native YouTube Play control may start it.
+              event.target.pauseVideo();
+              [250, 700, 1400].forEach(delay => setTimeout(() => {
+                if (ownPlayer === event.target && ownPlaybackAction === "pause") event.target.pauseVideo();
+              }, delay));
               const playerFrame=event.target.getIframe?.();
               if(playerFrame) playerFrame.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");
               finish();
