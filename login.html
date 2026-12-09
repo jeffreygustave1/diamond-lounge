@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=7">
-    <link rel="stylesheet" href="brand.css?v=9">
+    <link rel="stylesheet" href="brand.css?v=10">
     <link rel="manifest" href="/site.webmanifest?v=2">
     <link rel="apple-touch-icon" sizes="192x192" href="/diamond-app-icon.png?v=2">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -97,6 +97,10 @@ const requestedRedirect = new URLSearchParams(window.location.search).get("redir
         let authActionInProgress = false;
         async function ensureProfile(user) { const profileRef=doc(db,"users",user.uid); const existing=await getDoc(profileRef); if(!existing.exists()){ await setDoc(profileRef,{uid:user.uid,displayName:user.displayName || user.phoneNumber || "Member",createdAt:serverTimestamp()}); } }
 guestButton.addEventListener("click",async()=>{if(authActionInProgress)return;authActionInProgress=true;guestButton.disabled=true;guestButton.textContent="Entering as Guest…";try{await signInAnonymously(auth);window.location.assign(postAuthDestination());}catch(e){errorMessage.textContent=errors[e.code]||e.message;guestButton.disabled=false;guestButton.textContent="Browse as Guest";authActionInProgress=false;}});
+if(new URLSearchParams(window.location.search).get("guest")==="1"){
+    window.setTimeout(()=>guestButton.click(),0);
+}
+
 googleButton.addEventListener("click", async()=>{if(authActionInProgress)return;authActionInProgress=true;googleButton.disabled=true;googleButton.textContent="Connecting to Google…";errorMessage.textContent="";try{const result=await signInWithPopup(auth,new GoogleAuthProvider());await ensureProfile(result.user);window.location.assign(postAuthDestination());}catch(e){errorMessage.textContent=errors[e.code]||e.message||"Google sign-in could not be completed.";googleButton.disabled=false;googleButton.textContent="Continue with Google";authActionInProgress=false;}});
 let confirmationResult=null;
 phoneButton.addEventListener("click",async()=>{const phone=document.getElementById("phoneNumber").value.trim().replace(/[\s().-]/g,"");if(!/^\+[1-9]\d{7,14}$/.test(phone)){errorMessage.textContent="Enter a valid international phone number, including country code (for example, +14155552671).";return;}if(authActionInProgress)return;authActionInProgress=true;phoneButton.disabled=true;phoneButton.textContent="Sending code…";errorMessage.textContent="";try{if(window.phoneRecaptcha){window.phoneRecaptcha.clear();window.phoneRecaptcha=null;}document.getElementById("recaptcha-container").replaceChildren();window.phoneRecaptcha=new RecaptchaVerifier(auth,"recaptcha-container",{size:"normal"});confirmationResult=await signInWithPhoneNumber(auth,phone,window.phoneRecaptcha);phoneCodeArea.hidden=false;phoneButton.textContent="Code sent";errorMessage.textContent="Verification SMS sent. Enter the code below.";authActionInProgress=false;}catch(e){errorMessage.textContent=errors[e.code]||e.message||"Could not send the verification code.";phoneButton.disabled=false;phoneButton.textContent="Send verification code";authActionInProgress=false;if(window.phoneRecaptcha){window.phoneRecaptcha.clear();window.phoneRecaptcha=null;}document.getElementById("recaptcha-container").replaceChildren();}});
