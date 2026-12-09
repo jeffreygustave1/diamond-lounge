@@ -9226,17 +9226,15 @@ document.addEventListener("pointerdown", (event) => {
             // Some legacy Watch-tile rules also assign order:-1, which can
             // place Watch ahead of the selected tile. Inline important order
             // keeps every normal direct child below the single expanded tile.
-            if (window.matchMedia("(min-width: 901px)").matches) {
-                Array.from(stage.children).forEach(child => {
-                    child.style.setProperty(
-                        "order",
-                        child === tile ? "-100" : "0",
-                        "important"
-                    );
-                });
-                stage.scrollTop = 0;
-                stage.scrollLeft = 0;
-            }
+            Array.from(stage.children).forEach(child => {
+                child.style.setProperty(
+                    "order",
+                    child === tile ? "-100" : "0",
+                    "important"
+                );
+            });
+            stage.scrollTop = 0;
+            stage.scrollLeft = 0;
 
             tile.setAttribute("aria-expanded", "true");
             expandedTiles.add(tile);
@@ -9251,12 +9249,10 @@ document.addEventListener("pointerdown", (event) => {
             if (stage && !stage.querySelector(".dl-media-expanded")) {
                 stage.classList.remove("dl-media-stage-expanded");
 
-                // Remove only the temporary desktop ordering when expansion ends.
-                if (window.matchMedia("(min-width: 901px)").matches) {
-                    Array.from(stage.children).forEach(child => {
-                        child.style.removeProperty("order");
-                    });
-                }
+                // Restore the normal card order on both desktop and mobile.
+                Array.from(stage.children).forEach(child => {
+                    child.style.removeProperty("order");
+                });
             }
             window.dispatchEvent(new CustomEvent("diamond-media-expanded-change"));
         }
