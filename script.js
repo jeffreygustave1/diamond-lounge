@@ -9214,33 +9214,21 @@ document.addEventListener("pointerdown", (event) => {
         if (!tile) return;
         const stage = stageFrom(tile);
         if (expanded && !stage) return;
-
+        const mobile = window.matchMedia("(max-width: 900px)").matches;
         if (expanded) {
             document.querySelectorAll(".dl-media-expanded").forEach(other => {
                 if (other !== tile) setExpanded(other, false);
             });
             stage.classList.add("dl-media-stage-expanded");
             tile.classList.add("dl-media-expanded");
-
-            // Desktop: force the selected tile to the first flex row.
-            // Some legacy Watch-tile rules also assign order:-1, which can
-            // place Watch ahead of the selected tile. Inline important order
-            // keeps every normal direct child below the single expanded tile.
             Array.from(stage.children).forEach(child => {
-                child.style.setProperty(
-                    "order",
-                    child === tile ? "-100" : "0",
-                    "important"
-                );
+                child.style.setProperty("order", child === tile ? "-100" : "0", "important");
             });
             stage.scrollTop = 0;
             stage.scrollLeft = 0;
-
             tile.setAttribute("aria-expanded", "true");
             expandedTiles.add(tile);
-            window.dispatchEvent(new CustomEvent("diamond-media-expanded-change"));
-
-            tile.querySelector(".dl-media-minimize")?.remove();
+            if (!mobile) tile.querySelector(".dl-media-minimize")?.remove();
         } else {
             tile.classList.remove("dl-media-expanded");
             tile.setAttribute("aria-expanded", "false");
@@ -9248,14 +9236,11 @@ document.addEventListener("pointerdown", (event) => {
             expandedTiles.delete(tile);
             if (stage && !stage.querySelector(".dl-media-expanded")) {
                 stage.classList.remove("dl-media-stage-expanded");
-
-                // Restore the normal card order on both desktop and mobile.
-                Array.from(stage.children).forEach(child => {
-                    child.style.removeProperty("order");
-                });
+                Array.from(stage.children).forEach(child => child.style.removeProperty("order"));
             }
-            window.dispatchEvent(new CustomEvent("diamond-media-expanded-change"));
         }
+        window.dispatchEvent(new CustomEvent("diamond-media-expanded-change"));
+        requestAnimationFrame(() => tile.scrollIntoView?.({behavior:"smooth",block:"nearest"}));
     }
 
     // Shared entry point used by the member-card three-dot menu.
