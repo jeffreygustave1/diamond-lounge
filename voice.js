@@ -722,6 +722,13 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
         note.textContent = options.volumeUnavailable;
         panel.append(note);
     }
+    if (window.matchMedia("(max-width: 900px)").matches &&
+        tile.matches(".created-server-voice-tile")) {
+        addAction(
+            () => tile.classList.contains("dl-media-expanded") ? "Minimize member card" : "Expand member card",
+            () => window.diamondToggleMediaExpanded?.(tile)
+        );
+    }
     addAction("Focus this card", () => tile.classList.toggle("dl-card-focused"));
     addAction("Focus active speaker", () => {
         const stage = tile.closest("#loungeVoiceStage, .created-server-voice-stage, .dl-watch-voice-grid") || document;

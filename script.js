@@ -9262,10 +9262,19 @@ document.addEventListener("pointerdown", (event) => {
         }
     }
 
+    // Shared entry point used by the member-card three-dot menu.
+    window.diamondToggleMediaExpanded = tile => {
+        if (!tile) return;
+        setExpanded(tile, !tile.classList.contains("dl-media-expanded"));
+    };
+
     function handlePointer(event) {
         if (event.button !== 0) return;
         const tile = mediaTileFrom(event.target);
         if (!tile) return;
+        // On phones, member cards expand only through their three-dot menu.
+        if (window.matchMedia("(max-width: 900px)").matches &&
+            tile.matches(".created-server-voice-tile")) return;
         if (event.target.closest("button, a, input, textarea, select")) return;
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -9286,6 +9295,9 @@ document.addEventListener("pointerdown", (event) => {
         if (!["Enter", " "].includes(event.key)) return;
         const tile = mediaTileFrom(event.target);
         if (!tile || event.target.closest("button, a, input, textarea, select")) return;
+        // Match touch behavior: mobile member cards use the menu's Expand action.
+        if (window.matchMedia("(max-width: 900px)").matches &&
+            tile.matches(".created-server-voice-tile")) return;
         event.preventDefault();
         setExpanded(tile, !tile.classList.contains("dl-media-expanded"));
     }
@@ -9299,6 +9311,7 @@ document.addEventListener("pointerdown", (event) => {
         window.removeEventListener("dblclick", blockDoubleClick, true);
         window.removeEventListener("keydown", handleKeydown, true);
         [...expandedTiles].forEach(tile => setExpanded(tile, false));
+        delete window.diamondToggleMediaExpanded;
         delete window.__dlMediaExpandCleanup;
     };
 })();
