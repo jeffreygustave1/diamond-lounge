@@ -156,6 +156,29 @@ body.auth-page {
 }
 
 .primary-link,
+
+.guest-link {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    margin-top:16px;
+    padding:10px 18px;
+    border:1px solid rgba(226,205,157,.28);
+    border-radius:999px;
+    color:#e1c98f;
+    background:rgba(226,205,157,.06);
+    font-size:13px;
+    font-weight:600;
+    text-decoration:none;
+    transition:background .2s ease,border-color .2s ease,transform .2s ease;
+}
+.guest-link:hover {
+    background:rgba(226,205,157,.13);
+    border-color:rgba(226,205,157,.55);
+    transform:translateY(-1px);
+}
+
 .secondary-link {
     text-decoration: none;
     font-size: 13px;
