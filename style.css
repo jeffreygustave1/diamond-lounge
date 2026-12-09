@@ -11232,3 +11232,59 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     z-index: 4 !important;
   }
 }
+
+
+/* Mobile voice-card expand/minimize: keep the selected member in the stage,
+   not fixed over the whole screen. All other members remain scrollable below. */
+@media (max-width: 900px) {
+  .created-server-voice-stage.dl-media-stage-expanded,
+  .created-server-voice-stage-mobile.dl-media-stage-expanded,
+  #loungeVoiceStage.dl-media-stage-expanded {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-y: contain !important;
+    touch-action: pan-y !important;
+    padding-bottom: 18px !important;
+  }
+  .dl-media-stage-expanded > .created-server-voice-tile.dl-media-expanded {
+    position: relative !important;
+    inset: auto !important;
+    z-index: 2 !important;
+    display: flex !important;
+    flex: 0 0 min(420px, 52dvh) !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: min(420px, 52dvh) !important;
+    min-height: min(360px, 46dvh) !important;
+    max-height: min(420px, 52dvh) !important;
+    margin: 0 !important;
+    border-radius: 18px !important;
+    overflow: hidden !important;
+    transform: none !important;
+    cursor: default !important;
+  }
+  .dl-media-stage-expanded > .created-server-voice-tile:not(.dl-media-expanded) {
+    position: relative !important;
+    inset: auto !important;
+    z-index: 1 !important;
+    display: flex !important;
+    flex: 0 0 150px !important;
+    width: 100% !important;
+    height: 150px !important;
+    min-height: 150px !important;
+    max-height: 150px !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+  .dl-watch-member-controls { display: none !important; }
+}
