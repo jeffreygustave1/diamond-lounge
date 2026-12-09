@@ -9207,7 +9207,7 @@ document.addEventListener("pointerdown", (event) => {
     }
 
     function stageFrom(tile) {
-        return tile?.closest(".created-server-voice-stage, .created-server-voice-stage-mobile");
+        return tile?.closest("#loungeVoiceStage, .created-server-voice-stage, .created-server-voice-stage-mobile");
     }
 
     function setExpanded(tile, expanded) {

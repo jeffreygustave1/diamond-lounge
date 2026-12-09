@@ -11193,3 +11193,42 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     z-index: 3 !important;
   }
 }
+
+
+/* MOBILE EXPAND ACTION — include the actual lounge stage ID as well as class variants. */
+@media (max-width: 900px) {
+  #loungeVoiceStage,
+  #loungeVoiceStage.created-server-voice-stage,
+  .created-server-voice-stage,
+  .created-server-voice-stage-mobile {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    grid-auto-rows: max-content !important;
+    align-content: start !important;
+    justify-items: stretch !important;
+    gap: 10px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+  #loungeVoiceStage > .created-server-voice-tile,
+  .created-server-voice-stage > .created-server-voice-tile,
+  .created-server-voice-stage-mobile > .created-server-voice-tile {
+    order: 0 !important;
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    height: 116px !important;
+    min-height: 116px !important;
+    max-height: 116px !important;
+    flex: none !important;
+  }
+  #loungeVoiceStage > .created-server-voice-tile.dl-media-expanded,
+  .created-server-voice-stage > .created-server-voice-tile.dl-media-expanded,
+  .created-server-voice-stage-mobile > .created-server-voice-tile.dl-media-expanded {
+    order: -100 !important;
+    height: 290px !important;
+    min-height: 290px !important;
+    max-height: 290px !important;
+    z-index: 4 !important;
+  }
+}
