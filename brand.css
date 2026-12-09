@@ -634,3 +634,15 @@ body.auth-page {
 #landingSupportBackdrop:not([hidden]) { display:block !important; visibility:visible !important; opacity:1 !important; }
 #landingSupportBackdrop:not([hidden]) #landingSupportPanel { display:flex !important; visibility:visible !important; opacity:1 !important; pointer-events:auto !important; }
 #landingSupportOpen { position:relative; z-index:2; pointer-events:auto; cursor:pointer; }
+
+
+/* Keep the guest entry directly below the two standard homepage actions. */
+.landing-actions .primary-link { order: 1; }
+.landing-actions .secondary-link { order: 2; }
+.landing-actions .guest-link {
+    order: 3;
+    flex: 0 0 100%;
+    width: max-content;
+    max-width: 100%;
+    margin: 0;
+}
