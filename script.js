@@ -9215,25 +9215,50 @@ document.addEventListener("pointerdown", (event) => {
         const stage = stageFrom(tile);
         if (expanded && !stage) return;
         const mobile = window.matchMedia("(max-width: 900px)").matches;
+        const stageItem = tile.parentElement?.parentElement === stage ? tile.parentElement : tile;
         if (expanded) {
             document.querySelectorAll(".dl-media-expanded").forEach(other => {
                 if (other !== tile) setExpanded(other, false);
             });
             stage.classList.add("dl-media-stage-expanded");
             tile.classList.add("dl-media-expanded");
-            Array.from(stage.children).forEach(child => {
-                child.style.setProperty("order", child === tile ? "-100" : "0", "important");
-            });
-            stage.scrollTop = 0;
-            stage.scrollLeft = 0;
             tile.setAttribute("aria-expanded", "true");
             expandedTiles.add(tile);
-            if (!mobile) tile.querySelector(".dl-media-minimize")?.remove();
+            if (mobile) {
+                // Apply dimensions to the actual member card so inherited grid/flex
+                // sizing cannot leave it at the minimized height.
+                Object.assign(tile.style, {});
+                tile.style.setProperty("display", "flex", "important");
+                tile.style.setProperty("position", "relative", "important");
+                tile.style.setProperty("width", "100%", "important");
+                tile.style.setProperty("height", "min(560px, 54dvh)", "important");
+                tile.style.setProperty("min-height", "min(440px, 48dvh)", "important");
+                tile.style.setProperty("max-height", "min(560px, 54dvh)", "important");
+                tile.style.setProperty("flex", "0 0 min(560px, 54dvh)", "important");
+                tile.style.setProperty("grid-row", "1", "important");
+                tile.style.setProperty("order", "-100", "important");
+                stageItem.style.setProperty("order", "-100", "important");
+                stageItem.style.setProperty("width", "100%", "important");
+                stageItem.style.setProperty("height", "min(560px, 54dvh)", "important");
+                stageItem.style.setProperty("min-height", "min(440px, 48dvh)", "important");
+                stageItem.style.setProperty("flex", "0 0 min(560px, 54dvh)", "important");
+            } else {
+                Array.from(stage.children).forEach(child => {
+                    child.style.setProperty("order", child === tile ? "-100" : "0", "important");
+                });
+                tile.querySelector(".dl-media-minimize")?.remove();
+            }
+            stage.scrollTop = 0;
+            stage.scrollLeft = 0;
         } else {
             tile.classList.remove("dl-media-expanded");
             tile.setAttribute("aria-expanded", "false");
             tile.querySelector(".dl-media-minimize")?.remove();
             expandedTiles.delete(tile);
+            ["display","position","width","height","min-height","max-height","flex","grid-row","order"].forEach(prop => tile.style.removeProperty(prop));
+            if (stageItem && stageItem !== tile) {
+                ["width","height","min-height","flex","order"].forEach(prop => stageItem.style.removeProperty(prop));
+            }
             if (stage && !stage.querySelector(".dl-media-expanded")) {
                 stage.classList.remove("dl-media-stage-expanded");
                 Array.from(stage.children).forEach(child => child.style.removeProperty("order"));
