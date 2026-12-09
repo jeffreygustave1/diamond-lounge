@@ -3417,6 +3417,15 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
                 if (audio) audio.volume = outputVolume * (value / 100);
             }
         });
+        // On touch devices, reveal this member's card menu only after the card is tapped.
+        tile.addEventListener("click", event => {
+            if (!window.matchMedia("(max-width: 900px)").matches) return;
+            if (event.target.closest(".dl-card-menu, button, a, input, select, textarea")) return;
+            document.querySelectorAll(".created-server-voice-tile.dl-card-menu-visible").forEach(other => {
+                if (other !== tile) other.classList.remove("dl-card-menu-visible");
+            });
+            tile.classList.toggle("dl-card-menu-visible");
+        });
         tileCache.set(member.uid, { tile, avatar, name, badges, indicators });
         tileRoots.set(member.uid, tile);
         return tile;
