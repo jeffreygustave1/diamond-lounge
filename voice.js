@@ -112,7 +112,35 @@ guestVoiceKickOk?.addEventListener("click", () => {
 const participantsElement = document.getElementById("voiceParticipants");
 const countElement = document.getElementById("voiceParticipantCount");
 
+
 const audioContainer = document.getElementById("remoteAudioContainer");
+
+/* Browser autoplay protection: remote voice tracks often arrive after the
+   original Join click has expired. Retry every remote audio element on the
+   next real user gesture, while preserving each listener's mute/deafen choice. */
+function retryRemoteVoiceAudio() {
+    peers.forEach((peer, uid) => {
+        const audio = peer.audio;
+        if (!audio || !audio.srcObject) return;
+        audio.autoplay = true;
+        audio.playsInline = true;
+        audio.muted = deafened || Boolean(localPeerAudioMuted.get(uid));
+        audio.volume = outputVolume * (localPeerAudioVolumes.get(uid) ?? 1);
+        if (speakerOutputDeviceId && typeof audio.setSinkId === "function") {
+            void audio.setSinkId(speakerOutputDeviceId).catch(error =>
+                console.warn("Remote voice output device retry failed:", error)
+            );
+        }
+        if (audio.paused) {
+            audio.play().catch(error => {
+                console.warn("Remote voice playback is still blocked:", error);
+            });
+        }
+    });
+}
+document.addEventListener("pointerdown", retryRemoteVoiceAudio, true);
+document.addEventListener("keydown", retryRemoteVoiceAudio, true);
+
 const videoGrid = document.getElementById("remoteVideoGrid");
 const screenShareStage = document.getElementById("screenShareStage");
 const remoteScreenContainer = document.getElementById("remoteScreenContainer");
@@ -1408,10 +1436,14 @@ function makePeer(person, callRef, isOfferer = true) {
         peer.audio.srcObject = audioStream;
         startVoiceActivityMeter(person.uid, audioStream);
 
-        peer.audio.play().catch(() => {
-            setStatus(
-                "Voice connected. Click the page once if audio is blocked."
-            );
+        peer.audio.play().catch((error) => {
+            console.warn("Remote voice autoplay blocked; waiting for user interaction:", {
+                peerUid: person.uid,
+                errorName: error?.name || "Error",
+                readyState: peer.audio?.readyState,
+                trackState: event.track.readyState
+            });
+            setStatus("Voice connected. Click anywhere in Diamond Lounge to enable incoming audio.");
         });
     };
 
@@ -2817,6 +2849,7 @@ function toggleDeafen() {
     peers.forEach((peer, uid) => {
         if (peer.audio) peer.audio.muted = deafened || Boolean(localPeerAudioMuted.get(uid));
     });
+    if (!deafened) retryRemoteVoiceAudio();
     setStatus(deafened ? "Audio muted for you" : "Voice connected to " + selectedChannel);
     void refreshPresenceFlags();
 }
