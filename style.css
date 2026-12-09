@@ -11042,3 +11042,38 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     transform: scale(.96) !important;
   }
 }
+
+
+/* MOBILE VOICE ROOM — make the participant grid the reliable vertical scroller.
+   Keep the room controls fixed while every member row remains reachable. */
+@media (max-width: 900px) {
+  #createdServerMessages.is-voice-call-view,
+  #createdServerMessages.is-voice-call-view > .created-server-voice-call,
+  .created-server-voice-call {
+    min-height: 0 !important;
+  }
+
+  #createdServerMessages.is-voice-call-view > .created-server-voice-call {
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+  }
+
+  #createdServerMessages.is-voice-call-view .created-server-voice-stage,
+  #createdServerMessages.is-voice-call-view .created-server-voice-stage-mobile,
+  .created-server-voice-call > .created-server-voice-stage,
+  .created-server-voice-call > .created-server-voice-stage-mobile,
+  #loungeVoiceStage.created-server-voice-stage {
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    align-content: start !important;
+    overscroll-behavior-y: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-y !important;
+    scrollbar-gutter: stable !important;
+  }
+}
