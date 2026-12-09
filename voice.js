@@ -2572,6 +2572,17 @@ async function joinVoice() {
             user.uid
         );
 
+        // Mobile Safari can suspend/close a page without running the normal
+        // leaveVoice() cleanup. Before making this member fresh in the room,
+        // clear any Watch playback they left behind in Firestore. Playback must
+        // always be started deliberately after joining, never restored on rejoin.
+        const staleWatchState = [
+            deleteDoc(doc(db, "voiceRooms", roomId, "watch", "state", "videos", user.uid)),
+            deleteDoc(doc(db, "voiceRooms", roomId, "watch", "state", "activities", user.uid + "_video")),
+            deleteDoc(doc(db, "voiceRooms", roomId, "watch", "state", "activities", user.uid + "_music"))
+        ];
+        await Promise.allSettled(staleWatchState);
+
         const heartbeat = () => {
             return setDoc(presenceRef, {
                 uid: user.uid,
