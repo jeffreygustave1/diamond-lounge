@@ -1152,7 +1152,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     input.setCustomValidity("");
     if(!voice.connected||!voice.roomId||!user) { setStatus("Join a voice channel first."); return; }
     ownVideoId=id; ownUrl="https://www.youtube.com/watch?v="+id; ownShared=shared;
-    ownPlaybackPosition=0; ownPlaybackStartedAt=Date.now(); ownPlaybackAction="play";
+    ownPlaybackPosition=0; ownPlaybackStartedAt=0; ownPlaybackAction="pause";
     if(!ownTile) mountOwnTile();
     ownTile.title.textContent="Your Watch";
     syncOwnControlsForViewport();
@@ -1161,13 +1161,13 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     const loadButtons = [$("dlWatchLoad"), $("dlWatchLoadPersonal")];
     loadButtons.forEach(button => { button.disabled = true; button.setAttribute("aria-busy", "true"); });
     try {
-      await buildOwnPlayer(id,true,0);
+      await buildOwnPlayer(id,false,0);
       // Replace this member's previous YouTube activity card instead of stacking
       // it beside the newly pasted Shared Video. YouTube Music is unaffected.
       await clearOwnYouTubeActivity();
       if(shared) {
-        const published = await publishOwnState("play");
-        if (published) setStatus("Your video is playing and shared with everyone in this voice room.");
+        const published = await publishOwnState("pause");
+        if (published) setStatus("Your video is ready and shared with everyone. Press Play when you want to start.");
       } else {
         // Personal playback never creates a shared video document.
         try {
@@ -1177,7 +1177,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
           setStatus("Your personal video is playing, but an older shared card could not be removed.");
           return;
         }
-        setStatus("Your personal video is playing and visible only to you.");
+        setStatus("Your personal video is ready. Press Play when you want to start.");
       }
       updateOwnControlLabels();
       return true;
