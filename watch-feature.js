@@ -946,7 +946,11 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
       frame.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");
       frame.referrerPolicy="strict-origin-when-cross-origin";
       const embed=new URL("https://www.youtube.com/embed/"+encodeURIComponent(data.videoId));
-      embed.searchParams.set("autoplay","1"); embed.searchParams.set("mute","1"); embed.searchParams.set("controls","1");
+      // On mobile, joining/reconnecting must not auto-start another member's
+      // previously published YouTube activity. The member who started their own
+      // activity keeps normal playback; desktop behavior remains unchanged.
+      const shouldAutoplay = data.uid === user?.uid || !isMobileWatchLayout();
+      embed.searchParams.set("autoplay",shouldAutoplay ? "1" : "0"); embed.searchParams.set("mute","1"); embed.searchParams.set("controls","1");
       embed.searchParams.set("rel","0"); embed.searchParams.set("playsinline","1"); embed.searchParams.set("enablejsapi","1"); embed.searchParams.set("origin",location.origin);
       frame.src=embed.toString(); card.screen.append(frame);
       entry={...card,uid:data.uid,sourceType:data.sourceType,videoId:data.videoId};
@@ -957,7 +961,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
       if (entry.videoId !== data.videoId) {
         entry.videoId=data.videoId;
         const frame=entry.screen.querySelector("iframe");
-        if(frame){const url=new URL("https://www.youtube.com/embed/"+encodeURIComponent(data.videoId));url.searchParams.set("autoplay","1");url.searchParams.set("mute","1");url.searchParams.set("controls","1");url.searchParams.set("playsinline","1");url.searchParams.set("enablejsapi","1");url.searchParams.set("origin",location.origin);frame.src=url.toString();}
+        if(frame){const url=new URL("https://www.youtube.com/embed/"+encodeURIComponent(data.videoId));const shouldAutoplay=data.uid===user?.uid||!isMobileWatchLayout();url.searchParams.set("autoplay",shouldAutoplay?"1":"0");url.searchParams.set("mute","1");url.searchParams.set("controls","1");url.searchParams.set("playsinline","1");url.searchParams.set("enablejsapi","1");url.searchParams.set("origin",location.origin);frame.src=url.toString();}
       }
       if(entry.tile.parentElement!==stage) stage.append(entry.tile);
     }
