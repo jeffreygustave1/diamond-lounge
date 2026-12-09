@@ -11402,3 +11402,30 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     flex: 0 0 auto !important;
   }
 }
+
+
+/* LAPTOPS: preserve the desktop expanded-card proportions while fitting the
+   available stage width. This breakpoint cannot affect mobile or wide desktop. */
+@media (min-width: 901px) and (max-width: 1440px) {
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile) {
+    container-type: inline-size !important;
+  }
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-media-expanded {
+    height: clamp(420px, 41.6cqi, 900px) !important;
+    min-height: clamp(420px, 41.6cqi, 900px) !important;
+    max-height: clamp(420px, 41.6cqi, 900px) !important;
+    flex-basis: 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-media-expanded video,
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-media-expanded iframe,
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded video,
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .created-server-voice-remote-media.dl-media-expanded iframe {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+  }
+}
