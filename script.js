@@ -5017,7 +5017,7 @@ function addMobileVoiceChrome(call, channelName) {
     call.classList.add("dl-mobile-voice-call");
     const header = document.createElement("div");
     header.className = "dl-mobile-voice-header";
-    header.innerHTML = '<span class="dl-mobile-voice-gem" aria-hidden="true"><img src="/diamond.gif" alt=""></span><button type="button" class="dl-mobile-voice-room" aria-label="Voice channel menu"><span></span><b>⌄</b></button><span class="dl-mobile-voice-status"><i></i>Voice Chat • <strong>0</strong> in call</span><div class="dl-mobile-voice-menu" hidden role="menu"><div class="dl-mobile-voice-menu-grip" aria-label="Move voice menu"><span>Voice channel</span><button type="button" class="dl-mobile-voice-menu-close" aria-label="Close menu">×</button></div><button type="button" data-mobile-voice-menu="channels" role="menuitem">Browse channels</button><button type="button" data-mobile-voice-menu="chat" role="menuitem">Open channel chat</button><button type="button" data-mobile-voice-menu="invite" role="menuitem">Invite People</button><button type="button" data-mobile-voice-menu="settings" role="menuitem">Voice settings</button><button type="button" data-mobile-voice-menu="speaker" role="menuitem" aria-label="Choose speaker output" title="Choose speaker output" aria-pressed="false">🔊</button><button type="button" data-mobile-voice-menu="watch" role="menuitem">◇ Shared Video / Watch</button></div>';
+    header.innerHTML = '<span class="dl-mobile-voice-gem" aria-hidden="true"><img src="/diamond.gif" alt=""></span><button type="button" class="dl-mobile-voice-room" aria-label="Voice channel menu"><span></span><b>⌄</b></button><span class="dl-mobile-voice-status"><i></i>Voice Chat • <strong>0</strong> in call</span><div class="dl-mobile-voice-menu" hidden role="menu"><div class="dl-mobile-voice-menu-grip" aria-label="Move voice menu"><span>Voice channel</span><button type="button" class="dl-mobile-voice-menu-close" aria-label="Close menu">×</button></div><button type="button" data-mobile-voice-menu="camera" role="menuitem" aria-pressed="false">📷 Turn on webcam</button><button type="button" data-mobile-voice-menu="screen" role="menuitem" aria-pressed="false">▣ Start screen sharing</button><button type="button" data-mobile-voice-menu="channels" role="menuitem">Browse channels</button><button type="button" data-mobile-voice-menu="chat" role="menuitem">Open channel chat</button><button type="button" data-mobile-voice-menu="invite" role="menuitem">Invite People</button><button type="button" data-mobile-voice-menu="settings" role="menuitem">Voice settings</button><button type="button" data-mobile-voice-menu="speaker" role="menuitem" aria-label="Choose speaker output" title="Choose speaker output" aria-pressed="false">🔊</button><button type="button" data-mobile-voice-menu="watch" role="menuitem">◇ Shared Video / Watch</button></div>';
     const mobileDiamondImg = header.querySelector(".dl-mobile-voice-gem img");
     if (mobileDiamondImg) {
         mobileDiamondImg.style.setProperty("transform", "scale(6)", "important");
@@ -5042,6 +5042,17 @@ function addMobileVoiceChrome(call, channelName) {
         const opening = menu.hidden;
         menu.hidden = !opening;
         if (!opening) return;
+        const voiceState = window.diamondVoiceControls?.getState?.() || {};
+        const cameraItem = menu.querySelector('[data-mobile-voice-menu="camera"]');
+        const screenItem = menu.querySelector('[data-mobile-voice-menu="screen"]');
+        if (cameraItem) {
+            cameraItem.textContent = voiceState.cameraOn ? "📷 Turn off webcam" : "📷 Turn on webcam";
+            cameraItem.setAttribute("aria-pressed", String(Boolean(voiceState.cameraOn)));
+        }
+        if (screenItem) {
+            screenItem.textContent = voiceState.screenOn ? "▣ Stop screen sharing" : "▣ Start screen sharing";
+            screenItem.setAttribute("aria-pressed", String(Boolean(voiceState.screenOn)));
+        }
         const trigger = event.currentTarget;
         const rect = trigger.getBoundingClientRect();
         const width = Math.min(276, window.innerWidth - 32);
@@ -5104,6 +5115,8 @@ function addMobileVoiceChrome(call, channelName) {
             else openDefaultVoiceInvite();
         }
         if (action === "settings") openCreatedServerVoiceSettings();
+        if (action === "camera") void window.diamondVoiceControls?.toggleCamera?.();
+        if (action === "screen") void window.diamondVoiceControls?.toggleScreen?.();
         if (action === "speaker") {
             const speakerItem = menu.querySelector('[data-mobile-voice-menu="speaker"]');
             void (async () => {
