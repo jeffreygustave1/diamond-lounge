@@ -726,7 +726,29 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
         tile.matches(".created-server-voice-tile")) {
         addAction(
             () => tile.classList.contains("dl-media-expanded") ? "Minimize member card" : "Expand member card",
-            () => window.diamondToggleMediaExpanded?.(tile)
+            () => {
+                // Keep the menu action functional even if the shared media module
+                // has not finished initializing on a mobile Safari page restore.
+                if (typeof window.diamondToggleMediaExpanded === "function") {
+                    window.diamondToggleMediaExpanded(tile);
+                    return;
+                }
+                const stage = tile.closest("#loungeVoiceStage, .created-server-voice-stage, .created-server-voice-stage-mobile");
+                if (!stage) return;
+                const expanding = !tile.classList.contains("dl-media-expanded");
+                stage.querySelectorAll(".created-server-voice-tile.dl-media-expanded").forEach(other => {
+                    other.classList.remove("dl-media-expanded");
+                    other.setAttribute("aria-expanded", "false");
+                    other.style.removeProperty("order");
+                });
+                tile.classList.toggle("dl-media-expanded", expanding);
+                tile.setAttribute("aria-expanded", String(expanding));
+                Array.from(stage.children).forEach(child => {
+                    child.style.setProperty("order", expanding && child === tile ? "-100" : "0", "important");
+                });
+                if (!expanding) Array.from(stage.children).forEach(child => child.style.removeProperty("order"));
+                stage.scrollTo?.({ top: 0, behavior: "smooth" });
+            }
         );
     }
     addAction("Focus this card", () => tile.classList.toggle("dl-card-focused"));
