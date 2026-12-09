@@ -485,11 +485,6 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
               finish();
               requestAnimationFrame(() => requestAnimationFrame(resizePlayers));
             },
-            onStateChange: event => {
-              if (event.data === 1 && ownPlaybackAction === "pause") {
-                event.target.pauseVideo();
-              }
-            },
             onError: event => {
               const messages = {
                 2: "That YouTube video link is invalid.",
