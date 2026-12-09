@@ -312,17 +312,8 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
         unMute: () => ownPlayer.unMute(),
         setVolume: value => ownPlayer.setVolume(value)
       } : null, true);
-      ownControls = document.createElement("div");
-      ownControls.className = "dl-watch-member-controls";
-      ownControls.hidden = true;
-      ownControls.innerHTML = `
-        <button type="button" data-watch-action="back" aria-label="Back 10 seconds">−10</button>
-        <button type="button" data-watch-action="toggle" aria-label="Play or pause video">▶ Play</button>
-        <button type="button" data-watch-action="forward" aria-label="Forward 10 seconds">+10</button>
-        <button type="button" data-watch-action="sync" aria-label="Sync video for everyone">↻ Sync</button>`;
-      ownTile.tile.append(ownControls);
-      ownControls.addEventListener("click", handleOwnControl);
-      syncOwnControlsForViewport();
+      // Native YouTube controls are shown directly in the iframe on every viewport.
+
     }
     const stage = currentStage();
     if (stage && voice.connected) {
@@ -462,8 +453,8 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
           height: "100%",
           videoId: id,
           playerVars: {
-            autoplay: autoplay ? 1 : 0,
-            controls: isMobileWatchLayout() ? 0 : 1,
+            autoplay: 0,
+            controls: 1,
             rel: 0,
             playsinline: 1,
             enablejsapi: 1,
