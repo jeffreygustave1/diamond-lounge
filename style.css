@@ -11332,3 +11332,39 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     order: 0 !important;
   }
 }
+
+
+/* Keep every non-expanded card visibly compact beneath the selected media card. */
+@media (max-width: 900px) {
+  #loungeVoiceStage.dl-media-stage-expanded > .created-server-voice-tile:not(.dl-media-expanded),
+  .created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-tile:not(.dl-media-expanded),
+  .created-server-voice-stage-mobile.dl-media-stage-expanded > .created-server-voice-tile:not(.dl-media-expanded),
+  #loungeVoiceStage.dl-media-stage-expanded > .dl-watch-voice-tile:not(.dl-media-expanded),
+  .created-server-voice-stage.dl-media-stage-expanded > .dl-watch-voice-tile:not(.dl-media-expanded),
+  .created-server-voice-stage-mobile.dl-media-stage-expanded > .dl-watch-voice-tile:not(.dl-media-expanded) {
+    box-sizing: border-box !important;
+    display: flex !important;
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 116px !important;
+    min-height: 116px !important;
+    max-height: 116px !important;
+    flex: 0 0 116px !important;
+    aspect-ratio: auto !important;
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+    order: 1 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    transform: none !important;
+  }
+  #loungeVoiceStage.dl-media-stage-expanded > .created-server-voice-tile:not(.dl-media-expanded) .created-server-voice-avatar,
+  .created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-tile:not(.dl-media-expanded) .created-server-voice-avatar,
+  .created-server-voice-stage-mobile.dl-media-stage-expanded > .created-server-voice-tile:not(.dl-media-expanded) .created-server-voice-avatar {
+    width: 58px !important;
+    height: 58px !important;
+    flex: 0 0 58px !important;
+  }
+}
