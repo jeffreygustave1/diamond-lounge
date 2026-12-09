@@ -2791,23 +2791,21 @@ async function leaveVoice(knownUid = user?.uid) {
     outgoingCalls.clear();
 
     if (oldRoom && oldUid) {
-        try {
-            await deleteDoc(
-                doc(
-                    db,
-                    "voiceRooms",
-                    oldRoom,
-                    "participants",
-                    oldUid
-                )
-            );
-
-        } catch (error) {
-            console.warn(
-                "Presence will expire after heartbeat timeout:",
-                error
-            );
-        }
+        // Remove this member's Watch playback records when they explicitly leave
+        // voice. Otherwise old YouTube/YouTube Music activities remain in Firestore
+        // and can autoplay again when the same member returns to the room.
+        const watchRoom = ["voiceRooms", oldRoom, "watch", "state"];
+        const cleanup = await Promise.allSettled([
+            deleteDoc(doc(db, ...watchRoom, "videos", oldUid)),
+            deleteDoc(doc(db, ...watchRoom, "activities", oldUid + "_video")),
+            deleteDoc(doc(db, ...watchRoom, "activities", oldUid + "_music")),
+            deleteDoc(doc(db, "voiceRooms", oldRoom, "participants", oldUid))
+        ]);
+        cleanup.forEach((result, index) => {
+            if (result.status === "rejected" && result.reason?.code !== "not-found") {
+                console.warn("Voice leave cleanup item failed:", index, result.reason);
+            }
+        });
     }
 
     setStatus(
