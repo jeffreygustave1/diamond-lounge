@@ -10992,3 +10992,53 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     background: rgba(199,169,107,.16) !important;
   }
 }
+
+/* Mobile voice-card controls: reliable top-left touch target on every member tile.
+   Desktop hover/menu placement is intentionally unchanged. */
+@media (max-width: 900px) {
+  .created-server-voice-tile > .dl-card-menu,
+  .created-server-screen-share-tile > .dl-card-menu,
+  .dl-watch-voice-tile > .dl-card-menu {
+    top: 6px !important;
+    left: 6px !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 46px !important;
+    height: 46px !important;
+    z-index: 140 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+
+  .created-server-voice-tile > .dl-card-menu .dl-card-menu-trigger,
+  .created-server-screen-share-tile > .dl-card-menu .dl-card-menu-trigger,
+  .dl-watch-voice-tile > .dl-card-menu .dl-card-menu-trigger {
+    display: grid !important;
+    place-items: center !important;
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
+    min-height: 46px !important;
+    border: 1px solid rgba(226,190,116,.58) !important;
+    border-radius: 12px !important;
+    background: rgba(255,249,231,.16) !important;
+    color: #ffe7a8 !important;
+    font-size: 27px !important;
+    line-height: 1 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    touch-action: manipulation !important;
+    -webkit-tap-highlight-color: transparent !important;
+    backdrop-filter: blur(5px) !important;
+    -webkit-backdrop-filter: blur(5px) !important;
+  }
+
+  .created-server-voice-tile > .dl-card-menu .dl-card-menu-trigger:active,
+  .created-server-screen-share-tile > .dl-card-menu .dl-card-menu-trigger:active,
+  .dl-watch-voice-tile > .dl-card-menu .dl-card-menu-trigger:active {
+    background: rgba(224,184,103,.32) !important;
+    transform: scale(.96) !important;
+  }
+}
