@@ -10967,3 +10967,28 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   outline: 3px solid rgba(188,148,71,.85) !important;
   outline-offset: 3px !important;
 }
+
+
+/* MOBILE VOICE MENU — webcam and screen-share actions sit directly under the menu title. */
+@media (max-width: 900px) {
+  .dl-mobile-voice-menu.dl-mobile-voice-menu-overlay {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: min(72dvh, 560px) !important;
+    grid-template-rows: auto repeat(8, minmax(42px, auto)) !important;
+    align-content: start !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+  }
+  .dl-mobile-voice-menu > button[data-mobile-voice-menu="camera"],
+  .dl-mobile-voice-menu > button[data-mobile-voice-menu="screen"] {
+    border: 1px solid rgba(199,169,107,.22) !important;
+    background: rgba(199,169,107,.075) !important;
+    color: #f5e8ca !important;
+    font-weight: 600 !important;
+  }
+  .dl-mobile-voice-menu > button[data-mobile-voice-menu][aria-pressed="true"] {
+    border-color: rgba(199,169,107,.48) !important;
+    background: rgba(199,169,107,.16) !important;
+  }
+}
