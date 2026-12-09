@@ -1126,6 +1126,26 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
   connectCatalogSearch({formId:"dlWatchMusicForm",inputId:"dlWatchMusicInput",buttonId:"dlWatchMusicButton",hintId:"dlWatchMusicHint",resultsId:"dlWatchMusicResults",sourceType:"music"});
   connectCatalogSearch({formId:"dlWatchVideoForm",inputId:"dlWatchVideoInput",buttonId:"dlWatchVideoButton",hintId:"dlWatchVideoHint",resultsId:"dlWatchVideoResults",sourceType:"video"});
 
+  async function clearOwnYouTubeActivity() {
+    if (!user || !voice.roomId) return;
+    const sharedId = user.uid + "_video";
+    // A pasted Shared Video link replaces this member's previous YouTube activity.
+    // Keep YouTube Music and other members' cards independent.
+    for (const id of [sharedId, user.uid + "_local_video"]) {
+      const entry = activityCards.get(id);
+      if (entry) {
+        entry.tile.remove();
+        activityCards.delete(id);
+      }
+      activityData.delete(id);
+      localActivityIds.delete(id);
+    }
+    await deleteDoc(doc(db,"voiceRooms",voice.roomId,"watch","state","activities",sharedId))
+      .catch(error => {
+        if (error?.code !== "not-found") throw error;
+      });
+  }
+
   async function loadFromInput(shared, sourceValue = input.value) {
     const id=parseVideo(String(sourceValue || "").trim());
     if(!id||!/^[A-Za-z0-9_-]{11}$/.test(id)) { input.setCustomValidity("Please enter a valid YouTube video link."); input.reportValidity(); return; }
@@ -1142,6 +1162,9 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     loadButtons.forEach(button => { button.disabled = true; button.setAttribute("aria-busy", "true"); });
     try {
       await buildOwnPlayer(id,true,0);
+      // Replace this member's previous YouTube activity card instead of stacking
+      // it beside the newly pasted Shared Video. YouTube Music is unaffected.
+      await clearOwnYouTubeActivity();
       if(shared) {
         const published = await publishOwnState("play");
         if (published) setStatus("Your video is playing and shared with everyone in this voice room.");
