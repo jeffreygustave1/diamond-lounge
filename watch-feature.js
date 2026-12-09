@@ -474,10 +474,21 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
               event.target.mute();
               if (startAt > 0) event.target.seekTo(Math.floor(startAt), true);
               if (autoplay) event.target.playVideo();
+              else {
+                event.target.pauseVideo();
+                [250, 700, 1400].forEach(delay => setTimeout(() => {
+                  if (ownPlayer === event.target && ownPlaybackAction === "pause") event.target.pauseVideo();
+                }, delay));
+              }
               const playerFrame=event.target.getIframe?.();
               if(playerFrame) playerFrame.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");
               finish();
               requestAnimationFrame(() => requestAnimationFrame(resizePlayers));
+            },
+            onStateChange: event => {
+              if (event.data === 1 && ownPlaybackAction === "pause") {
+                event.target.pauseVideo();
+              }
             },
             onError: event => {
               const messages = {
@@ -509,9 +520,15 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     if (data.action === "play") {
       send("mute");
       if (Number.isFinite(target) && target > 0) send("seekTo", [target, true]);
-      send("playVideo");
+      [0, 300, 900].forEach(delay => setTimeout(() => {
+        if (frame?.isConnected) send("playVideo");
+      }, delay));
     } else {
-      send("pauseVideo");
+      // YouTube's IFrame API can miss the first command while its player boots.
+      // Reassert pause after initialization so remote cards cannot keep playing.
+      [0, 250, 700, 1400].forEach(delay => setTimeout(() => {
+        if (frame?.isConnected) send("pauseVideo");
+      }, delay));
       if (Number.isFinite(target) && target > 0) send("seekTo", [target, true]);
     }
   }
@@ -572,7 +589,7 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     entry.videoId = data.videoId;
     entry.data = data;
     frame.addEventListener("load", () => {
-      if (remoteCards.get(uid) === entry && entry.data?.action === "play") applyRemoteFrame(frame, entry.data);
+      if (remoteCards.get(uid) === entry && entry.data) applyRemoteFrame(frame, entry.data);
     }, { once:true });
   }
   async function publishOwnState(action) {
@@ -608,7 +625,13 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     if (ownPlayer) {
       ownPlayer.seekTo(ownPlaybackPosition);
       if (ownPlaybackAction === "play") ownPlayer.playVideo();
-      else ownPlayer.pauseVideo();
+      else {
+        ownPlayer.pauseVideo();
+        const currentPlayer = ownPlayer;
+        [250, 700, 1400].forEach(delay => setTimeout(() => {
+          if (ownPlayer === currentPlayer && ownPlaybackAction === "pause") currentPlayer.pauseVideo();
+        }, delay));
+      }
     }
     updateOwnControlLabels();
     if (publish && ownShared) await publishOwnState(ownPlaybackAction);
