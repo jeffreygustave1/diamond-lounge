@@ -1028,12 +1028,13 @@
                     required>
                 <p class="profile-badges-note">Your name appears on your profile and beside your messages. One free change every six months; an early change uses the $0.86 pass.</p>
 
-                    <label for="profileBadgesInput">VOICE TAGS (OPTIONAL)</label>
+                <button type="button" id="toggleVoiceTagsEditor" class="profile-voice-tags-toggle" aria-expanded="false" aria-controls="profileBadgesInput">VOICE TAGS (OPTIONAL) <span aria-hidden="true">＋</span></button>
                 <input
                     id="profileBadgesInput"
                     type="text"
                     maxlength="120"
-                    placeholder="Former, Star Citizen, Creator">
+                    placeholder="Former, Star Citizen, Creator"
+                    hidden>
                 <p class="profile-badges-note">Add up to four short text tags to show beneath your name in voice rooms. The collectible icon badges you choose in the shop appear beside your name.</p>
 
                 <div class="server-modal-actions">
