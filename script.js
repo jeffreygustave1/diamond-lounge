@@ -1500,7 +1500,14 @@ function loadMessages(channelName) {
                 const bTime = b.data().timestamp?.toMillis?.() ?? 0;
                 return aTime - bTime;
             });
-            channelEntries.slice(-100).forEach((entry) => {
+            const recentEntries = channelEntries.slice(-100);
+            const pinnedOlderEntries = currentUserHistoryStartMs > 0
+                ? channelEntries.filter(entry => entry.data().pinned === true &&
+                    (entry.data().timestamp?.toMillis?.() ?? 0) < currentUserHistoryStartMs)
+                : [];
+            const entriesToRender = [...new Map([...pinnedOlderEntries, ...recentEntries].map(entry => [entry.id, entry])).values()]
+                .sort((a, b) => (a.data().timestamp?.toMillis?.() ?? 0) - (b.data().timestamp?.toMillis?.() ?? 0));
+            entriesToRender.forEach((entry) => {
                 const data = entry.data();
 
                 const message = document.createElement("article");
@@ -4533,8 +4540,7 @@ function loadCreatedServerMessages(serverId, channelId) {
 
     const messagesQuery = query(
         messagesRef,
-        orderBy("timestamp", "asc"),
-        limitToLast(100)
+        orderBy("timestamp", "asc")
     );
 
     stopCreatedServerMessagesListener = onSnapshot(
@@ -4565,6 +4571,16 @@ function loadCreatedServerMessages(serverId, channelId) {
                     timestamp < serverHistoryStartMs && data.pinned !== true) return;
                 visibleEntries.push(entry);
             });
+            if (serverHistoryStartMs > 0) {
+                const pinnedOlderEntries = visibleEntries.filter(entry => entry.data().pinned === true &&
+                    (entry.data().timestamp?.toMillis?.() ?? 0) < serverHistoryStartMs);
+                const recentEntries = visibleEntries.slice(-100);
+                const renderEntries = [...new Map([...pinnedOlderEntries, ...recentEntries].map(entry => [entry.id, entry])).values()]
+                    .sort((a, b) => (a.data().timestamp?.toMillis?.() ?? 0) - (b.data().timestamp?.toMillis?.() ?? 0));
+                visibleEntries.splice(0, visibleEntries.length, ...renderEntries);
+            } else if (visibleEntries.length > 100) {
+                visibleEntries.splice(0, visibleEntries.length - 100);
+            }
 
             if (!visibleEntries.length) {
                 const empty = document.createElement("p");
