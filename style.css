@@ -12154,3 +12154,37 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
   .dl-server-invite-friends .dl-voice-invite-list { max-height:32vh!important; }
   .created-server-feature-modal { width:min(540px,calc(100vw - 24px))!important; max-height:86dvh!important; overflow-y:auto!important; }
 }
+
+
+/* Final shared-surface overrides: the feature dialog is mounted at body level,
+   so theme it directly rather than through the hidden server-view ancestor. */
+#serverView:not([hidden]) .created-server-workspace,
+#serverView:not([hidden]) #createdServerWorkspace,
+#serverView:not([hidden]) #createdServerWorkspace .created-server-chat {
+  background:var(--ink,#101114)!important;
+  color:var(--text,#f4f0e8)!important;
+}
+#serverView:not([hidden]) #createdServerWorkspace .created-server-channel-panel {
+  background:var(--panel,#17181c)!important;
+}
+.created-server-feature-backdrop .created-server-feature-modal {
+  background:linear-gradient(145deg,rgba(29,30,35,.98),rgba(16,17,20,.98))!important;
+  color:var(--text,#f4f0e8)!important;
+  border:1px solid rgba(218,184,112,.32)!important;
+  box-shadow:0 18px 60px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.08)!important;
+}
+.created-server-feature-backdrop .created-server-feature-modal h2 { color:var(--gold-bright,#e1c98f)!important; }
+.created-server-feature-backdrop .created-server-feature-modal p,
+.created-server-feature-backdrop .created-server-feature-modal label { color:var(--text,#f4f0e8)!important; }
+.created-server-feature-backdrop .created-server-feature-close { color:var(--gold-bright,#e1c98f)!important; }
+@media(max-width:900px) {
+  #serverView:not([hidden]) .created-server-workspace,
+  #serverView:not([hidden]) #createdServerWorkspace,
+  #serverView:not([hidden]) #createdServerWorkspace .created-server-chat {
+    background:var(--ink,#101114)!important;
+    color:var(--text,#f4f0e8)!important;
+  }
+  #serverView:not([hidden]) #createdServerWorkspace .created-server-channel-panel {
+    background:var(--panel,#17181c)!important;
+  }
+}
