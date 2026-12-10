@@ -3407,10 +3407,17 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         name.className = "created-server-voice-name-pill";
         name.textContent = member.name || "Member";
 
+        const identityStack = document.createElement("div");
+        identityStack.className = "created-server-voice-identity-stack";
+
         const badges = document.createElement("div");
         badges.className = "created-server-voice-badges";
 
-        identity.append(name, badges);
+        const voiceTags = document.createElement("div");
+        voiceTags.className = "created-server-voice-tags";
+
+        identityStack.append(name, voiceTags);
+        identity.append(identityStack, badges);
 
         const indicators = document.createElement("div");
         indicators.className = "created-server-voice-indicators";
@@ -3453,7 +3460,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             });
             tile.classList.toggle("dl-card-menu-visible");
         });
-        tileCache.set(member.uid, { tile, avatar, name, badges, indicators });
+        tileCache.set(member.uid, { tile, avatar, name, badges, voiceTags, indicators });
         tileRoots.set(member.uid, tile);
         return tile;
     }
@@ -3520,6 +3527,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         }
 
         parts.badges.replaceChildren();
+        parts.voiceTags.replaceChildren();
         const labels = Array.isArray(member.badges)
             ? member.badges
             : (Array.isArray(profile.badges) ? profile.badges : []);
@@ -3527,7 +3535,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             const badge = document.createElement("span");
             badge.className = "created-server-voice-badge";
             badge.textContent = String(label).trim().slice(0, 24);
-            if (badge.textContent) parts.badges.append(badge);
+            if (badge.textContent) parts.voiceTags.append(badge);
         });
         (Array.isArray(cosmetics.badges) ? cosmetics.badges : []).slice(0, 3).forEach(id => {
             const symbol = VOICE_COSMETIC_BADGE_SYMBOLS[id];

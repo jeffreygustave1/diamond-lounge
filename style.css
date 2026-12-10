@@ -13208,3 +13208,18 @@ form.dl-discord-composer > .dl-composer-left-add {
   border-color: rgba(225,201,143,.34) !important;
   color: #f4f0e8 !important;
 }
+
+
+/* Voice tags sit on their own line beneath the member name; collectible icons remain alongside. */
+.created-server-voice-identity { align-items: flex-start; flex-wrap: nowrap; }
+.created-server-voice-identity-stack { display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; }
+.created-server-voice-tags { display:flex; flex-wrap:wrap; gap:4px; min-width:0; max-width:min(260px,70vw); }
+.created-server-voice-badges { align-items:center; flex:0 0 auto; }
+.created-server-voice-tags:empty { display:none; }
+#profileModal .profile-voice-tags-toggle {
+  grid-column:1/-1; justify-self:start; display:inline-flex; align-items:center; gap:8px;
+  padding:7px 0; border:0; background:transparent; color:#c7a96b; cursor:pointer;
+  font-size:10px; font-weight:800; letter-spacing:1.5px;
+}
+#profileModal .profile-voice-tags-toggle span { font-size:14px; }
+#profileModal #profileBadgesInput[hidden] { display:none!important; }
