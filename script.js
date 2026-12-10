@@ -140,6 +140,7 @@ const channelDescriptions = {
 };
 
 let currentUser = null;
+let currentUserHistoryStartMs = 0;
 const isGuestAccount = () => Boolean(currentUser?.isAnonymous);
 function syncGuestMessageAccess() {
     const guest = isGuestAccount();
@@ -1217,6 +1218,42 @@ async function ensureUserProfile() {
             });
         }
     });
+
+    // Existing profiles keep their original account-created timestamp; only genuinely
+    // new profiles receive a new timestamp above. This becomes the public-channel history cutoff.
+    try {
+        const profileSnapshot = await getDoc(userRef);
+        const createdAt = profileSnapshot.exists() ? profileSnapshot.data()?.createdAt : null;
+        currentUserHistoryStartMs = typeof createdAt?.toMillis === "function" ? createdAt.toMillis() : 0;
+    } catch (error) {
+        console.warn("Could not read member history start; showing available history:", error);
+        currentUserHistoryStartMs = 0;
+    }
+}
+
+function addChatPinControl(message, data, messageRef, scope) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "dl-message-reply-button dl-message-pin-button";
+    button.textContent = data.pinned === true ? "Unpin" : "Pin";
+    button.setAttribute("aria-label", data.pinned === true ? "Unpin message for new members" : "Pin message for new members");
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+            await updateDoc(messageRef, {
+                pinned: data.pinned !== true,
+                pinnedBy: currentUser.uid,
+                pinnedAt: data.pinned === true ? null : serverTimestamp()
+            });
+        } catch (error) {
+            console.error("Message pin update failed:", error);
+            alert(error.code === "permission-denied"
+                ? "Only the channel owner can pin messages."
+                : "The message could not be updated.");
+            button.disabled = false;
+        }
+    });
+    message.appendChild(button);
 }
 
 function appendRichMessageText(container, value, welcomeMemberUid = null) {
@@ -1448,7 +1485,16 @@ function loadMessages(channelName) {
             }
 
             const channelEntries = [];
-            snapshot.forEach((entry) => channelEntries.push(entry));
+            snapshot.forEach((entry) => {
+                const data = entry.data();
+                const timestamp = data.timestamp?.toMillis?.() ?? 0;
+                const isOwnWelcome = entry.id === "welcome-" + currentUser?.uid;
+                // Older messages are hidden only for newly registered accounts.
+                // Owner-pinned messages and the member's own welcome remain visible.
+                if (currentUserHistoryStartMs > 0 && timestamp > 0 &&
+                    timestamp < currentUserHistoryStartMs && data.pinned !== true && !isOwnWelcome) return;
+                channelEntries.push(entry);
+            });
             channelEntries.sort((a, b) => {
                 const aTime = a.data().timestamp?.toMillis?.() ?? 0;
                 const bTime = b.data().timestamp?.toMillis?.() ?? 0;
@@ -1467,6 +1513,7 @@ function loadMessages(channelName) {
                 message.append(author, document.createTextNode(": "));
                 appendRichMessageText(message, data.text || "", isSystemWelcome ? data.uid : null);
                 if (!isSystemWelcome) addChatReplyControl(message, data, entry.id, "public");
+                if (!isSystemWelcome && isDiamondLoungeOwner()) addChatPinControl(message, data, entry.ref, "public");
 
                 messagesElement.appendChild(message);
             });
@@ -4492,7 +4539,15 @@ function loadCreatedServerMessages(serverId, channelId) {
 
     stopCreatedServerMessagesListener = onSnapshot(
         messagesQuery,
-        (snapshot) => {
+        async (snapshot) => {
+            let serverHistoryStartMs = currentUserHistoryStartMs;
+            try {
+                const membershipSnapshot = await getDoc(doc(db, "servers", serverId, "members", currentUser.uid));
+                const joinedAt = membershipSnapshot.exists() ? membershipSnapshot.data()?.joinedAt : null;
+                if (typeof joinedAt?.toMillis === "function") serverHistoryStartMs = joinedAt.toMillis();
+            } catch (error) {
+                console.warn("Could not read server join time; using account join time:", error);
+            }
             if (
                 activeCreatedServerId !== serverId ||
                 activeCreatedServerChannelId !== channelId
@@ -4502,7 +4557,16 @@ function loadCreatedServerMessages(serverId, channelId) {
 
             createdServerMessages.replaceChildren();
 
-            if (snapshot.empty) {
+            const visibleEntries = [];
+            snapshot.forEach(entry => {
+                const data = entry.data();
+                const timestamp = data.timestamp?.toMillis?.() ?? 0;
+                if (serverHistoryStartMs > 0 && timestamp > 0 &&
+                    timestamp < serverHistoryStartMs && data.pinned !== true) return;
+                visibleEntries.push(entry);
+            });
+
+            if (!visibleEntries.length) {
                 const empty = document.createElement("p");
                 empty.className = "channel-empty";
                 empty.textContent = "This is the beginning of this channel.";
@@ -4511,7 +4575,7 @@ function loadCreatedServerMessages(serverId, channelId) {
                 return;
             }
 
-            snapshot.forEach((entry) => {
+            visibleEntries.forEach((entry) => {
                 const data = entry.data();
 
                 const message = document.createElement("article");
@@ -4528,6 +4592,7 @@ function loadCreatedServerMessages(serverId, channelId) {
                     document.createTextNode(data.text || "")
                 );
                 addChatReplyControl(message, data, entry.id, "server");
+                if (currentUser?.uid === activeCreatedServerOwnerUid) addChatPinControl(message, data, entry.ref, "server");
 
                 createdServerMessages.appendChild(message);
             });
