@@ -500,34 +500,18 @@
             <!-- MEMBER-CREATED SERVER VIEW -->
             <section id="serverView" class="server-view" hidden>
 
-                <header class="chat-header">
-
-                    <div class="chat-header-main">
-
-                        <div>
-                            <div class="channel-title">
-                                <span id="serverViewName">Server</span>
-                            </div>
-
-                            <div
-                                class="sub-header"
-                                id="serverViewVisibility">
-                                Your community
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <button type="button" id="serverJoinRequestsButton" class="created-server-header-members" hidden>Join requests</button>
-                    <span class="secure-label">✦ YOUR SERVER</span>
-
-                </header>
-
-                
-<div class="created-server-workspace" id="createdServerWorkspace">
+                <div class="created-server-workspace" id="createdServerWorkspace">
     <aside class="created-server-channel-panel">
+        <div class="workspace-heading created-server-identity">
+            <span class="eyebrow">YOUR COMMUNITY</span>
+            <div class="workspace-title">
+                <img src="diamond.gif" alt="" class="workspace-gem" id="createdServerIdentityIcon">
+                <h1 id="serverViewName">Server</h1>
+            </div>
+            <span class="sub-header created-server-identity-visibility" id="serverViewVisibility">Your community</span>
+        </div>
         <details class="created-server-dropdown">
-            <summary id="createdServerMenuTrigger"><span id="createdServerMenuName">Server menu</span><span class="server-menu-chevron">⌄</span></summary>
+            <summary id="createdServerMenuTrigger"><span id="createdServerMenuName">SERVER MENU</span><span class="server-menu-chevron">⌄</span></summary>
             <div class="created-server-menu">
                 <button type="button" data-server-menu-action="invite">Invite People</button>
                 <button type="button" data-server-menu-action="settings">Server Settings</button>
@@ -560,7 +544,9 @@
             <div class="created-server-chat-header-title"><span class="created-server-channel-symbol" id="createdServerChannelSymbol">#</span><span id="createdServerActiveChannel">general</span></div>
             <div class="created-server-chat-header-actions">
                 <button type="button" class="created-server-header-chat" id="createdServerHeaderChatButton" title="Open channel chat" aria-label="Open channel chat" hidden>▱</button>
+                <button type="button" id="serverJoinRequestsButton" class="created-server-header-members" hidden>Join requests</button>
                 <button type="button" class="created-server-header-members" data-server-menu-action="members" title="View members">♙ Members</button>
+                <span class="secure-label">✦ YOUR SERVER</span>
             </div>
         </header>
         <div id="createdServerMessages" class="created-server-messages" aria-live="polite"></div>
@@ -1107,7 +1093,7 @@
     </section>
 
     <!-- APPLICATION SCRIPTS: load each application module once -->
-    <script type="module" src="script.js?v=298"></script>
+    <script type="module" src="script.js?v=299"></script>
 <script type="module" src="watch-feature.js?v=67"></script>
 <script type="module" src="apps-center.js?v=5"></script>
 <script type="module" src="shared-apps.js?v=5"></script>

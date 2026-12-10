@@ -11678,3 +11678,15 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     min-height:308px !important; max-height:308px !important;
   }
 }
+
+
+/* CREATED SERVER IDENTITY — mirror the default server heading in column two. */
+.created-server-identity{padding:0 10px 24px!important;margin:0 0 12px!important;border-bottom:1px solid var(--line)!important;flex:none!important;}
+.created-server-identity .workspace-title{display:flex;align-items:center;gap:9px;min-width:0;}
+.created-server-identity .workspace-title h1{margin:7px 0 11px!important;min-width:0;overflow-wrap:anywhere;font-size:23px!important;line-height:1.2!important;}
+.created-server-identity .workspace-gem{width:27px;height:27px;object-fit:cover;flex:none;border-radius:7px;}
+.created-server-identity-visibility{display:block;margin-top:0;color:rgba(202,215,222,.76);font-size:12px;line-height:1.4;}
+.created-server-dropdown>summary{font-size:11px!important;letter-spacing:.08em!important;color:#8e8879!important;}
+.created-server-chat-header-actions .secure-label{margin-left:8px;white-space:nowrap;}
+@media(max-width:900px){.created-server-identity{padding:0 8px 17px!important;margin-bottom:10px!important;}.created-server-identity .workspace-title h1{font-size:19px!important;}}
+@media(max-width:600px){.created-server-identity .workspace-title h1{font-size:17px!important;}}

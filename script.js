@@ -6453,7 +6453,7 @@ async function serverSettingsDialog() {
             if (serverViewName) serverViewName.textContent = name;
             if (serverWelcomeName) serverWelcomeName.textContent = name;
             const menuName = document.getElementById("createdServerMenuName");
-            if (menuName) menuName.textContent = name;
+            if (menuName) menuName.textContent = "SERVER MENU";
             await loadServerIcons();
             save.textContent = "Saved";
             if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -7543,7 +7543,9 @@ activeCreatedServerChannelType = "text";
     if (serverViewName) serverViewName.textContent = server.name;
     if (serverWelcomeName) serverWelcomeName.textContent = server.name;
     const menuName = document.getElementById("createdServerMenuName");
-    if (menuName) menuName.textContent = server.name;
+    if (menuName) menuName.textContent = "SERVER MENU";
+    const identityIcon = document.getElementById("createdServerIdentityIcon");
+    if (identityIcon) identityIcon.src = server.iconUrl || "diamond.gif";
 
     if (serverViewVisibility) {
         serverViewVisibility.textContent =
