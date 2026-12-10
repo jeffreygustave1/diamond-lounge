@@ -11454,3 +11454,55 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     max-height: 460px !important;
   }
 }
+
+
+/* MOBILE VOICE PARTICIPANT LIST — cards keep a fixed square footprint.
+   More participants add scrollable rows; they never compress existing cards. */
+@media (max-width: 900px) {
+  #loungeVoiceStage,
+  .created-server-voice-stage,
+  .created-server-voice-stage-mobile {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    grid-auto-rows: max-content !important;
+    align-content: start !important;
+    align-items: start !important;
+    justify-items: stretch !important;
+    gap: 12px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    flex-wrap: nowrap !important;
+    min-height: 0 !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-y: contain !important;
+  }
+
+  #loungeVoiceStage > .created-server-voice-tile:not(.dl-watch-voice-tile):not(.dl-media-expanded),
+  .created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile):not(.dl-media-expanded),
+  .created-server-voice-stage-mobile > .created-server-voice-tile:not(.dl-watch-voice-tile):not(.dl-media-expanded) {
+    box-sizing: border-box !important;
+    display: grid !important;
+    position: relative !important;
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+    align-self: start !important;
+    justify-self: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 1 / 1 !important;
+    flex: none !important;
+    flex-shrink: 0 !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+
+  #loungeVoiceStage > .created-server-voice-tile.dl-media-expanded,
+  .created-server-voice-stage > .created-server-voice-tile.dl-media-expanded,
+  .created-server-voice-stage-mobile > .created-server-voice-tile.dl-media-expanded {
+    flex-shrink: 0 !important;
+  }
+}
