@@ -245,7 +245,8 @@ service cloud.firestore {
       // still require owner approval before their channels become accessible.
       allow get, list: if request.auth != null;
 
-      allow create: if request.auth != null
+      // Anonymous guest sessions can browse/join voice only; only member accounts may create servers.
+      allow create: if isMemberAccount()
         && request.resource.data.keys().hasAll([
           'name',
           'nameLower',
