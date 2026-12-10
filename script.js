@@ -149,6 +149,9 @@ function syncGuestMessageAccess() {
         input.placeholder = guest ? "Create an account to send messages..." : "Write something to the lounge…";
     }
     if (sendButton) sendButton.disabled = guest;
+    // Guests may join voice, but server creation is reserved for member accounts.
+    if (createServerButton) createServerButton.hidden = guest;
+    if (guest && serverModal && !serverModal.hidden) closeServerModal();
     if (dmMessageInput) {
         dmMessageInput.disabled = guest;
         dmMessageInput.placeholder = guest ? "Create an account to send private messages..." : "Message privately...";
@@ -3397,6 +3400,10 @@ window.diamondAssistantSendDM = async (memberName, message) => {
 // ==================================================
 
 function openServerModal() {
+    if (isGuestAccount()) {
+        if (serverCreateStatus) serverCreateStatus.textContent = "Create a member account to create your own server.";
+        return;
+    }
     if (!serverModal) return;
 
     serverModal.hidden = false;
@@ -3441,7 +3448,11 @@ function hasCreatedServerName(name) {
 createServerForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    if (!currentUser || !serverNameInput || !serverVisibilityInput) return;
+    if (!currentUser || isGuestAccount() || !serverNameInput || !serverVisibilityInput) {
+        if (serverCreateStatus) serverCreateStatus.textContent = "Create a member account to create your own server.";
+        closeServerModal();
+        return;
+    }
 
     const name = serverNameInput.value.trim();
     const normalizedName = normalizeServerName(name);
