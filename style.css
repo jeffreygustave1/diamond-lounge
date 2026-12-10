@@ -11441,3 +11441,15 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     max-height: clamp(240px, calc(100dvh - 420px), 660px) !important;
   }
 }
+
+
+/* Laptop expanded member card: user-confirmed 460px height.
+   Only the actively expanded tile is affected; minimized tiles and mobile remain unchanged. */
+@media (min-width: 901px) and (max-width: 1440px) {
+  #loungeVoiceStage > .created-server-voice-tile[aria-expanded="true"] {
+    box-sizing: border-box !important;
+    height: 460px !important;
+    min-height: 460px !important;
+    max-height: 460px !important;
+  }
+}
