@@ -11824,3 +11824,86 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     z-index: 12 !important;
   }
 }
+
+
+/* MOBILE VOICE CARDS — force a true vertical flow so cards cannot overlap.
+   Applies to both the main lounge and created-server voice calls only. */
+@media (max-width: 900px) {
+  .created-server-voice-call.dl-mobile-voice-call > .created-server-voice-stage,
+  .created-server-voice-call.dl-mobile-voice-call > .created-server-voice-stage-mobile,
+  .created-server-voice-call > .created-server-voice-stage,
+  .created-server-voice-call > .created-server-voice-stage-mobile {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    align-content: flex-start !important;
+    gap: 16px !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: 8px 4px 32px !important;
+    box-sizing: border-box !important;
+  }
+  .created-server-voice-call > .created-server-voice-stage > *,
+  .created-server-voice-call > .created-server-voice-stage-mobile > *,
+  .created-server-voice-call.dl-mobile-voice-call > .created-server-voice-stage > *,
+  .created-server-voice-call.dl-mobile-voice-call > .created-server-voice-stage-mobile > * {
+    position: relative !important;
+    inset: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    float: none !important;
+    transform: none !important;
+    translate: none !important;
+    flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
+    order: 0 !important;
+    align-self: stretch !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 0 16px !important;
+    z-index: auto !important;
+    box-sizing: border-box !important;
+  }
+  .created-server-voice-call > .created-server-voice-stage > .created-server-voice-tile:not(.dl-watch-voice-tile),
+  .created-server-voice-call > .created-server-voice-stage-mobile > .created-server-voice-tile:not(.dl-watch-voice-tile) {
+    display: flex !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 1 / 1 !important;
+    overflow: hidden !important;
+  }
+  .created-server-voice-call > .created-server-voice-stage > .dl-watch-voice-tile,
+  .created-server-voice-call > .created-server-voice-stage-mobile > .dl-watch-voice-tile {
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 16 / 9 !important;
+    overflow: hidden !important;
+  }
+  .created-server-voice-call > .created-server-voice-stage > .created-server-voice-remote-media,
+  .created-server-voice-call > .created-server-voice-stage-mobile > .created-server-voice-remote-media {
+    display: none !important;
+  }
+  .created-server-voice-call > .created-server-voice-stage > .created-server-voice-tile.dl-media-expanded,
+  .created-server-voice-call > .created-server-voice-stage-mobile > .created-server-voice-tile.dl-media-expanded,
+  .created-server-voice-call > .created-server-voice-stage > .dl-watch-voice-tile.dl-media-expanded,
+  .created-server-voice-call > .created-server-voice-stage-mobile > .dl-watch-voice-tile.dl-media-expanded {
+    order: -1 !important;
+    flex: 0 0 auto !important;
+    height: min(54dvh, 560px) !important;
+    min-height: min(44dvh, 440px) !important;
+    max-height: min(54dvh, 560px) !important;
+    aspect-ratio: auto !important;
+  }
+}
