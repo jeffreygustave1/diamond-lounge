@@ -13223,3 +13223,13 @@ form.dl-discord-composer > .dl-composer-left-add {
 }
 #profileModal .profile-voice-tags-toggle span { font-size:14px; }
 #profileModal #profileBadgesInput[hidden] { display:none!important; }
+
+
+/* Let long voice tags wrap inside narrow participant cards instead of truncating. */
+.created-server-voice-tags { width:100%; max-width:100%; min-width:0; }
+.created-server-voice-tags .created-server-voice-badge {
+  display:inline-block; box-sizing:border-box; max-width:100%; min-width:0;
+  white-space:normal; overflow:visible; overflow-wrap:anywhere;
+  word-break:normal; text-overflow:clip; line-height:1.35;
+}
+.created-server-voice-tags .created-server-voice-badge wbr { display:inline; }
