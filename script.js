@@ -5135,32 +5135,15 @@ function addMobileVoiceChrome(call, channelName) {
         }
         if (action === "watch") window.dispatchEvent(new CustomEvent("diamond-watch-open"));
     });
-    // Mobile voice UI auto-hide: reveal on interaction, hide after 3 seconds.
-    // Scoped to this mobile call instance; the desktop voice UI is never touched.
-    let autoHideTimer = null;
-    const revealVoiceChrome = event => {
-        // Tapping the room or any member card reveals the bottom toolbar only.
-        // Card expansion remains exclusively inside each card's three-dot menu.
-        if (event?.target?.closest?.(".dl-card-menu, .dl-mobile-voice-menu-overlay")) {
-            if (event.target.closest(".dl-mobile-voice-menu-overlay")) return;
-        }
-        call.classList.remove("dl-auto-hide-ui");
-        clearTimeout(autoHideTimer);
-        autoHideTimer = setTimeout(() => {
-            if (!call.isConnected) return;
-            if (!menu.hidden || call.querySelector(".dl-mobile-voice-controls :focus")) {
-                revealVoiceChrome();
-                return;
-            }
-            call.classList.add("dl-auto-hide-ui");
-        }, 5000);
+    // Mobile voice UI: tap the call surface to toggle the toolbar.
+    // No timeout: it stays visible until the next surface tap. Desktop is untouched.
+    const toggleVoiceChrome = event => {
+        const target = event?.target;
+        if (target?.closest?.(".dl-mobile-voice-controls, .dl-card-menu, .dl-mobile-voice-menu-overlay")) return;
+        call.classList.toggle("dl-auto-hide-ui");
     };
-    // Pointer + touch/click fallbacks cover iOS Safari and taps on participant cards.
-    ["pointerdown", "pointerup", "touchstart", "click"].forEach(type => {
-        call.addEventListener(type, revealVoiceChrome, { capture: true, passive: type === "touchstart" });
-    });
-    menu.addEventListener("pointerdown", revealVoiceChrome, true);
-    revealVoiceChrome();
+    // Use click only so one physical iOS tap cannot toggle twice via pointer/touch fallbacks.
+    call.addEventListener("click", toggleVoiceChrome, true);
 
 }
 
