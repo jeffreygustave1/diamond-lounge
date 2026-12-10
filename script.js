@@ -4753,16 +4753,25 @@ function restoreCreatedServerVoiceMedia() {
 }
 
 function placeProfileCardInVisibleSidebar(serverViewActive = false) {
-    // Keep the voice connection panel inside the shared profile dock.
+    // Keep the voice dock in the channel column that owns the active navigation.
     const card = document.querySelector(".profile-card");
     const panel = document.getElementById("mainVoiceConnectionPanel");
     const destination = document.getElementById("mobileSidebar");
+    const createdPanel = serverViewActive
+        ? document.querySelector("#serverView .created-server-channel-panel")
+        : null;
     if (card && destination && card.parentElement !== destination) {
         destination.append(card);
     }
-    if (card && panel && panel.parentElement !== card) {
+    if (panel && createdPanel) {
+        const addChannel = createdPanel.querySelector("#addServerChannelButton");
+        if (addChannel) addChannel.insertAdjacentElement("afterend", panel);
+        else createdPanel.append(panel);
+    } else if (card && panel && panel.parentElement !== card) {
         card.insertBefore(panel, card.firstChild);
     }
+    if (card) card.classList.toggle("voice-expanded",
+        Boolean(panel && panel.parentElement === card && !panel.hidden));
 }
 
 function returnToActiveVoiceChat() {
@@ -5223,15 +5232,14 @@ function addMobileVoiceChrome(call, channelName) {
         }
         if (action === "watch") window.dispatchEvent(new CustomEvent("diamond-watch-open"));
     });
-    // Any tap on the mobile call surface reveals the compact controls.
-    // Never toggle them off on that same tap; interactive controls and menus keep
-    // their own behavior. Desktop is untouched.
-    const revealVoiceChrome = event => {
+    // Tap the call surface to alternate the mobile voice chrome on/off.
+    // Buttons, card menus and the floating voice menu retain their own taps.
+    const toggleVoiceChrome = event => {
         const target = event?.target instanceof Element ? event.target : event?.target?.parentElement;
-        if (target?.closest?.(".dl-mobile-voice-controls, .dl-card-menu, .dl-card-menu-panel, .dl-mobile-voice-menu-overlay")) return;
-        call.classList.remove("dl-auto-hide-ui");
+        if (target?.closest?.(".dl-mobile-voice-controls, .dl-card-menu, .dl-card-menu-panel, .dl-mobile-voice-menu-overlay, button, input, a")) return;
+        call.classList.toggle("dl-auto-hide-ui");
     };
-    call.addEventListener("pointerdown", revealVoiceChrome, true);
+    call.addEventListener("pointerdown", toggleVoiceChrome, true);
 
 }
 
