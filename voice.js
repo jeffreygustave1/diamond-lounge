@@ -3534,8 +3534,19 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         labels.slice(0, 4).forEach(label => {
             const badge = document.createElement("span");
             badge.className = "created-server-voice-badge";
-            badge.textContent = String(label).trim().slice(0, 24);
-            if (badge.textContent) parts.voiceTags.append(badge);
+            const tagText = String(label).trim().slice(0, 24);
+            if (tagText) {
+                const segments = tagText.split("|");
+                segments.forEach((segment, index) => {
+                    if (index) {
+                        badge.append(document.createTextNode("|"));
+                        const breakPoint = document.createElement("wbr");
+                        badge.append(breakPoint);
+                    }
+                    if (segment) badge.append(document.createTextNode(segment));
+                });
+                parts.voiceTags.append(badge);
+            }
         });
         (Array.isArray(cosmetics.badges) ? cosmetics.badges : []).slice(0, 3).forEach(id => {
             const symbol = VOICE_COSMETIC_BADGE_SYMBOLS[id];
