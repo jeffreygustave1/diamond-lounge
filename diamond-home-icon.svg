@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".48" stop-color="#dcecff"/>
+      <stop offset="1" stop-color="#8ea9c8"/>
+    </linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fcff"/>
+      <stop offset="1" stop-color="#8ca9c9"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c9e2fb"/>
+      <stop offset="1" stop-color="#58799f"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(96 96)">
+    <path d="M-69-27 -39-61 39-61 69-27 0 65Z" fill="url(#top)" stroke="#f7fbff" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M-69-27 -39-61 -24-27 0 65Z" fill="url(#left)" opacity=".98"/>
+    <path d="M-39-61 0-61 0 65 -24-27Z" fill="#edf7ff" opacity=".9"/>
+    <path d="M0-61 39-61 24-27 0 65Z" fill="#c6def7"/>
+    <path d="M39-61 69-27 0 65 24-27Z" fill="url(#right)"/>
+    <path d="M-69-27H69M-39-61 -24-27 0 65 24-27 39-61M0-61V65" fill="none" stroke="#ffffff" stroke-opacity=".8" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M-69-27 -39-61 39-61 69-27" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
