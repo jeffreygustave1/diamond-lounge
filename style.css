@@ -11411,9 +11411,9 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 @media (min-width: 901px) and (max-width: 1440px) {
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-media-expanded {
     box-sizing: border-box !important;
-    height: clamp(280px, calc(100dvh - 300px), 900px) !important;
-    min-height: clamp(280px, calc(100dvh - 300px), 900px) !important;
-    max-height: clamp(280px, calc(100dvh - 300px), 900px) !important;
+    height: clamp(240px, calc(100dvh - 420px), 660px) !important;
+    min-height: clamp(240px, calc(100dvh - 420px), 660px) !important;
+    max-height: clamp(240px, calc(100dvh - 420px), 660px) !important;
     flex: 0 0 100% !important;
     width: 100% !important;
     max-width: 100% !important;
