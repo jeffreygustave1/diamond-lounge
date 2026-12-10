@@ -11506,3 +11506,26 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     flex-shrink: 0 !important;
   }
 }
+
+
+/* MOBILE VOICE TOOLBAR — Discord-style tap-to-reveal, four primary call actions.
+   Applies to both default and created-server voice rooms; desktop is untouched. */
+@media (max-width: 900px) {
+  .dl-mobile-voice-call .dl-mobile-voice-panel {
+    transition: opacity .22s ease, transform .22s ease !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+  .dl-mobile-voice-call.dl-auto-hide-ui .dl-mobile-voice-panel {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateY(10px) !important;
+  }
+  .dl-mobile-voice-call .dl-mobile-voice-controls {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+  .dl-mobile-voice-call .dl-mobile-voice-controls button {
+    min-width: 0 !important;
+    touch-action: manipulation !important;
+  }
+}
