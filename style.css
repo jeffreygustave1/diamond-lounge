@@ -11443,10 +11443,11 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 }
 
 
-/* Laptop expanded member card: user-confirmed 460px height.
-   Only the actively expanded tile is affected; minimized tiles and mobile remain unchanged. */
+/* Laptop expanded member card: override legacy 900px desktop expansion rules.
+   Higher specificity is intentional; minimized cards and mobile are untouched. */
 @media (min-width: 901px) and (max-width: 1440px) {
-  #loungeVoiceStage > .created-server-voice-tile[aria-expanded="true"] {
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .created-server-voice-tile.dl-media-expanded[aria-expanded="true"],
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-watch-voice-tile.created-server-voice-tile.dl-media-expanded[aria-expanded="true"] {
     box-sizing: border-box !important;
     height: 460px !important;
     min-height: 460px !important;
