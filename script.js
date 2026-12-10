@@ -5235,11 +5235,12 @@ function addMobileVoiceChrome(call, channelName) {
         }
         if (action === "watch") window.dispatchEvent(new CustomEvent("diamond-watch-open"));
     });
-    // Tap the call surface to alternate the mobile voice chrome on/off.
-    // Buttons, card menus and the floating voice menu retain their own taps.
+    // Any tap in the call area, including directly on a member tile/video,
+    // toggles the mobile voice controls. The only excluded surface is the
+    // three-dot card menu; tapping the controls themselves must not dismiss them.
     const toggleVoiceChrome = event => {
         const target = event?.target instanceof Element ? event.target : event?.target?.parentElement;
-        if (target?.closest?.(".dl-mobile-voice-controls, .dl-card-menu, .dl-card-menu-panel, .dl-mobile-voice-menu-overlay, button, input, a")) return;
+        if (target?.closest?.(".dl-card-menu, .dl-mobile-voice-controls, .dl-mobile-voice-menu-overlay")) return;
         call.classList.toggle("dl-auto-hide-ui");
     };
     call.addEventListener("pointerdown", toggleVoiceChrome, true);
