@@ -13074,3 +13074,137 @@ form.dl-discord-composer > .dl-composer-left-add {
     order: 2 !important;
   }
 }
+
+
+/* =========================================================
+   DIAMOND LOUNGE — VOICE APPS & ACTIVITIES GOLD CLEAR GLASS
+   The dialog is mounted at document level, so style its actual
+   surface and every activity tile directly (not via #serverView).
+========================================================= */
+#serverFeatureDialog,
+.created-server-feature-backdrop,
+.created-server-feature-backdrop:has(#serverFeatureDialog) {
+  color: #f4f0e8 !important;
+}
+.created-server-feature-backdrop #serverFeatureDialog,
+#serverFeatureDialog.created-server-feature-modal,
+.created-server-feature-backdrop .created-server-feature-modal {
+  background: linear-gradient(145deg,rgba(199,169,107,.105),rgba(255,255,255,.035) 48%,rgba(18,17,15,.82)) !important;
+  color: #f4f0e8 !important;
+  border: 1px solid rgba(225,201,143,.48) !important;
+  box-shadow: 0 18px 55px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14) !important;
+  backdrop-filter: blur(6px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(120%) !important;
+}
+.created-server-feature-backdrop .created-server-feature-content,
+#serverFeatureDialog .created-server-feature-content {
+  color: #f4f0e8 !important;
+}
+.created-server-feature-backdrop .created-server-feature-content > p,
+#serverFeatureDialog .created-server-feature-content > p {
+  color: rgba(244,240,232,.78) !important;
+}
+.created-server-feature-app-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit,minmax(190px,1fr)) !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+.created-server-feature-app-grid > .created-server-feature-app,
+.created-server-feature-app {
+  display: flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 68px !important;
+  box-sizing: border-box !important;
+  padding: 12px !important;
+  border: 1px solid rgba(225,201,143,.34) !important;
+  border-radius: 13px !important;
+  background: linear-gradient(145deg,rgba(199,169,107,.13),rgba(255,255,255,.045) 52%,rgba(24,21,16,.38)) !important;
+  color: #f4f0e8 !important;
+  text-align: left !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12),0 7px 20px rgba(0,0,0,.16) !important;
+  backdrop-filter: blur(5px) saturate(115%) !important;
+  -webkit-backdrop-filter: blur(5px) saturate(115%) !important;
+  cursor: pointer !important;
+}
+.created-server-feature-app:hover,
+.created-server-feature-app:focus-visible {
+  border-color: rgba(241,218,165,.72) !important;
+  background: linear-gradient(145deg,rgba(199,169,107,.22),rgba(255,255,255,.065) 52%,rgba(24,21,16,.46)) !important;
+  color: #fff2d3 !important;
+}
+.created-server-feature-app-icon {
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  height: 38px !important;
+  border: 1px solid rgba(225,201,143,.34) !important;
+  border-radius: 10px !important;
+  background: rgba(199,169,107,.12) !important;
+  color: #ead8ad !important;
+  font-size: 19px !important;
+}
+.created-server-feature-app-copy {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+  color: inherit !important;
+}
+.created-server-feature-app-copy strong {
+  color: #f4f0e8 !important;
+  font-size: 13px !important;
+}
+.created-server-feature-app-copy small {
+  color: rgba(232,218,190,.72) !important;
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+.created-server-feature-app-arrow {
+  flex: 0 0 auto !important;
+  color: #e1c98f !important;
+}
+@media(max-width:600px) {
+  .created-server-feature-app-grid {
+    grid-template-columns: minmax(0,1fr) !important;
+  }
+  .created-server-feature-app { min-height: 62px !important; }
+}
+
+/* The related voice invite picker and invitation toast also used legacy
+   white surfaces; keep every voice activity surface on the same gold glass. */
+.dl-voice-invite-members,
+.dl-voice-invite-member,
+.dl-voice-invite-notice {
+  background: linear-gradient(145deg,rgba(199,169,107,.13),rgba(255,255,255,.035) 50%,rgba(20,18,15,.72)) !important;
+  border-color: rgba(225,201,143,.38) !important;
+  color: #f4f0e8 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1),0 10px 26px rgba(0,0,0,.2) !important;
+  backdrop-filter: blur(5px) saturate(118%) !important;
+  -webkit-backdrop-filter: blur(5px) saturate(118%) !important;
+}
+.dl-voice-invite-search {
+  background: rgba(255,255,255,.045) !important;
+  border-color: rgba(225,201,143,.34) !important;
+  color: #f4f0e8 !important;
+}
+.dl-voice-invite-identity,
+.dl-voice-invite-identity strong,
+.dl-voice-invite-notice strong,
+.dl-voice-invite-notice span {
+  color: #f4f0e8 !important;
+}
+.dl-voice-invite-avatar {
+  background: linear-gradient(145deg,rgba(199,169,107,.3),rgba(30,26,19,.8)) !important;
+  color: #fff2d3 !important;
+}
+.dl-voice-invite-notice-actions button {
+  background: rgba(199,169,107,.12) !important;
+  border-color: rgba(225,201,143,.34) !important;
+  color: #f4f0e8 !important;
+}
