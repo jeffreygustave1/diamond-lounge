@@ -4753,22 +4753,29 @@ function restoreCreatedServerVoiceMedia() {
 }
 
 function placeProfileCardInVisibleSidebar(serverViewActive = false) {
-    // Keep the voice dock in the channel column that owns the active navigation.
     const card = document.querySelector(".profile-card");
     const panel = document.getElementById("mainVoiceConnectionPanel");
     const destination = document.getElementById("mobileSidebar");
     const createdPanel = serverViewActive
         ? document.querySelector("#serverView .created-server-channel-panel")
         : null;
-    if (card && destination && card.parentElement !== destination) {
-        destination.append(card);
-    }
-    if (panel && createdPanel) {
-        const addChannel = createdPanel.querySelector("#addServerChannelButton");
-        if (addChannel) addChannel.insertAdjacentElement("afterend", panel);
-        else createdPanel.append(panel);
-    } else if (card && panel && panel.parentElement !== card) {
-        card.insertBefore(panel, card.firstChild);
+    const desktopCreatedServer = Boolean(serverViewActive && createdPanel &&
+        window.matchMedia("(min-width: 901px)").matches);
+
+    if (desktopCreatedServer) {
+        // Match the default server: account card and Voice Connected stay together
+        // as one full-width footer dock in the channel column.
+        if (card && card.parentElement !== createdPanel) createdPanel.append(card);
+        if (panel && card && panel.parentElement !== card) card.insertBefore(panel, card.firstChild);
+    } else {
+        if (card && destination && card.parentElement !== destination) destination.append(card);
+        if (serverViewActive && createdPanel && panel && window.matchMedia("(max-width: 900px)").matches) {
+            const addChannel = createdPanel.querySelector("#addServerChannelButton");
+            if (addChannel) addChannel.insertAdjacentElement("afterend", panel);
+            else createdPanel.append(panel);
+        } else if (card && panel && panel.parentElement !== card) {
+            card.insertBefore(panel, card.firstChild);
+        }
     }
     if (card) card.classList.toggle("voice-expanded",
         Boolean(panel && panel.parentElement === card && !panel.hidden));
