@@ -108,7 +108,7 @@ function applyBrandDiamond(key, announce = false) {
     // This preference affects ONLY the installable home-screen app icon.
     // Never replace or recolor any diamond/logo inside the website itself.
     const appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
-    if (appleIcon) appleIcon.href = selected === "gold" ? "/diamond-home-icon.svg?v=1" : `/diamond-app-icon-${selected}.png?v=1`;
+    if (appleIcon) appleIcon.href = selected === "gold" ? "/diamond-home-icon.svg?v=2" : `/diamond-app-icon-${selected}.png?v=1`;
     const manifest = document.querySelector('link[rel="manifest"]');
     if (manifest) manifest.href = selected === "gold" ? "/site.webmanifest?v=4" : `/site.webmanifest-${selected}.json?v=1`;
     document.querySelectorAll(".dl-brand-diamond-choice").forEach(button => {
