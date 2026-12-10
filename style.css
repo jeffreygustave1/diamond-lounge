@@ -12736,3 +12736,36 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     outline-offset: -1px !important;
   }
 }
+
+
+/* CREATED-SERVER MAIN COLUMN — fill the entire available chat area.
+   #serverView lives INSIDE .chat-area, so subtracting the 351px navigation
+   sidebar a second time created an empty right-hand strip. Desktop only. */
+@media (min-width: 901px) {
+  .dashboard:has(#serverView:not([hidden])) > .chat-area {
+    flex: 1 1 0% !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin-right: 0 !important;
+    padding-right: 0 !important;
+  }
+  #serverView:not([hidden]) {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box !important;
+  }
+  #serverView:not([hidden]) #createdServerWorkspace {
+    flex: 1 1 0% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+}
