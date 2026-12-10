@@ -9,7 +9,7 @@
   "theme_color": "#101114",
   "icons": [
     {
-      "src": "/diamond-home-icon.svg?v=1",
+      "src": "/diamond-home-icon.svg?v=2",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
