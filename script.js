@@ -6079,25 +6079,25 @@ async function serverInviteDialog(channel=null,options={}){
         ? (channelType==="voice" ? "Invite People to "+channelName : "Invite to #"+channelName)
         : "Invite Friends");
     const description=sfNode("p",channel
-        ? "Choose friends to invite directly, or copy a channel link to share anywhere."
+        ? "Invite friends or other members of this server directly, or copy a channel link to share anywhere."
         : "Choose friends to invite to this server, or share an invite link.");
     dialog.append(description);
 
     // Discord-style friend picker is available for text and voice channels.
     const memberSection=document.createElement("section");
     memberSection.className="dl-voice-invite-members dl-server-invite-friends";
-    const heading=sfNode("strong","Add friends");
-    const helper=sfNode("small","Select one or more friends, then send the invite.");
+    const heading=sfNode("strong",channel?"Add members":"Add friends");
+    const helper=sfNode("small",channel?"Select friends or other server members, then send the channel invite.":"Select one or more friends, then send the invite.");
     helper.className="dl-server-invite-helper";
     const search=document.createElement("input");
     search.type="search";
-    search.placeholder="Search your friends…";
+    search.placeholder=channel?"Search friends and server members…":"Search your friends…";
     search.autocomplete="off";
-    search.setAttribute("aria-label","Search friends to invite");
+    search.setAttribute("aria-label",channel?"Search friends and server members to invite":"Search friends to invite");
     search.className="dl-voice-invite-search";
     const list=document.createElement("div");
     list.className="dl-voice-invite-list";
-    list.textContent="Loading your friends…";
+    list.textContent=channel?"Loading friends and server members…":"Loading your friends…";
     const selectedSummary=sfNode("span","0 selected");
     selectedSummary.className="dl-server-invite-selected";
     const sendInvites=sfNode("button","Send Invite");
@@ -6123,7 +6123,7 @@ async function serverInviteDialog(channel=null,options={}){
             .some(value=>String(value||"").toLocaleLowerCase().includes(term)));
         list.replaceChildren();
         if(!matches.length){
-            list.append(sfNode("p",eligible.length?"No matching friends.":"No accepted friends yet. Add friends in Contacts first."));
+            list.append(sfNode("p",eligible.length?"No matching members.":"No eligible members found."));
             updateSelection();
             return;
         }
@@ -6147,6 +6147,7 @@ async function serverInviteDialog(channel=null,options={}){
             identity.className="dl-voice-invite-identity";
             identity.append(sfNode("strong",member.displayName||"Member"));
             if(member.username)identity.append(sfNode("small","@"+member.username.replace(/^@/,"")));
+            identity.append(sfNode("small",member.inviteKind==="friend"?"Friend":"Server member"));
             row.append(checkbox,avatar,identity);
             list.append(row);
         });
@@ -6156,21 +6157,38 @@ async function serverInviteDialog(channel=null,options={}){
 
     try{
         const friendIds=[...dmFriendUids].filter(uid=>uid&&uid!==currentUser.uid);
+        const serverSnapshot=channel?await getDoc(doc(db,"servers",serverId)):null;
+        const serverMemberIds=channel&&serverSnapshot?.exists()
+            ? (serverSnapshot.data()?.memberUids||[]).filter(uid=>uid&&uid!==currentUser.uid)
+            : [];
+        const otherMemberIds=channel
+            ? serverMemberIds.filter(uid=>!dmFriendUids.has(uid))
+            : [];
         const byUid=new Map(members.map(member=>[member.uid,member]));
-        eligible=await Promise.all(friendIds.map(async uid=>{
-            if(byUid.has(uid))return byUid.get(uid);
-            try{
-                const profile=await getDoc(doc(db,"users",uid));
-                const data=profile.exists()?profile.data()||{}:{};
-                return {
-                    uid,
-                    displayName:String(data.displayName||data.fullName||data.username||"Member"),
-                    fullName:String(data.fullName||data.displayName||"Member"),
-                    username:String(data.username||data.handle||""),
-                    photoURL:String(data.picture||data.photoURL||data.photoUrl||data.avatarURL||data.avatarUrl||data.profilePictureUrl||data.profileImageUrl||data.avatar||"")
-                };
-            }catch(error){console.warn("Invite friend profile could not load:",uid,error);return {uid,displayName:"Diamond Lounge member",fullName:"Diamond Lounge member",username:"",photoURL:""};}
-        }));
+        const loadInviteMember=async(uid,inviteKind)=>{
+            let member=byUid.get(uid);
+            if(!member){
+                try{
+                    const profile=await getDoc(doc(db,"users",uid));
+                    const data=profile.exists()?profile.data()||{}:{};
+                    member={
+                        uid,
+                        displayName:String(data.displayName||data.fullName||data.username||"Member"),
+                        fullName:String(data.fullName||data.displayName||"Member"),
+                        username:String(data.username||data.handle||""),
+                        photoURL:String(data.picture||data.photoURL||data.photoUrl||data.avatarURL||data.avatarUrl||data.profilePictureUrl||data.profileImageUrl||data.avatar||"")
+                    };
+                }catch(error){
+                    console.warn("Invite member profile could not load:",uid,error);
+                    member={uid,displayName:"Diamond Lounge member",fullName:"Diamond Lounge member",username:"",photoURL:""};
+                }
+            }
+            return {...member,inviteKind};
+        };
+        eligible=await Promise.all([
+            ...friendIds.map(uid=>loadInviteMember(uid,"friend")),
+            ...otherMemberIds.map(uid=>loadInviteMember(uid,"server-member"))
+        ]);
         eligible.sort((a,b)=>String(a.displayName).localeCompare(String(b.displayName)));
         renderChoices();
     }catch(error){
@@ -6186,34 +6204,49 @@ async function serverInviteDialog(channel=null,options={}){
         let sent=0;
         const failures=[];
         for(const uid of recipients){
-            const friend=eligible.find(item=>item.uid===uid);
-            if(!friend||!dmFriendUids.has(uid)){failures.push(uid);continue;}
+            const invitee=eligible.find(item=>item.uid===uid);
+            if(!invitee){failures.push(uid);continue;}
             try{
                 const blocked=await getDoc(doc(db,"blocks",currentUser.uid,"members",uid));
                 if(blocked.exists()){failures.push(uid);continue;}
-                const conversationId=getConversationId(currentUser.uid,uid);
-                const conversationRef=doc(db,"conversations",conversationId);
-                await runTransaction(db,async transaction=>{
-                    const snapshot=await transaction.get(conversationRef);
-                    if(!snapshot.exists()){
-                        transaction.set(conversationRef,{
-                            participantUids:[currentUser.uid,uid].sort(),
-                            createdAt:serverTimestamp()
-                        });
-                    }else{
-                        const participants=snapshot.data().participantUids;
-                        if(!Array.isArray(participants)||!participants.includes(currentUser.uid)||!participants.includes(uid)){
-                            throw new Error("Invalid private conversation participants.");
+                if(invitee.inviteKind==="server-member"&&channel){
+                    await addDoc(collection(db,"voiceInvites"),{
+                        serverId,
+                        channelId,
+                        channelName,
+                        channelType,
+                        senderUid:currentUser.uid,
+                        recipientUid:uid,
+                        senderName:(currentUser.displayName||"Member").slice(0,50),
+                        serverName,
+                        createdAt:serverTimestamp()
+                    });
+                }else{
+                    if(!dmFriendUids.has(uid)){failures.push(uid);continue;}
+                    const conversationId=getConversationId(currentUser.uid,uid);
+                    const conversationRef=doc(db,"conversations",conversationId);
+                    await runTransaction(db,async transaction=>{
+                        const snapshot=await transaction.get(conversationRef);
+                        if(!snapshot.exists()){
+                            transaction.set(conversationRef,{
+                                participantUids:[currentUser.uid,uid].sort(),
+                                createdAt:serverTimestamp()
+                            });
+                        }else{
+                            const participants=snapshot.data().participantUids;
+                            if(!Array.isArray(participants)||!participants.includes(currentUser.uid)||!participants.includes(uid)){
+                                throw new Error("Invalid private conversation participants.");
+                            }
                         }
-                    }
-                });
-                await addDoc(collection(db,"conversations",conversationId,"messages"),{
-                    uid:currentUser.uid,
-                    username:(currentUser.displayName||"Member").slice(0,30),
-                    text:"You're invited to join "+serverName+(channelName?" · #"+channelName:"")+". Join here: "+fullUrl,
-                    timestamp:serverTimestamp()
-                });
-                pinDmContact(uid);
+                    });
+                    await addDoc(collection(db,"conversations",conversationId,"messages"),{
+                        uid:currentUser.uid,
+                        username:(currentUser.displayName||"Member").slice(0,30),
+                        text:"You're invited to join "+serverName+(channelName?" · #"+channelName:"")+". Join here: "+fullUrl,
+                        timestamp:serverTimestamp()
+                    });
+                    pinDmContact(uid);
+                }
                 sent++;
             }catch(error){
                 console.error("Channel invite DM failed:",uid,error);
@@ -6261,10 +6294,11 @@ function renderVoiceInviteNotifications(){
     host.replaceChildren();
     pendingVoiceInvites.forEach(invite=>{
         const card=document.createElement("article");card.className="dl-voice-invite-notice";
-        const title=sfNode("strong",(invite.senderName||"A member")+" invited you to voice");
-        const detail=sfNode("span",(invite.serverName||"Server")+" · "+(invite.channelName||"Voice channel"));
+        const isVoiceInvite=invite.channelType==="voice";
+        const title=sfNode("strong",(invite.senderName||"A member")+" invited you to "+(isVoiceInvite?"voice":"a channel"));
+        const detail=sfNode("span",(invite.serverName||"Server")+" · "+(invite.channelName||"Channel"));
         const actions=document.createElement("div");actions.className="dl-voice-invite-notice-actions";
-        const join=sfNode("button","Join");join.type="button";join.className="created-server-feature-action";
+        const join=sfNode("button",isVoiceInvite?"Join Voice":"Open Channel");join.type="button";join.className="created-server-feature-action";
         const dismiss=sfNode("button","Ignore");dismiss.type="button";
         join.addEventListener("click",async()=>{
             join.disabled=dismiss.disabled=true;
@@ -6274,6 +6308,8 @@ function renderVoiceInviteNotifications(){
                 const serverData=serverSnapshot.data()||{};
                 if(!(serverData.memberUids||[]).includes(currentUser.uid))throw new Error("You are no longer a member of this server.");
                 pendingInviteChannelId=invite.channelId;
+                pendingInviteChannelName=invite.channelName||null;
+                pendingInviteChannelType=invite.channelType||"voice";
                 openServer({id:invite.serverId,name:serverData.name||invite.serverName||"Server",ownerUid:serverData.ownerUid||""});
                 await deleteDoc(doc(db,"voiceInvites",invite.id));
             }catch(error){join.disabled=dismiss.disabled=false;detail.textContent=error.message||"Could not join this voice channel.";}
