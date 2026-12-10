@@ -8188,7 +8188,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 
 /* MOBILE VOICE HEADER: PIN TO SCREEN TOP (voice-call view only) */
 @media (max-width: 900px) {
-  #loungeVoiceCallView .dl-mobile-voice-header {
+  .dl-mobile-voice-call .dl-mobile-voice-header {
     position: fixed !important;
     top: 0 !important;
     left: 0 !important;
@@ -8207,8 +8207,8 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 
 /* MOBILE ONLY — remove the voice navigation dropdown and the two header actions. Desktop is untouched. */
 @media (max-width: 900px) {
-  #loungeVoiceCallView .dl-mobile-voice-header .dl-mobile-voice-nav,
-  #loungeVoiceCallView .dl-mobile-voice-header .dl-mobile-voice-top-action {
+  .dl-mobile-voice-call .dl-mobile-voice-header .dl-mobile-voice-nav,
+  .dl-mobile-voice-call .dl-mobile-voice-header .dl-mobile-voice-top-action {
     display: none !important;
   }
 }
@@ -8216,14 +8216,14 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 
 /* MOBILE ONLY — voice call chrome fades after inactivity and returns on touch. */
 @media (max-width: 900px) {
-  #loungeVoiceCallView .dl-mobile-voice-call .dl-mobile-voice-header,
-  #loungeVoiceCallView .dl-mobile-voice-call .dl-mobile-voice-controls {
+  .dl-mobile-voice-call .dl-mobile-voice-header,
+  .dl-mobile-voice-call .dl-mobile-voice-controls {
     transition: opacity .25s ease, transform .25s ease !important;
     opacity: 1;
   }
 
-  #loungeVoiceCallView .dl-mobile-voice-call.dl-auto-hide-ui .dl-mobile-voice-header,
-  #loungeVoiceCallView .dl-mobile-voice-call.dl-auto-hide-ui .dl-mobile-voice-controls {
+  .dl-mobile-voice-call.dl-auto-hide-ui .dl-mobile-voice-header,
+  .dl-mobile-voice-call.dl-auto-hide-ui .dl-mobile-voice-controls {
     opacity: 0 !important;
     pointer-events: none !important;
     transform: translateY(8px) !important;
@@ -8404,7 +8404,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
  
 /* HOTFIX: beat legacy #loungeVoiceCallView mobile header/control positioning. */
 @media (max-width: 900px) {
-  #loungeVoiceCallView .dl-mobile-voice-panel {
+  .dl-mobile-voice-call .dl-mobile-voice-panel {
     position: fixed !important;
     left: 12px !important; right: 12px !important;
     bottom: calc(env(safe-area-inset-bottom) + 12px) !important;
@@ -8418,7 +8418,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     box-shadow: 0 0 12px #168bff,inset 0 0 18px rgba(48,142,255,.3),0 0 25px rgba(0,105,255,.35) !important;
     backdrop-filter: blur(18px) !important; -webkit-backdrop-filter: blur(18px) !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-header {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-header {
     position: relative !important; inset: auto !important; top: auto !important;
     left: auto !important; right: auto !important; bottom: auto !important;
     width: 100% !important; height: auto !important; min-height: 54px !important;
@@ -8429,12 +8429,12 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
     pointer-events: auto !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-gem {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-gem {
     display: block !important; grid-column: 1 !important; grid-row: 1 !important;
     text-align: center !important; font-size: 34px !important; line-height: 1 !important;
     filter: drop-shadow(0 0 8px #35aaff) !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-room {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-room {
     grid-column: 2 !important; grid-row: 1 !important;
     position: relative !important; display: flex !important; flex-direction: column !important;
     align-items: flex-start !important; justify-content: center !important; gap: 2px !important;
@@ -8442,32 +8442,32 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     padding: 0 !important; border: 0 !important; background: transparent !important;
     color: #f5fbff !important; text-align: left !important; pointer-events: auto !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-room span {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-room span {
     font: 600 18px Georgia,serif !important; color: #f5fbff !important;
     text-shadow: 0 0 9px #5dbaff !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-room b {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-room b {
     position: absolute !important; right: 0 !important; top: 4px !important;
     color: #9edaff !important; font-size: 17px !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-status {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-status {
     grid-column: 2 !important; grid-row: 1 !important; align-self: end !important;
     margin-bottom: 0 !important; color: #69baff !important;
     font: 10px Arial,sans-serif !important; pointer-events: none !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-status i {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-status i {
     display: inline-block !important; width: 7px !important; height: 7px !important;
     margin-right: 5px !important; border-radius: 50% !important;
     background: #20f36b !important; box-shadow: 0 0 8px #20ff70 !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-close {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-close {
     grid-column: 4 !important; grid-row: 1 !important; position: static !important;
     display: grid !important; place-items: center !important; width: 28px !important;
     height: 32px !important; padding: 0 !important; border: 0 !important;
     background: transparent !important; color: #eaf7ff !important; font-size: 25px !important;
     pointer-events: auto !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-controls {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-controls {
     position: relative !important; inset: auto !important; top: auto !important;
     left: auto !important; right: auto !important; bottom: auto !important;
     width: 100% !important; min-height: 0 !important;
@@ -8476,7 +8476,7 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     border: 0 !important; border-radius: 0 !important; background: transparent !important;
     box-shadow: none !important; backdrop-filter: none !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-controls button {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-controls button {
     position: static !important; display: flex !important; flex-direction: column !important;
     align-items: center !important; justify-content: center !important; gap: 4px !important;
     width: 100% !important; height: 65px !important; min-height: 0 !important;
@@ -8484,22 +8484,22 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     background: transparent !important; color: #f5faff !important;
     font: 12px Arial,sans-serif !important; box-shadow: none !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-orb {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-orb {
     display: grid !important; place-items: center !important; width: 43px !important;
     height: 43px !important; border: 2px solid #69c3ff !important; border-radius: 50% !important;
     background: radial-gradient(circle at 35% 25%,#174b99,#020b25 75%) !important;
     box-shadow: 0 0 9px #168bff,inset 0 0 10px #278fff !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-orb svg {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-orb svg {
     width: 22px !important; height: 22px !important; fill: none !important;
     stroke: #effaff !important; stroke-width: 2.2 !important;
     stroke-linecap: round !important; stroke-linejoin: round !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-controls button.is-danger .dl-mobile-voice-orb {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-controls button.is-danger .dl-mobile-voice-orb {
     border: 2.5px solid #a0ddff !important;
     box-shadow: 0 0 12px #168bff,inset 0 0 11px #4aaaff !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-call.dl-auto-hide-ui .dl-mobile-voice-panel {
+  .dl-mobile-voice-call.dl-auto-hide-ui .dl-mobile-voice-panel {
     opacity: 0 !important; pointer-events: none !important; transform: translateY(8px) !important;
   }
 }
@@ -8507,25 +8507,25 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 
 /* MOBILE VOICE PANEL FINAL ALIGNMENT — separate channel title/status rows and equal-size controls. */
 @media (max-width: 900px) {
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-header {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-header {
     grid-template-columns: 42px minmax(0,1fr) 26px !important;
     grid-template-rows: 32px 17px !important;
     min-height: 59px !important;
     align-items: center !important;
     padding-bottom: 6px !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-gem {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-gem {
     grid-column: 1 !important;
     grid-row: 1 / 3 !important;
     font-size: 34px !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-room {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-room {
     grid-column: 2 !important;
     grid-row: 1 !important;
     min-height: 30px !important;
     align-self: center !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-room span {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-room span {
     display: block !important;
     max-width: 100% !important;
     overflow: hidden !important;
@@ -8534,11 +8534,11 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     font-size: 18px !important;
     line-height: 1.15 !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-room b {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-room b {
     right: -26px !important;
     top: 3px !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-status {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-status {
     grid-column: 2 / 4 !important;
     grid-row: 2 !important;
     align-self: center !important;
@@ -8547,36 +8547,36 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     margin: 0 !important;
     line-height: 14px !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-close {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-close {
     grid-column: 4 !important;
     grid-row: 1 / 3 !important;
     align-self: center !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-controls {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-controls {
     grid-template-columns: repeat(3,minmax(0,1fr)) !important;
     align-items: start !important;
     gap: 5px !important;
     padding-top: 9px !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-controls button {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-controls button {
     height: 64px !important;
     min-height: 64px !important;
     gap: 4px !important;
     justify-content: flex-start !important;
     font-size: 10px !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-orb {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-orb {
     width: 48px !important;
     height: 48px !important;
     min-width: 48px !important;
     min-height: 48px !important;
     box-sizing: border-box !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-orb svg {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-orb svg {
     width: 21px !important;
     height: 21px !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel .dl-mobile-voice-controls button.is-danger .dl-mobile-voice-orb {
+  .dl-mobile-voice-call .dl-mobile-voice-panel .dl-mobile-voice-controls button.is-danger .dl-mobile-voice-orb {
     border-color: rgba(255,255,255,.35) !important;
   }
 }
@@ -8585,40 +8585,40 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 
 /* DIAMOND LOUNGE DEFAULT VOICE THEME — liquid glass, champagne-gold accents; Crystal Blue remains the paid option. */
 @media (max-width: 900px) {
-  #loungeVoiceCallView .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) {
+  .dl-mobile-voice-call .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) {
     border-color: rgba(199,169,107,.58) !important;
     background: linear-gradient(145deg,rgba(31,29,25,.91),rgba(15,16,18,.94),rgba(42,36,27,.9)) !important;
     box-shadow: 0 10px 32px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.13),0 0 14px rgba(199,169,107,.13) !important;
     backdrop-filter: blur(22px) saturate(145%) !important;
     -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-header {
+  .dl-mobile-voice-call .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-header {
     border-bottom-color: rgba(225,201,143,.42) !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-gem {
+  .dl-mobile-voice-call .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-gem {
     filter: drop-shadow(0 0 8px rgba(225,201,143,.48)) !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-room span {
+  .dl-mobile-voice-call .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-room span {
     text-shadow: 0 0 9px rgba(225,201,143,.24) !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-status {
+  .dl-mobile-voice-call .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-status {
     color: #e1c98f !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-orb {
+  .dl-mobile-voice-call .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-orb {
     border-color: rgba(225,201,143,.82) !important;
     background: radial-gradient(circle at 35% 25%,rgba(199,169,107,.42),rgba(31,29,25,.94) 76%) !important;
     box-shadow: 0 0 9px rgba(199,169,107,.24),inset 0 0 10px rgba(225,201,143,.16) !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-controls button.is-danger .dl-mobile-voice-orb {
+  .dl-mobile-voice-call .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-controls button.is-danger .dl-mobile-voice-orb {
     border-color: rgba(225,201,143,.95) !important;
     box-shadow: 0 0 12px rgba(199,169,107,.3),inset 0 0 11px rgba(225,201,143,.22) !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel.dl-voice-theme-crystal-blue {
+  .dl-mobile-voice-call .dl-mobile-voice-panel.dl-voice-theme-crystal-blue {
     border-color: #65baff !important;
     background: linear-gradient(140deg,rgba(4,35,91,.97),rgba(1,8,28,.98),rgba(5,39,100,.97)) !important;
     box-shadow: 0 0 12px #168bff,inset 0 0 18px rgba(48,142,255,.3),0 0 25px rgba(0,105,255,.35) !important;
   }
-  #loungeVoiceCallView .dl-mobile-voice-panel.dl-voice-theme-crystal-blue .dl-mobile-voice-orb {
+  .dl-mobile-voice-call .dl-mobile-voice-panel.dl-voice-theme-crystal-blue .dl-mobile-voice-orb {
     border-color: #69c3ff !important;
     background: radial-gradient(circle at 35% 25%,#174b99,#020b25 75%) !important;
     box-shadow: 0 0 9px #168bff,inset 0 0 10px #278fff !important;
@@ -11923,4 +11923,93 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     object-fit: contain !important;
     border-radius: 0 !important;
     filter: drop-shadow(0 2px 8px rgba(210,225,240,.22));
+}
+
+
+/* CREATED-SERVER DESKTOP VOICE DOCK — mirror the default-server profile dock. */
+@media (min-width: 901px) {
+  #serverView:not([hidden]) .created-server-channel-panel > #mainVoiceConnectionPanel {
+    display:flex!important; flex-direction:column!important; align-items:stretch!important;
+    justify-content:flex-start!important; gap:5px!important; height:auto!important;
+    min-height:0!important; padding:2px 0 8px!important; border:0!important;
+    background:transparent!important; box-shadow:none!important;
+  }
+  #serverView:not([hidden]) .created-server-channel-panel > #mainVoiceConnectionPanel .created-server-voice-connection-top {
+    display:grid!important; grid-template-columns:18px minmax(0,1fr) auto!important;
+    grid-template-rows:auto auto!important; align-items:center!important;
+    column-gap:6px!important; row-gap:2px!important; width:100%!important; min-width:0!important;
+  }
+  #serverView:not([hidden]) .created-server-channel-panel > #mainVoiceConnectionPanel .created-server-voice-connection-state {
+    grid-column:2!important; grid-row:1!important; min-width:0!important;
+  }
+  #serverView:not([hidden]) .created-server-channel-panel > #mainVoiceConnectionPanel .created-server-voice-connection-room {
+    grid-column:2/4!important; grid-row:2!important; justify-self:start!important;
+    min-width:0!important; max-width:100%!important; margin:0!important; text-align:left!important;
+    overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important;
+  }
+  #serverView:not([hidden]) .created-server-channel-panel > #mainVoiceConnectionPanel .created-server-voice-disconnect {
+    grid-column:3!important; grid-row:1!important; justify-self:end!important; align-self:center!important;
+  }
+  #serverView:not([hidden]) .created-server-channel-panel > #mainVoiceConnectionPanel .created-server-voice-quick-actions {
+    display:flex!important; justify-content:flex-start!important; align-items:center!important;
+    gap:8px!important; width:100%!important; margin:5px 0 0!important;
+  }
+  #serverView:not([hidden]) .created-server-channel-panel > #mainVoiceConnectionPanel .created-server-voice-quick-actions button {
+    flex:0 0 38px!important; width:38px!important; height:42px!important; min-height:42px!important;
+  }
+}
+
+/* Shared mobile voice panel appearance for both default and created-server calls. */
+@media (max-width: 900px) {
+  .dl-mobile-voice-call .dl-mobile-voice-panel {
+    left:12px!important; right:12px!important; bottom:calc(env(safe-area-inset-bottom) + 12px)!important;
+    top:auto!important; width:auto!important; max-width:none!important; z-index:2147482000!important;
+    box-sizing:border-box!important;
+  }
+  .dl-mobile-voice-call .dl-mobile-voice-header {
+    grid-template-columns:42px minmax(0,1fr) 26px!important;
+    grid-template-rows:32px 17px!important; min-height:59px!important;
+    align-items:center!important; padding-bottom:6px!important;
+  }
+  .dl-mobile-voice-call .dl-mobile-voice-gem { grid-column:1!important; grid-row:1/3!important; }
+  .dl-mobile-voice-call .dl-mobile-voice-room { grid-column:2!important; grid-row:1!important; min-height:30px!important; align-self:center!important; }
+  .dl-mobile-voice-call .dl-mobile-voice-status {
+    grid-column:2/4!important; grid-row:2!important; align-self:center!important;
+    justify-self:start!important; position:static!important; margin:0!important; line-height:14px!important;
+  }
+  .dl-mobile-voice-call .dl-mobile-voice-controls {
+    grid-template-columns:repeat(3,minmax(0,1fr))!important; align-items:start!important;
+    gap:5px!important; padding-top:9px!important;
+  }
+  .dl-mobile-voice-call .dl-mobile-voice-controls button {
+    height:64px!important; min-height:64px!important; gap:4px!important;
+    justify-content:flex-start!important; font-size:10px!important;
+  }
+  .dl-mobile-voice-call .dl-mobile-voice-orb {
+    width:48px!important; height:48px!important; min-width:48px!important;
+    min-height:48px!important; box-sizing:border-box!important;
+  }
+  .dl-mobile-voice-call .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) {
+    border-color:rgba(199,169,107,.58)!important;
+    background:linear-gradient(145deg,rgba(31,29,25,.91),rgba(15,16,18,.94),rgba(42,36,27,.9))!important;
+    box-shadow:0 10px 32px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.13),0 0 14px rgba(199,169,107,.13)!important;
+    backdrop-filter:blur(22px) saturate(145%)!important; -webkit-backdrop-filter:blur(22px) saturate(145%)!important;
+  }
+  .dl-mobile-voice-call .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-header {
+    border-bottom-color:rgba(225,201,143,.42)!important;
+  }
+  .dl-mobile-voice-call .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-gem {
+    filter:drop-shadow(0 0 8px rgba(225,201,143,.48))!important;
+  }
+  .dl-mobile-voice-call .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-status { color:#e1c98f!important; }
+  .dl-mobile-voice-call .dl-mobile-voice-panel:not(.dl-voice-theme-crystal-blue) .dl-mobile-voice-orb {
+    border-color:rgba(225,201,143,.82)!important;
+    background:radial-gradient(circle at 35% 25%,rgba(199,169,107,.42),rgba(31,29,25,.94) 76%)!important;
+    box-shadow:0 0 9px rgba(199,169,107,.24),inset 0 0 10px rgba(225,201,143,.16)!important;
+  }
+  .dl-mobile-voice-call .dl-mobile-voice-panel.dl-voice-theme-crystal-blue {
+    border-color:#65baff!important;
+    background:linear-gradient(140deg,rgba(4,35,91,.97),rgba(1,8,28,.98),rgba(5,39,100,.97))!important;
+    box-shadow:0 0 12px #168bff,inset 0 0 18px rgba(48,142,255,.3),0 0 25px rgba(0,105,255,.35)!important;
+  }
 }
