@@ -3603,7 +3603,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         labels.slice(0, 4).forEach(label => {
             const badge = document.createElement("span");
             badge.className = "created-server-voice-badge";
-            const tagText = String(label).trim().slice(0, 24);
+            const tagText = String(label).trim();
             if (tagText) {
                 const segments = tagText.split("|");
                 segments.forEach((segment, index) => {

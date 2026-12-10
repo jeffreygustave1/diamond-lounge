@@ -13233,3 +13233,39 @@ form.dl-discord-composer > .dl-composer-left-add {
   word-break:normal; text-overflow:clip; line-height:1.35;
 }
 .created-server-voice-tags .created-server-voice-badge wbr { display:inline; }
+
+
+/* Voice tag text must remain complete and wrap inside narrow mobile cards. */
+.created-server-voice-identity-stack {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+.created-server-voice-tags {
+  display: flex !important;
+  flex: 0 1 auto !important;
+  flex-wrap: wrap !important;
+  align-items: flex-start !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+}
+.created-server-voice-tags .created-server-voice-badge {
+  display: inline !important;
+  flex: 0 1 auto !important;
+  width: fit-content !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+  text-overflow: clip !important;
+}
+@media (max-width: 900px) {
+  .created-server-voice-identity { min-width: 0 !important; max-width: 100% !important; }
+  .created-server-voice-identity-stack { align-items: stretch !important; }
+  .created-server-voice-tags .created-server-voice-badge { max-width: 100% !important; }
+}
