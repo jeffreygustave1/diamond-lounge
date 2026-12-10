@@ -4753,32 +4753,53 @@ function restoreCreatedServerVoiceMedia() {
 }
 
 function placeProfileCardInVisibleSidebar(serverViewActive = false) {
+    // There is exactly ONE account/profile dock for the whole dashboard.
+    // Keep it in the shared sidebar and move only the Voice Connected panel
+    // into that dock; never create a second card inside a server view.
     const card = document.querySelector(".profile-card");
     const panel = document.getElementById("mainVoiceConnectionPanel");
     const destination = document.getElementById("mobileSidebar");
-    const createdPanel = serverViewActive
-        ? document.querySelector("#serverView .created-server-channel-panel")
-        : null;
-    const desktopCreatedServer = Boolean(serverViewActive && createdPanel &&
-        window.matchMedia("(min-width: 901px)").matches);
+    const desktop = window.matchMedia("(min-width: 901px)").matches;
 
-    if (desktopCreatedServer) {
-        // Match the default server: account card and Voice Connected stay together
-        // as one full-width footer dock in the channel column.
-        if (card && card.parentElement !== createdPanel) createdPanel.append(card);
-        if (panel && card && panel.parentElement !== card) card.insertBefore(panel, card.firstChild);
-    } else {
-        if (card && destination && card.parentElement !== destination) destination.append(card);
-        if (serverViewActive && createdPanel && panel && window.matchMedia("(max-width: 900px)").matches) {
-            const addChannel = createdPanel.querySelector("#addServerChannelButton");
-            if (addChannel) addChannel.insertAdjacentElement("afterend", panel);
-            else createdPanel.append(panel);
-        } else if (card && panel && panel.parentElement !== card) {
-            card.insertBefore(panel, card.firstChild);
-        }
+    if (card && destination && card.parentElement !== destination) {
+        destination.append(card);
     }
-    if (card) card.classList.toggle("voice-expanded",
-        Boolean(panel && panel.parentElement === card && !panel.hidden));
+    if (card && panel && panel.parentElement !== card) {
+        card.insertBefore(panel, card.firstChild);
+    }
+
+    const syncDockWidth = () => {
+        if (!card || !desktop) return;
+        const rail = document.querySelector(".servers");
+        const sidebar = document.getElementById("channelsSidebar");
+        const createdSidebar = serverViewActive
+            ? document.querySelector("#serverView .created-server-channel-panel")
+            : null;
+        const edge = Math.max(
+            rail?.getBoundingClientRect().right || 0,
+            sidebar?.getBoundingClientRect().right || 0,
+            createdSidebar?.getBoundingClientRect().right || 0
+        );
+        if (edge > 0) card.style.setProperty("--dl-profile-dock-width", edge + "px");
+    };
+    syncDockWidth();
+    if (!window.__dlProfileDockResizeBound) {
+        window.__dlProfileDockResizeBound = true;
+        window.addEventListener("resize", () => {
+            const activeCard = document.querySelector(".profile-card");
+            if (!activeCard || !window.matchMedia("(min-width: 901px)").matches) return;
+            const rail = document.querySelector(".servers");
+            const sidebar = document.getElementById("channelsSidebar");
+            const createdSidebar = document.querySelector("#serverView:not([hidden]) .created-server-channel-panel");
+            const edge = Math.max(
+                rail?.getBoundingClientRect().right || 0,
+                sidebar?.getBoundingClientRect().right || 0,
+                createdSidebar?.getBoundingClientRect().right || 0
+            );
+            if (edge > 0) activeCard.style.setProperty("--dl-profile-dock-width", edge + "px");
+        }, { passive: true });
+    }
+    if (card) card.classList.toggle("voice-expanded", Boolean(panel && !panel.hidden));
 }
 
 function returnToActiveVoiceChat() {
