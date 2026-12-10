@@ -4098,7 +4098,14 @@ function renderCreatedServerChannels() {
         button.onclick = () => channel.type === "text"
             ? openCreatedServerChannel(channel)
             : openCreatedServerVoiceChannel(channel);
-        li.append(button);
+        const voiceHeader = channel.type === "voice" ? document.createElement("div") : null;
+        if (voiceHeader) {
+            voiceHeader.className = "created-server-voice-channel-head";
+            voiceHeader.append(button);
+            li.append(voiceHeader);
+        } else {
+            li.append(button);
+        }
 
         if (channel.type === "text") {
             const actions = document.createElement("div");
@@ -4162,7 +4169,9 @@ function renderCreatedServerChannels() {
             };
 
             actions.append(chat, invite, settings);
-            li.append(actions);
+            // Keep controls attached to the channel header, never vertically centered
+            // across the expanding member list beneath it.
+            voiceHeader.append(actions);
         }
 
         return li;
