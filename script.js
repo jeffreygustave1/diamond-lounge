@@ -1507,6 +1507,13 @@ function loadMessages(channelName) {
                 : [];
             const entriesToRender = [...new Map([...pinnedOlderEntries, ...recentEntries].map(entry => [entry.id, entry])).values()]
                 .sort((a, b) => (a.data().timestamp?.toMillis?.() ?? 0) - (b.data().timestamp?.toMillis?.() ?? 0));
+            if (!entriesToRender.length) {
+                const empty = document.createElement("p");
+                empty.className = "channel-empty";
+                empty.textContent = `This is the beginning of #${channelName}.`;
+                messagesElement.appendChild(empty);
+                return;
+            }
             entriesToRender.forEach((entry) => {
                 const data = entry.data();
 
