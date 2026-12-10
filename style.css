@@ -12650,3 +12650,15 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     inset 0 -1px 0 rgba(226,205,157,.08),
     0 8px 24px rgba(0,0,0,.24) !important;
 }
+
+
+/* PROFILE DOCK — flush to the viewport bottom on desktop, no 8px floating gap. */
+@media (min-width: 901px) {
+  body .mobile-sidebar > .profile-card {
+    bottom: 0 !important;
+    inset-block-end: 0 !important;
+    margin-bottom: 0 !important;
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+  }
+}
