@@ -2236,13 +2236,19 @@ function closeScreenShareMenu(menu = document.getElementById("diamondScreenShare
 }
 
 function showScreenShareMenu(trigger = screenButton) {
-    // Anchor to the real, visible Voice Connected dock. The legacy screen
-    // button is hidden and must never be used for positioning this menu.
+    // Prefer the visible Voice Connected dock on desktop. On mobile, that dock
+    // can be hidden while the call overlay is active, so anchor to the actual
+    // tapped Screen button instead of silently refusing to open the menu.
+    const triggerElement = trigger instanceof HTMLElement ? trigger : null;
     const connectedPanel = document.getElementById("mainVoiceConnectionPanel");
-    const anchor = trigger instanceof HTMLElement
-        ? (trigger.closest("#mainVoiceConnectionPanel") || connectedPanel)
-        : connectedPanel;
-    if (!anchor || anchor.hidden) return;
+    const dockAnchor = triggerElement?.closest("#mainVoiceConnectionPanel") || connectedPanel;
+    const dockIsVisible = Boolean(dockAnchor && !dockAnchor.hidden && dockAnchor.getClientRects().length);
+    const triggerIsVisible = Boolean(triggerElement && triggerElement.getClientRects().length);
+    const anchor = dockIsVisible ? dockAnchor : (triggerIsVisible ? triggerElement : null);
+    if (!anchor) {
+        setStatus("Screen sharing controls are unavailable in this view.");
+        return;
+    }
     const anchorRect = anchor.getBoundingClientRect();
     if (!anchorRect.width || !anchorRect.height) return;
     closeScreenShareMenu();
