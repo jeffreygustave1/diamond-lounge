@@ -12521,3 +12521,32 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     z-index:1!important;
   }
 }
+
+
+/* FINAL DESKTOP PROFILE DOCK WIDTH — created-server account/voice dock must
+   span the complete first navigation column (76px server rail + 275px sidebar),
+   exactly like the default server. */
+@media (min-width: 901px) {
+  body:has(#serverView:not([hidden])) .mobile-sidebar > .profile-card,
+  body:has(#serverView:not([hidden])) .created-server-channel-panel > .profile-card {
+    position: fixed !important;
+    left: 0 !important;
+    right: auto !important;
+    bottom: 8px !important;
+    inset-inline-start: 0 !important;
+    inset-block-end: 8px !important;
+    width: 351px !important;
+    min-width: 351px !important;
+    max-width: 351px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    z-index: 2147481000 !important;
+  }
+  body:has(#serverView:not([hidden])) .created-server-channel-panel {
+    padding-bottom: 116px !important;
+  }
+  body:has(#serverView:not([hidden])) .created-server-channel-panel > .profile-card > #mainVoiceConnectionPanel {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+}
