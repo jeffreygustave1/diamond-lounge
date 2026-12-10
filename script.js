@@ -9006,10 +9006,21 @@ window.logout = logoutUser;
         });
     }
 
-    composerSelectors.forEach(selector => {
-        const form = document.querySelector(selector);
-        if (form) initializeComposer(form);
+    // Initialize every composer, including forms mounted later when a
+    // created server, DM, or support conversation is opened.
+    const initializeAllComposers = (root = document) => {
+        composerSelectors.forEach(selector => {
+            if (root.matches?.(selector)) initializeComposer(root);
+            root.querySelectorAll?.(selector).forEach(initializeComposer);
+        });
+    };
+    initializeAllComposers();
+    const composerObserver = new MutationObserver(records => {
+        records.forEach(record => record.addedNodes.forEach(node => {
+            if (node.nodeType === Node.ELEMENT_NODE) initializeAllComposers(node);
+        }));
     });
+    composerObserver.observe(document.documentElement, { childList: true, subtree: true });
 
     if (!window.__dlComposerOutsideHandler) {
         window.__dlComposerOutsideHandler = event => {

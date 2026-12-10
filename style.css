@@ -12979,3 +12979,98 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .created-server-voice-call textarea::placeholder {
   color: rgba(232,218,190,.52) !important;
 }
+
+
+/* FINAL SITE-WIDE COMPOSER PICKER ROW.
+   GIF, sticker, gift and emoji controls sit visibly ABOVE the typing field
+   in every conversation, including dynamically-mounted created-server chats. */
+.message-box.dl-discord-composer,
+form.dl-discord-composer {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  row-gap: 5px !important;
+  column-gap: 9px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 8px 10px !important;
+}
+.message-box.dl-discord-composer > .dl-composer-tools,
+form.dl-discord-composer > .dl-composer-tools {
+  display: flex !important;
+  order: -1 !important;
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  min-height: 28px !important;
+  margin: 0 !important;
+  padding: 0 2px !important;
+}
+.message-box.dl-discord-composer > input[type="text"],
+form.dl-discord-composer > input[type="text"] {
+  order: 1 !important;
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+}
+.message-box.dl-discord-composer > .dl-composer-left-add,
+form.dl-discord-composer > .dl-composer-left-add {
+  order: 2 !important;
+  flex: 0 0 30px !important;
+}
+.dl-composer-tools > .dl-composer-gif {
+  display: inline-flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 32px !important;
+  width: 32px !important;
+  height: 25px !important;
+  border: 1px solid rgba(226,205,157,.62) !important;
+  border-radius: 6px !important;
+  color: #ead8ad !important;
+  background: rgba(226,205,157,.07) !important;
+  font-size: 10px !important;
+}
+.dl-composer-tools > .dl-composer-emoji,
+.dl-composer-tools > .dl-composer-sticker,
+.dl-composer-tools > .dl-composer-gift {
+  display: inline-flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  min-width: 28px !important;
+  width: 28px !important;
+  height: 28px !important;
+  color: #ead8ad !important;
+}
+.dl-composer-popover {
+  z-index: 2147483647 !important;
+  border-color: rgba(226,205,157,.48) !important;
+  background: linear-gradient(145deg,rgba(36,32,24,.96),rgba(16,16,17,.97)) !important;
+  color: #f4f0e8 !important;
+}
+@media (max-width: 900px) {
+  #messageForm:not([hidden]) > .dl-composer-tools,
+  #dmMessageForm:not([hidden]) > .dl-composer-tools,
+  #supportBotForm:not([hidden]) > .dl-composer-tools,
+  #createdServerMessageForm:not([hidden]) > .dl-composer-tools {
+    order: -1 !important;
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    justify-content: flex-end !important;
+  }
+  #messageForm:not([hidden]) > input[type="text"],
+  #dmMessageForm:not([hidden]) > input[type="text"],
+  #supportBotForm:not([hidden]) > input[type="text"],
+  #createdServerMessageForm:not([hidden]) > input[type="text"] {
+    order: 1 !important;
+  }
+  #messageForm:not([hidden]) > .dl-composer-left-add,
+  #dmMessageForm:not([hidden]) > .dl-composer-left-add,
+  #supportBotForm:not([hidden]) > .dl-composer-left-add,
+  #createdServerMessageForm:not([hidden]) > .dl-composer-left-add {
+    order: 2 !important;
+  }
+}
