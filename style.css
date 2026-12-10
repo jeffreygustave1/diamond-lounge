@@ -12579,3 +12579,31 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     min-width: 0 !important;
   }
 }
+
+
+/* SINGLE SHARED PROFILE DOCK — one card, spanning the measured first-column
+   width (server rail + active channel sidebar), not a guessed fixed width. */
+@media (min-width: 901px) {
+  body .mobile-sidebar > .profile-card {
+    position: fixed !important;
+    left: 0 !important;
+    right: auto !important;
+    bottom: 8px !important;
+    width: var(--dl-profile-dock-width, 351px) !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    z-index: 2147481000 !important;
+  }
+  body:has(#serverView:not([hidden])) .created-server-channel-panel > .profile-card {
+    display: none !important;
+  }
+  body:has(#serverView:not([hidden])) .created-server-channel-panel {
+    padding-bottom: 0 !important;
+  }
+  body .mobile-sidebar > .profile-card > #mainVoiceConnectionPanel {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+}
