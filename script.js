@@ -92,6 +92,16 @@ const cancelProfileEdit = document.getElementById("cancelProfileEdit");
 const profileForm = document.getElementById("profileForm");
 const profileDisplayName = document.getElementById("profileDisplayName");
 const profileBadgesInput = document.getElementById("profileBadgesInput");
+const toggleVoiceTagsEditor = document.getElementById("toggleVoiceTagsEditor");
+toggleVoiceTagsEditor?.addEventListener("click", () => {
+    if (!profileBadgesInput) return;
+    const opening = profileBadgesInput.hidden;
+    profileBadgesInput.hidden = !opening;
+    toggleVoiceTagsEditor.setAttribute("aria-expanded", String(opening));
+    const marker = toggleVoiceTagsEditor.querySelector("span");
+    if (marker) marker.textContent = opening ? "－" : "＋";
+    if (opening) profileBadgesInput.focus();
+});
 const profileStatus = document.getElementById("profileStatus");
 const profilePreviewImage = document.getElementById("profilePreviewImage");
 const myProfilePicture = document.getElementById("myProfilePicture");
@@ -8301,7 +8311,10 @@ function openProfileModal() {
     profileModal.hidden = false;
     document.body.classList.add("modal-open");
 
-    requestAnimationFrame(() => document.getElementById("profileBadgesInput")?.focus());
+    if (profileBadgesInput) profileBadgesInput.hidden = true;
+    toggleVoiceTagsEditor?.setAttribute("aria-expanded", "false");
+    const voiceTagsMarker = toggleVoiceTagsEditor?.querySelector("span");
+    if (voiceTagsMarker) voiceTagsMarker.textContent = "＋";
 }
 
 function closeProfileModal() {
