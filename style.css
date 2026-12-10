@@ -12013,3 +12013,178 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     box-shadow:0 0 12px #168bff,inset 0 0 18px rgba(48,142,255,.3),0 0 25px rgba(0,105,255,.35)!important;
   }
 }
+
+
+/* Created-server channel invite picker — multi-select friend list, matching
+   Diamond Lounge champagne-glass dialogs on desktop and mobile. */
+.dl-server-invite-friends {
+  display:flex!important; flex-direction:column!important; gap:9px!important;
+  margin:14px 0 18px!important; padding:13px!important;
+  border:1px solid rgba(218,184,112,.30)!important; border-radius:14px!important;
+  background:linear-gradient(145deg,rgba(226,195,132,.105),rgba(255,255,255,.025))!important;
+  color:var(--text,#f4f0e8)!important;
+}
+.dl-server-invite-friends > strong { color:var(--gold-bright,#e1c98f)!important; font-size:14px!important; }
+.dl-server-invite-helper,.dl-server-invite-selected,.dl-server-invite-status {
+  color:var(--muted,#98979a)!important; font-size:12px!important; line-height:1.4!important;
+}
+.dl-server-invite-friends .dl-voice-invite-search {
+  background:rgba(16,17,20,.72)!important; border:1px solid var(--line,rgba(226,205,157,.14))!important;
+  color:var(--text,#f4f0e8)!important; border-radius:10px!important;
+}
+.dl-server-invite-friends .dl-voice-invite-list {
+  max-height:240px!important; overflow-y:auto!important; gap:6px!important;
+}
+.dl-server-invite-friends .dl-server-invite-choice {
+  display:flex!important; align-items:center!important; cursor:pointer!important;
+  background:rgba(255,255,255,.035)!important; border:1px solid rgba(226,205,157,.12)!important;
+  color:var(--text,#f4f0e8)!important; border-radius:10px!important;
+}
+.dl-server-invite-friends .dl-server-invite-choice:has(input:checked) {
+  border-color:rgba(218,184,112,.65)!important; background:rgba(199,169,107,.12)!important;
+}
+.dl-server-invite-friends .dl-server-invite-choice > input {
+  flex:0 0 17px!important; width:17px!important; height:17px!important;
+  accent-color:#c7a96b!important; margin:0 2px 0 1px!important;
+}
+.dl-server-invite-friends .dl-voice-invite-avatar {
+  background:linear-gradient(145deg,#e1c98f,#8b7040)!important; color:#17181c!important;
+}
+.dl-server-invite-friends .dl-voice-invite-identity { color:var(--text,#f4f0e8)!important; }
+.dl-server-invite-friends .dl-server-send-invites {
+  width:100%!important; min-height:40px!important; border:1px solid rgba(218,184,112,.55)!important;
+  border-radius:10px!important; background:linear-gradient(135deg,rgba(199,169,107,.28),rgba(199,169,107,.12))!important;
+  color:#f4f0e8!important;
+}
+.dl-server-invite-friends .dl-server-send-invites:disabled { opacity:.42!important; cursor:not-allowed!important; }
+.dl-server-invite-friends .dl-server-invite-status { min-height:16px!important; }
+.created-server-invite-link-area {
+  display:grid!important; gap:9px!important; padding:12px!important;
+  border:1px solid rgba(226,205,157,.16)!important; border-radius:12px!important;
+  background:rgba(255,255,255,.025)!important; color:var(--text,#f4f0e8)!important;
+}
+.created-server-invite-link-area input {
+  width:100%!important; min-width:0!important; box-sizing:border-box!important;
+  padding:10px 11px!important; border-radius:9px!important;
+  border:1px solid rgba(226,205,157,.22)!important;
+  background:rgba(16,17,20,.78)!important; color:var(--text,#f4f0e8)!important;
+}
+.created-server-invite-link-area .created-server-feature-action {
+  min-height:38px!important; border-radius:9px!important;
+  border:1px solid rgba(218,184,112,.45)!important;
+  background:rgba(199,169,107,.15)!important; color:var(--gold-bright,#e1c98f)!important;
+}
+
+/* CREATED SERVERS — same dark crystal / champagne-gold system as VIP-LOUNGE.
+   Apply on desktop and mobile so the server view cannot drift into blue or gray. */
+#serverView:not([hidden]) .created-server-workspace,
+#serverView:not([hidden]) #createdServerWorkspace,
+#serverView:not([hidden]) #createdServerWorkspace .created-server-chat,
+#serverView:not([hidden]) #createdServerWorkspace .created-server-channel-panel {
+  background-color:var(--ink,#101114)!important;
+  color:var(--text,#f4f0e8)!important;
+}
+#serverView:not([hidden]) #createdServerWorkspace .created-server-channel-panel {
+  background-color:var(--panel,#17181c)!important;
+  border-right-color:var(--line,rgba(226,205,157,.14))!important;
+}
+#serverView:not([hidden]) #createdServerWorkspace .created-server-chat-header,
+#serverView:not([hidden]) #createdServerWorkspace .created-server-dropdown > summary {
+  background-color:var(--panel,#17181c)!important;
+  color:var(--gold-bright,#e1c98f)!important;
+  border-color:var(--line,rgba(226,205,157,.14))!important;
+}
+#serverView:not([hidden]) #createdServerWorkspace .created-server-channel-heading h3,
+#serverView:not([hidden]) #createdServerWorkspace .created-server-event-row,
+#serverView:not([hidden]) #createdServerWorkspace .created-server-channel-button {
+  color:var(--muted,#98979a)!important;
+}
+#serverView:not([hidden]) #createdServerWorkspace .created-server-channel-icon,
+#serverView:not([hidden]) #createdServerWorkspace .server-menu-chevron,
+#serverView:not([hidden]) #createdServerWorkspace .created-server-channel-heading button {
+  color:var(--gold,#c7a96b)!important;
+}
+#serverView:not([hidden]) #createdServerWorkspace .created-server-channel-button.selected,
+#serverView:not([hidden]) #createdServerWorkspace .created-server-channel-button:hover,
+#serverView:not([hidden]) #createdServerWorkspace .created-server-event-row:hover,
+#serverView:not([hidden]) #createdServerWorkspace .created-server-header-members:hover {
+  background:rgba(199,169,107,.12)!important;
+  color:var(--gold-bright,#e1c98f)!important;
+}
+#serverView:not([hidden]) #createdServerWorkspace .created-server-menu,
+#serverView:not([hidden]) #createdServerWorkspace .created-server-menu button {
+  background-color:var(--panel,#17181c)!important;
+  color:var(--text,#f4f0e8)!important;
+  border-color:var(--line,rgba(226,205,157,.14))!important;
+}
+#serverView:not([hidden]) #createdServerWorkspace .created-server-menu button:hover,
+#serverView:not([hidden]) #createdServerWorkspace .created-server-add-channel:hover {
+  background:rgba(199,169,107,.12)!important;
+  color:var(--gold-bright,#e1c98f)!important;
+}
+#serverView:not([hidden]) #createdServerWorkspace .created-server-add-channel {
+  color:var(--gold,#c7a96b)!important;
+  border-color:var(--line,rgba(226,205,157,.14))!important;
+  background:transparent!important;
+}
+#serverView:not([hidden]) .created-server-feature-backdrop {
+  background:rgba(0,0,0,.72)!important;
+  backdrop-filter:blur(8px)!important; -webkit-backdrop-filter:blur(8px)!important;
+}
+#serverView:not([hidden]) .created-server-feature-modal {
+  background:linear-gradient(145deg,rgba(29,30,35,.98),rgba(16,17,20,.98))!important;
+  color:var(--text,#f4f0e8)!important;
+  border:1px solid rgba(218,184,112,.32)!important;
+  box-shadow:0 18px 60px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.08)!important;
+}
+#serverView:not([hidden]) .created-server-feature-modal h2 { color:var(--gold-bright,#e1c98f)!important; }
+#serverView:not([hidden]) .created-server-feature-modal p,
+#serverView:not([hidden]) .created-server-feature-modal label { color:var(--text,#f4f0e8)!important; }
+#serverView:not([hidden]) .created-server-feature-close { color:var(--gold-bright,#e1c98f)!important; }
+@media(max-width:900px) {
+  #serverView:not([hidden]) .created-server-workspace,
+  #serverView:not([hidden]) #createdServerWorkspace,
+  #serverView:not([hidden]) #createdServerWorkspace .created-server-chat,
+  #serverView:not([hidden]) #createdServerWorkspace .created-server-channel-panel {
+    background-color:var(--ink,#101114)!important; color:var(--text,#f4f0e8)!important;
+  }
+  #serverView:not([hidden]) #createdServerWorkspace .created-server-channel-panel {
+    background-color:var(--panel,#17181c)!important;
+  }
+  .dl-server-invite-friends .dl-voice-invite-list { max-height:32vh!important; }
+  .created-server-feature-modal { width:min(540px,calc(100vw - 24px))!important; max-height:86dvh!important; overflow-y:auto!important; }
+}
+
+
+/* Final shared-surface overrides: the feature dialog is mounted at body level,
+   so theme it directly rather than through the hidden server-view ancestor. */
+#serverView:not([hidden]) .created-server-workspace,
+#serverView:not([hidden]) #createdServerWorkspace,
+#serverView:not([hidden]) #createdServerWorkspace .created-server-chat {
+  background:var(--ink,#101114)!important;
+  color:var(--text,#f4f0e8)!important;
+}
+#serverView:not([hidden]) #createdServerWorkspace .created-server-channel-panel {
+  background:var(--panel,#17181c)!important;
+}
+.created-server-feature-backdrop .created-server-feature-modal {
+  background:linear-gradient(145deg,rgba(29,30,35,.98),rgba(16,17,20,.98))!important;
+  color:var(--text,#f4f0e8)!important;
+  border:1px solid rgba(218,184,112,.32)!important;
+  box-shadow:0 18px 60px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.08)!important;
+}
+.created-server-feature-backdrop .created-server-feature-modal h2 { color:var(--gold-bright,#e1c98f)!important; }
+.created-server-feature-backdrop .created-server-feature-modal p,
+.created-server-feature-backdrop .created-server-feature-modal label { color:var(--text,#f4f0e8)!important; }
+.created-server-feature-backdrop .created-server-feature-close { color:var(--gold-bright,#e1c98f)!important; }
+@media(max-width:900px) {
+  #serverView:not([hidden]) .created-server-workspace,
+  #serverView:not([hidden]) #createdServerWorkspace,
+  #serverView:not([hidden]) #createdServerWorkspace .created-server-chat {
+    background:var(--ink,#101114)!important;
+    color:var(--text,#f4f0e8)!important;
+  }
+  #serverView:not([hidden]) #createdServerWorkspace .created-server-channel-panel {
+    background:var(--panel,#17181c)!important;
+  }
+}

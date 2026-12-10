@@ -5870,46 +5870,12 @@ async function openDefaultVoiceInvite(channelName = "general", channelType = "te
     }
     defaultVoiceChatStop?.();
     defaultVoiceChatStop = null;
-    const content = serverFeatureDialog("Invite to " + (channelName || "VIP-LOUNGE"));
-    content.className = "created-server-feature-content dl-default-voice-invite";
-    const description = sfNode("p", "This short link opens directly to " + (channelType === "voice" ? "voice channel " : "text channel ") + (channelName || "general") + ".");
-    const link = document.createElement("input");
-    link.type = "text";
-    link.readOnly = true;
-    link.setAttribute("aria-label", "Short channel invite link");
-    const copy = sfNode("button", "Copy short link");
-    copy.type = "button";
-    copy.className = "created-server-feature-action";
-    const status = sfNode("p", "Generating short invite…");
-    status.setAttribute("role", "status");
-    content.append(description, link, copy, status);
-    try {
-        const code = await createUniqueShortInviteCode({
-            serverId: "default",
-            channelName: String(channelName || "general"),
-            channelType: channelType === "voice" ? "voice" : "text",
-            createdBy: currentUser.uid,
-            createdAt: serverTimestamp()
-        });
-        link.value = new URL("/i/" + code, location.origin).href;
-        status.textContent = "Ready to share.";
-    } catch (error) {
-        console.error("Default channel invite failed:", error);
-        status.textContent = "Invite could not be created (" + (error.code || "error") + ").";
-        copy.disabled = true;
-    }
-    copy.addEventListener("click", async () => {
-        try {
-            await navigator.clipboard.writeText(link.value);
-            status.textContent = "Short invite link copied.";
-            copy.textContent = "Copied!";
-        } catch {
-            link.focus();
-            link.select();
-            status.textContent = "The link is selected so you can copy it.";
-        }
-    });
+    await serverInviteDialog(
+        { id: null, name: String(channelName || "general"), type: channelType === "voice" ? "voice" : "text" },
+        { serverId: "default", serverName: "VIP-LOUNGE" }
+    );
 }
+
 document.addEventListener("click", event => {
     const button = event.target instanceof Element
         ? event.target.closest("[data-default-text-action]")
@@ -6054,104 +6020,189 @@ document.getElementById("serverJoinRequestsButton")?.addEventListener("click", (
 });
 
 function serverFeatureDialog(title){let o=document.getElementById("serverFeatureDialog");if(!o){o=document.createElement("div");o.id="serverFeatureDialog";o.className="created-server-feature-backdrop";o.innerHTML='<section class="created-server-feature-modal"><button type="button" class="created-server-feature-close">×</button><h2></h2><div class="created-server-feature-content"></div></section>';document.body.append(o);o.querySelector("button").onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove();};}o.dataset.dialogType="";o.querySelector("h2").textContent=title;const c=o.querySelector(".created-server-feature-content");c.replaceChildren();return c;}function sfNode(tag,t){const n=document.createElement(tag);n.textContent=t;return n;}
-async function serverInviteDialog(channel=null){
-    if(!currentUser||!activeCreatedServerId)return;
-    const serverId=activeCreatedServerId;
+async function serverInviteDialog(channel=null,options={}){
+    if(!currentUser||(!options.serverId&&!activeCreatedServerId))return;
+    const serverId=options.serverId||activeCreatedServerId;
     const channelId=channel?.id||null;
     const channelName=String(channel?.name||"").trim();
     const channelType=channel?.type==="voice"?"voice":"text";
+    const serverName=String(options.serverName||activeCreatedServerRecord?.name||serverViewName?.textContent||"Server").slice(0,80);
     const dialog=serverFeatureDialog(channel
         ? (channelType==="voice" ? "Invite People to "+channelName : "Invite to #"+channelName)
         : "Invite Friends");
     const description=sfNode("p",channel
-        ? (channelType==="voice" ? "Invite server members to join this voice channel. They can accept or ignore the invitation." : "This short link takes members directly to #"+channelName+" in this server.")
-        : "This short link opens this server.");
+        ? "Choose friends to invite directly, or copy a channel link to share anywhere."
+        : "Choose friends to invite to this server, or share an invite link.");
     dialog.append(description);
 
-    if(channelType==="voice" && channelId){
-        const memberSection=document.createElement("section");
-        memberSection.className="dl-voice-invite-members";
-        const heading=sfNode("strong","Invite members");
-        const search=document.createElement("input");
-        search.type="search"; search.placeholder="Search members…"; search.autocomplete="off";
-        search.setAttribute("aria-label","Search server members to invite");
-        search.className="dl-voice-invite-search";
-        const list=document.createElement("div"); list.className="dl-voice-invite-list";
-        list.textContent="Loading server members…";
-        memberSection.append(heading,search,list);
-        dialog.append(memberSection);
-        let eligible=[];
-        const invited=new Set();
-        const renderChoices=()=>{
-            const term=search.value.trim().toLocaleLowerCase();
-            const matches=eligible.filter(member=>!term || [member.displayName,member.fullName,member.username].some(value=>String(value||"").toLocaleLowerCase().includes(term)));
-            list.replaceChildren();
-            if(!matches.length){list.append(sfNode("p",eligible.length?"No matching members.":"There are no other members in this server yet."));return;}
-            matches.slice(0,40).forEach(member=>{
-                const row=document.createElement("div"); row.className="dl-voice-invite-member";
-                const avatar=document.createElement("span"); avatar.className="dl-voice-invite-avatar";
-                const photo=String(member.photoURL||"");
-                if(photo){const img=document.createElement("img");img.src=photo;img.alt="";avatar.append(img);}
-                else avatar.textContent=String(member.displayName||"M").trim().slice(0,1).toUpperCase();
-                const identity=document.createElement("span");identity.className="dl-voice-invite-identity";
-                identity.append(sfNode("strong",member.displayName||"Member"));
-                if(member.username)identity.append(sfNode("small","@"+member.username.replace(/^@/,"")));
-                const invite=sfNode("button",invited.has(member.uid)?"Invited":"Invite");
-                invite.type="button";invite.disabled=invited.has(member.uid);invite.className="created-server-feature-action";
-                invite.addEventListener("click",async()=>{
-                    invite.disabled=true;
-                    try{
-                        await addDoc(collection(db,"voiceInvites"),{
-                            serverId,channelId,channelName,channelType:"voice",
-                            senderUid:currentUser.uid,recipientUid:member.uid,
-                            senderName:(currentUser.displayName||"A member").slice(0,80),
-                            serverName:String(activeCreatedServerRecord?.name||serverViewName?.textContent||"Server").slice(0,80),
-                            createdAt:serverTimestamp()
-                        });
-                        invited.add(member.uid);invite.textContent="Invited";
-                    }catch(error){
-                        console.error("Voice channel invite failed:",error);
-                        invite.disabled=false;
-                        if(dmStatus)dmStatus.textContent="Invite failed ("+(error.code||"error")+").";
-                    }
-                });
-                row.append(avatar,identity,invite);list.append(row);
+    // Discord-style friend picker is available for text and voice channels.
+    const memberSection=document.createElement("section");
+    memberSection.className="dl-voice-invite-members dl-server-invite-friends";
+    const heading=sfNode("strong","Add friends");
+    const helper=sfNode("small","Select one or more friends, then send the invite.");
+    helper.className="dl-server-invite-helper";
+    const search=document.createElement("input");
+    search.type="search";
+    search.placeholder="Search your friends…";
+    search.autocomplete="off";
+    search.setAttribute("aria-label","Search friends to invite");
+    search.className="dl-voice-invite-search";
+    const list=document.createElement("div");
+    list.className="dl-voice-invite-list";
+    list.textContent="Loading your friends…";
+    const selectedSummary=sfNode("span","0 selected");
+    selectedSummary.className="dl-server-invite-selected";
+    const sendInvites=sfNode("button","Send Invite");
+    sendInvites.type="button";
+    sendInvites.className="created-server-feature-action dl-server-send-invites";
+    sendInvites.disabled=true;
+    const sendStatus=sfNode("span","");
+    sendStatus.className="dl-server-invite-status";
+    memberSection.append(heading,helper,search,list,selectedSummary,sendInvites,sendStatus);
+    dialog.append(memberSection);
+
+    let eligible=[];
+    let fullUrl="";
+    const selected=new Set();
+    const updateSelection=()=>{
+        selectedSummary.textContent=selected.size+" selected";
+        sendInvites.textContent=selected.size===1?"Send Invite":"Send Invites";
+        sendInvites.disabled=!selected.size||!fullUrl;
+    };
+    const renderChoices=()=>{
+        const term=search.value.trim().toLocaleLowerCase();
+        const matches=eligible.filter(member=>!term||[member.displayName,member.fullName,member.username]
+            .some(value=>String(value||"").toLocaleLowerCase().includes(term)));
+        list.replaceChildren();
+        if(!matches.length){
+            list.append(sfNode("p",eligible.length?"No matching friends.":"No accepted friends yet. Add friends in Contacts first."));
+            updateSelection();
+            return;
+        }
+        matches.slice(0,80).forEach(member=>{
+            const row=document.createElement("label");
+            row.className="dl-voice-invite-member dl-server-invite-choice";
+            const checkbox=document.createElement("input");
+            checkbox.type="checkbox";
+            checkbox.checked=selected.has(member.uid);
+            checkbox.addEventListener("change",()=>{
+                if(checkbox.checked)selected.add(member.uid);
+                else selected.delete(member.uid);
+                updateSelection();
             });
-        };
-        search.addEventListener("input",renderChoices);
-        try{
-            const serverSnapshot=await getDoc(doc(db,"servers",serverId));
-            if(!serverSnapshot.exists())throw new Error("Server no longer exists.");
-            const memberUids=Array.isArray(serverSnapshot.data().memberUids)?serverSnapshot.data().memberUids:[];
-            eligible=members.filter(member=>member.uid!==currentUser.uid&&memberUids.includes(member.uid));
-            renderChoices();
-        }catch(error){console.error("Voice invite member list failed:",error);list.textContent="Server members could not be loaded.";}
+            const avatar=document.createElement("span");
+            avatar.className="dl-voice-invite-avatar";
+            const photo=String(member.photoURL||"");
+            if(photo){const img=document.createElement("img");img.src=photo;img.alt="";avatar.append(img);}
+            else avatar.textContent=String(member.displayName||"M").trim().slice(0,1).toUpperCase();
+            const identity=document.createElement("span");
+            identity.className="dl-voice-invite-identity";
+            identity.append(sfNode("strong",member.displayName||"Member"));
+            if(member.username)identity.append(sfNode("small","@"+member.username.replace(/^@/,"")));
+            row.append(checkbox,avatar,identity);
+            list.append(row);
+        });
+        updateSelection();
+    };
+    search.addEventListener("input",renderChoices);
+
+    try{
+        const friendIds=[...dmFriendUids].filter(uid=>uid&&uid!==currentUser.uid);
+        const byUid=new Map(members.map(member=>[member.uid,member]));
+        eligible=await Promise.all(friendIds.map(async uid=>{
+            if(byUid.has(uid))return byUid.get(uid);
+            try{
+                const profile=await getDoc(doc(db,"users",uid));
+                const data=profile.exists()?profile.data()||{}:{};
+                return {
+                    uid,
+                    displayName:String(data.displayName||data.fullName||data.username||"Member"),
+                    fullName:String(data.fullName||data.displayName||"Member"),
+                    username:String(data.username||data.handle||""),
+                    photoURL:String(data.picture||data.photoURL||data.photoUrl||data.avatarURL||data.avatarUrl||data.profilePictureUrl||data.profileImageUrl||data.avatar||"")
+                };
+            }catch(error){console.warn("Invite friend profile could not load:",uid,error);return {uid,displayName:"Diamond Lounge member",fullName:"Diamond Lounge member",username:"",photoURL:""};}
+        }));
+        eligible.sort((a,b)=>String(a.displayName).localeCompare(String(b.displayName)));
+        renderChoices();
+    }catch(error){
+        console.error("Invite friend list failed:",error);
+        list.textContent="Your friends could not be loaded. Please try again.";
     }
 
-    const linkHeading=sfNode("strong",channelType==="voice"?"Or share an invite link":"Invite link");
+    sendInvites.addEventListener("click",async()=>{
+        if(!fullUrl||!selected.size)return;
+        const recipients=[...selected];
+        sendInvites.disabled=true;
+        sendStatus.textContent="Sending invites…";
+        let sent=0;
+        const failures=[];
+        for(const uid of recipients){
+            const friend=eligible.find(item=>item.uid===uid);
+            if(!friend||!dmFriendUids.has(uid)){failures.push(uid);continue;}
+            try{
+                const blocked=await getDoc(doc(db,"blocks",currentUser.uid,"members",uid));
+                if(blocked.exists()){failures.push(uid);continue;}
+                const conversationId=getConversationId(currentUser.uid,uid);
+                const conversationRef=doc(db,"conversations",conversationId);
+                await runTransaction(db,async transaction=>{
+                    const snapshot=await transaction.get(conversationRef);
+                    if(!snapshot.exists()){
+                        transaction.set(conversationRef,{
+                            participantUids:[currentUser.uid,uid].sort(),
+                            createdAt:serverTimestamp()
+                        });
+                    }else{
+                        const participants=snapshot.data().participantUids;
+                        if(!Array.isArray(participants)||!participants.includes(currentUser.uid)||!participants.includes(uid)){
+                            throw new Error("Invalid private conversation participants.");
+                        }
+                    }
+                });
+                await addDoc(collection(db,"conversations",conversationId,"messages"),{
+                    uid:currentUser.uid,
+                    username:(currentUser.displayName||"Member").slice(0,30),
+                    text:"You're invited to join "+serverName+(channelName?" · #"+channelName:"")+". Join here: "+fullUrl,
+                    timestamp:serverTimestamp()
+                });
+                pinDmContact(uid);
+                sent++;
+            }catch(error){
+                console.error("Channel invite DM failed:",uid,error);
+                failures.push(uid);
+            }
+        }
+        sendStatus.textContent=sent+" invite"+(sent===1?"":"s")+" sent"+(failures.length?" · "+failures.length+" could not be sent.":" successfully.");
+        sendInvites.textContent="Send Again";
+        sendInvites.disabled=!selected.size;
+    });
+
+    const linkHeading=sfNode("strong","Or share an invite link");
     dialog.append(linkHeading);
     const area=document.createElement("div");
     area.className="created-server-invite-link-area";
     area.textContent="Generating your short invite…";
     dialog.append(area);
-
     try{
-        const code = await createUniqueShortInviteCode({
+        const code=await createUniqueShortInviteCode({
             serverId,channelId,channelName:channelName||null,channelType,
             createdBy:currentUser.uid,createdAt:serverTimestamp()
         });
-        if(activeCreatedServerId!==serverId)return;
-        const fullUrl=new URL("/i/"+code,location.origin).href;
+        if(serverId!=="default"&&activeCreatedServerId!==serverId)return;
+        fullUrl=new URL("/i/"+code,location.origin).href;
         const displayUrl=fullUrl.replace(/^https?:\/\//,"");
         area.replaceChildren();
-        const input=document.createElement("input");input.readOnly=true;input.value=fullUrl;
+        const input=document.createElement("input");
+        input.readOnly=true;input.value=fullUrl;
         input.setAttribute("aria-label","Short channel invite link");input.title=fullUrl;
-        const copy=sfNode("button","Copy short link");copy.className="created-server-feature-action";
+        const copy=sfNode("button","Copy invite link");copy.className="created-server-feature-action";
         const status=sfNode("span",displayUrl);status.className="created-server-invite-short-url";status.title=fullUrl;
         area.append(status,input,copy);
         copy.onclick=async()=>{try{await navigator.clipboard.writeText(fullUrl);copy.textContent="Copied!";}catch{input.focus();input.select();try{document.execCommand("copy");copy.textContent="Copied!";}catch{copy.textContent="Select link to copy";}}};
+        updateSelection();
     }catch(error){
-        console.error("Invite creation failed:",error);area.replaceChildren();
+        console.error("Invite creation failed:",error);
+        area.replaceChildren();
         area.append(sfNode("p","Invite link failed: "+(error?.code||"unknown error")+" — "+(error?.message||"Please try again.")));
     }
 }
