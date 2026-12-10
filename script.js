@@ -7,6 +7,7 @@ import {
 
 import {
     addDoc,
+    arrayRemove,
     arrayUnion,
     collection,
     deleteDoc,
@@ -140,6 +141,7 @@ const channelDescriptions = {
 };
 
 let currentUser = null;
+let currentUserMessageHistoryStartMs = null;
 const isGuestAccount = () => Boolean(currentUser?.isAnonymous);
 function syncGuestMessageAccess() {
     const guest = isGuestAccount();
@@ -1005,6 +1007,7 @@ onAuthStateChanged(auth, async (user) => {
     }
 
     currentUser = user;
+    currentUserMessageHistoryStartMs = null;
     document.body.classList.toggle("dl-diamond-owner", isDiamondLoungeOwner());
     syncGuestMessageAccess();
 
@@ -1165,6 +1168,7 @@ async function consumeServerInviteFromUrl() {
 }
 
 async function ensureUserProfile() {
+    currentUserMessageHistoryStartMs = null;
     if (!currentUser || isGuestAccount()) return;
     const userRef = doc(db, "users", currentUser.uid);
     const firstWelcomeRef = doc(db, "messages", "welcome-" + currentUser.uid);
@@ -1181,8 +1185,8 @@ async function ensureUserProfile() {
         if (!snapshot.exists()) {
             transaction.set(userRef, {
                 uid: currentUser.uid, displayName,
-                createdAt: serverTimestamp(), lastSeenAt: serverTimestamp(),
-                lastWelcomeAt: serverTimestamp()
+                createdAt: serverTimestamp(), messageHistoryStartAt: serverTimestamp(),
+                lastSeenAt: serverTimestamp(), lastWelcomeAt: serverTimestamp()
             });
             transaction.set(firstWelcomeRef, {
                 uid: currentUser.uid, username: "Diamond Lounge", channelId: "general",
@@ -1217,6 +1221,89 @@ async function ensureUserProfile() {
             });
         }
     });
+
+    // Only profiles created after this feature launches receive a history cutoff.
+    const profileSnapshot = await getDoc(userRef);
+    const historyStart = profileSnapshot.data()?.messageHistoryStartAt;
+    currentUserMessageHistoryStartMs =
+        typeof historyStart?.toMillis === "function" ? historyStart.toMillis() : null;
+}
+
+function getPinnedMessageIds(channelRecord) {
+    const stored = channelRecord?.pinnedMessageIds ?? channelRecord?.pinnedMessages ?? [];
+    if (Array.isArray(stored)) {
+        return new Set(stored.map(item =>
+            typeof item === "string" ? item : item?.messageId || item?.id || ""
+        ).filter(Boolean));
+    }
+    if (stored && typeof stored === "object") {
+        return new Set(Object.entries(stored).filter(([, enabled]) => enabled === true).map(([id]) => id));
+    }
+    return new Set();
+}
+
+function isServerOwnerPinnedMessage(entry, data, serverOwnerUid = null, pinnedMessageIds = new Set()) {
+    if (pinnedMessageIds?.has?.(entry.id) || data?.pinnedByDiamondOwner === true) return true;
+    if (!serverOwnerUid) return false;
+    return data?.pinnedByUid === serverOwnerUid ||
+        data?.pinnedBy === serverOwnerUid ||
+        data?.pinnedByOwnerUid === serverOwnerUid;
+}
+
+function isMessageVisibleAfterHistoryStart(entry, data, serverOwnerUid = null, pinnedMessageIds = new Set()) {
+    if (!currentUserMessageHistoryStartMs) return true;
+    const timestamp = data?.timestamp;
+    const timestampMs = typeof timestamp?.toMillis === "function"
+        ? timestamp.toMillis()
+        : typeof timestamp?.seconds === "number" ? timestamp.seconds * 1000 : null;
+    if (timestampMs === null || timestampMs >= currentUserMessageHistoryStartMs) return true;
+    return isServerOwnerPinnedMessage(entry, data, serverOwnerUid, pinnedMessageIds);
+}
+
+function addServerOwnerPinControl(message, messageId, serverId, channelId, pinnedMessageIds) {
+    if (!currentUser?.uid || currentUser.uid !== activeCreatedServerOwnerUid) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "dl-message-reply-button dl-message-pin-button";
+    const updateButton = () => {
+        const pinned = pinnedMessageIds.has(messageId);
+        button.textContent = pinned ? "Unpin" : "📌 Pin";
+        button.setAttribute("aria-pressed", String(pinned));
+        button.title = pinned ? "Remove this server-owner pin" : "Pin this message for new members";
+        message.classList.toggle("dl-server-pinned-message", pinned);
+        let label = message.querySelector(".dl-server-pinned-label");
+        if (pinned && !label) {
+            label = document.createElement("span");
+            label.className = "dl-server-pinned-label";
+            label.textContent = "📌 Pinned by server owner";
+            message.appendChild(label);
+        } else if (!pinned && label) {
+            label.remove();
+        }
+    };
+    updateButton();
+    button.addEventListener("click", async () => {
+        if (button.disabled || currentUser?.uid !== activeCreatedServerOwnerUid ||
+            activeCreatedServerId !== serverId) return;
+        const wasPinned = pinnedMessageIds.has(messageId);
+        button.disabled = true;
+        try {
+            await updateDoc(doc(db, "servers", serverId, "channels", channelId), {
+                pinnedMessageIds: wasPinned ? arrayRemove(messageId) : arrayUnion(messageId)
+            });
+            if (wasPinned) pinnedMessageIds.delete(messageId);
+            else pinnedMessageIds.add(messageId);
+            const channelRecord = createdServerChannels.find(channel => channel.id === channelId);
+            if (channelRecord) channelRecord.pinnedMessageIds = [...pinnedMessageIds];
+            updateButton();
+        } catch (error) {
+            console.error("Server message pin update failed:", error);
+            button.textContent = "Pin failed";
+        } finally {
+            button.disabled = false;
+        }
+    });
+    message.appendChild(button);
 }
 
 function appendRichMessageText(container, value, welcomeMemberUid = null) {
@@ -1448,7 +1535,10 @@ function loadMessages(channelName) {
             }
 
             const channelEntries = [];
-            snapshot.forEach((entry) => channelEntries.push(entry));
+            snapshot.forEach((entry) => {
+                const data = entry.data();
+                if (isMessageVisibleAfterHistoryStart(entry, data)) channelEntries.push(entry);
+            });
             channelEntries.sort((a, b) => {
                 const aTime = a.data().timestamp?.toMillis?.() ?? 0;
                 const bTime = b.data().timestamp?.toMillis?.() ?? 0;
@@ -3908,6 +3998,9 @@ function loadCreatedServerChannels(serverId) {
 );
 
 if (selectedChannel) {
+                if (selectedChannel.type === "text" && activeCreatedServerChannelId === selectedChannel.id) {
+                    loadCreatedServerMessages(serverId, selectedChannel.id);
+                }
                 return;
             }
 
@@ -4484,11 +4577,8 @@ function loadCreatedServerMessages(serverId, channelId) {
         "messages"
     );
 
-    const messagesQuery = query(
-        messagesRef,
-        orderBy("timestamp", "asc"),
-        limitToLast(100)
-    );
+    // Load older pinned messages as well as recent history; rendering remains capped below.
+    const messagesQuery = query(messagesRef, orderBy("timestamp", "asc"));
 
     stopCreatedServerMessagesListener = onSnapshot(
         messagesQuery,
@@ -4502,33 +4592,48 @@ function loadCreatedServerMessages(serverId, channelId) {
 
             createdServerMessages.replaceChildren();
 
-            if (snapshot.empty) {
+            const channelRecord = createdServerChannels.find(channel => channel.id === channelId) || {};
+            const pinnedMessageIds = getPinnedMessageIds(channelRecord);
+            const visibleEntries = snapshot.docs.filter(entry =>
+                isMessageVisibleAfterHistoryStart(entry, entry.data(), activeCreatedServerOwnerUid, pinnedMessageIds)
+            );
+            const pinnedEntries = visibleEntries.filter(entry =>
+                isServerOwnerPinnedMessage(entry, entry.data(), activeCreatedServerOwnerUid, pinnedMessageIds)
+            );
+            const recentEntries = visibleEntries.filter(entry =>
+                !isServerOwnerPinnedMessage(entry, entry.data(), activeCreatedServerOwnerUid, pinnedMessageIds)
+            ).slice(-100);
+            const displayEntries = [...pinnedEntries, ...recentEntries].sort((a, b) =>
+                (a.data().timestamp?.toMillis?.() ?? 0) - (b.data().timestamp?.toMillis?.() ?? 0)
+            );
+
+            if (!displayEntries.length) {
                 const empty = document.createElement("p");
                 empty.className = "channel-empty";
                 empty.textContent = "This is the beginning of this channel.";
-
                 createdServerMessages.appendChild(empty);
                 return;
             }
 
-            snapshot.forEach((entry) => {
+            displayEntries.forEach((entry) => {
                 const data = entry.data();
-
                 const message = document.createElement("article");
                 message.className = "message";
+                if (data.uid === currentUser?.uid) message.classList.add("own-message");
 
-                if (data.uid === currentUser?.uid) {
-                    message.classList.add("own-message");
-                }
+                const isPinned = isServerOwnerPinnedMessage(entry, data, activeCreatedServerOwnerUid, pinnedMessageIds);
+                if (isPinned) message.classList.add("dl-server-pinned-message");
 
                 const author = makeClickableMemberName(data.uid, data.username || "Member");
-                message.append(
-                    author,
-                    document.createTextNode(": "),
-                    document.createTextNode(data.text || "")
-                );
+                message.append(author, document.createTextNode(": "), document.createTextNode(data.text || ""));
+                if (isPinned) {
+                    const label = document.createElement("span");
+                    label.className = "dl-server-pinned-label";
+                    label.textContent = "📌 Pinned by server owner";
+                    message.appendChild(label);
+                }
                 addChatReplyControl(message, data, entry.id, "server");
-
+                addServerOwnerPinControl(message, entry.id, serverId, channelId, pinnedMessageIds);
                 createdServerMessages.appendChild(message);
             });
 
