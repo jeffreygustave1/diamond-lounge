@@ -5870,46 +5870,12 @@ async function openDefaultVoiceInvite(channelName = "general", channelType = "te
     }
     defaultVoiceChatStop?.();
     defaultVoiceChatStop = null;
-    const content = serverFeatureDialog("Invite to " + (channelName || "VIP-LOUNGE"));
-    content.className = "created-server-feature-content dl-default-voice-invite";
-    const description = sfNode("p", "This short link opens directly to " + (channelType === "voice" ? "voice channel " : "text channel ") + (channelName || "general") + ".");
-    const link = document.createElement("input");
-    link.type = "text";
-    link.readOnly = true;
-    link.setAttribute("aria-label", "Short channel invite link");
-    const copy = sfNode("button", "Copy short link");
-    copy.type = "button";
-    copy.className = "created-server-feature-action";
-    const status = sfNode("p", "Generating short invite…");
-    status.setAttribute("role", "status");
-    content.append(description, link, copy, status);
-    try {
-        const code = await createUniqueShortInviteCode({
-            serverId: "default",
-            channelName: String(channelName || "general"),
-            channelType: channelType === "voice" ? "voice" : "text",
-            createdBy: currentUser.uid,
-            createdAt: serverTimestamp()
-        });
-        link.value = new URL("/i/" + code, location.origin).href;
-        status.textContent = "Ready to share.";
-    } catch (error) {
-        console.error("Default channel invite failed:", error);
-        status.textContent = "Invite could not be created (" + (error.code || "error") + ").";
-        copy.disabled = true;
-    }
-    copy.addEventListener("click", async () => {
-        try {
-            await navigator.clipboard.writeText(link.value);
-            status.textContent = "Short invite link copied.";
-            copy.textContent = "Copied!";
-        } catch {
-            link.focus();
-            link.select();
-            status.textContent = "The link is selected so you can copy it.";
-        }
-    });
+    await serverInviteDialog(
+        { id: null, name: String(channelName || "general"), type: channelType === "voice" ? "voice" : "text" },
+        { serverId: "default", serverName: "VIP-LOUNGE" }
+    );
 }
+
 document.addEventListener("click", event => {
     const button = event.target instanceof Element
         ? event.target.closest("[data-default-text-action]")
@@ -6054,13 +6020,13 @@ document.getElementById("serverJoinRequestsButton")?.addEventListener("click", (
 });
 
 function serverFeatureDialog(title){let o=document.getElementById("serverFeatureDialog");if(!o){o=document.createElement("div");o.id="serverFeatureDialog";o.className="created-server-feature-backdrop";o.innerHTML='<section class="created-server-feature-modal"><button type="button" class="created-server-feature-close">×</button><h2></h2><div class="created-server-feature-content"></div></section>';document.body.append(o);o.querySelector("button").onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove();};}o.dataset.dialogType="";o.querySelector("h2").textContent=title;const c=o.querySelector(".created-server-feature-content");c.replaceChildren();return c;}function sfNode(tag,t){const n=document.createElement(tag);n.textContent=t;return n;}
-async function serverInviteDialog(channel=null){
-    if(!currentUser||!activeCreatedServerId)return;
-    const serverId=activeCreatedServerId;
+async function serverInviteDialog(channel=null,options={}){
+    if(!currentUser||(!options.serverId&&!activeCreatedServerId))return;
+    const serverId=options.serverId||activeCreatedServerId;
     const channelId=channel?.id||null;
     const channelName=String(channel?.name||"").trim();
     const channelType=channel?.type==="voice"?"voice":"text";
-    const serverName=String(activeCreatedServerRecord?.name||serverViewName?.textContent||"Server").slice(0,80);
+    const serverName=String(options.serverName||activeCreatedServerRecord?.name||serverViewName?.textContent||"Server").slice(0,80);
     const dialog=serverFeatureDialog(channel
         ? (channelType==="voice" ? "Invite People to "+channelName : "Invite to #"+channelName)
         : "Invite Friends");
@@ -6222,7 +6188,7 @@ async function serverInviteDialog(channel=null){
             serverId,channelId,channelName:channelName||null,channelType,
             createdBy:currentUser.uid,createdAt:serverTimestamp()
         });
-        if(activeCreatedServerId!==serverId)return;
+        if(serverId!=="default"&&activeCreatedServerId!==serverId)return;
         fullUrl=new URL("/i/"+code,location.origin).href;
         const displayUrl=fullUrl.replace(/^https?:\/\//,"");
         area.replaceChildren();
