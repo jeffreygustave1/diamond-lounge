@@ -129,13 +129,14 @@ service cloud.firestore {
         && request.auth.uid == userId
         && request.resource.data.keys().hasAll(['uid', 'displayName', 'createdAt'])
         && request.resource.data.keys().hasOnly([
-          'uid', 'displayName', 'createdAt', 'lastSeenAt', 'lastWelcomeAt'
+          'uid', 'displayName', 'createdAt', 'messageHistoryStartAt', 'lastSeenAt', 'lastWelcomeAt'
         ])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() > 0
         && request.resource.data.displayName.size() <= 30
         && request.resource.data.createdAt == request.time
+        && (!('messageHistoryStartAt' in request.resource.data) || request.resource.data.messageHistoryStartAt == request.time)
         && (!('lastSeenAt' in request.resource.data) || request.resource.data.lastSeenAt == request.time)
         && (!('lastWelcomeAt' in request.resource.data) || request.resource.data.lastWelcomeAt == request.time);
 
