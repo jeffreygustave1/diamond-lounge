@@ -11721,3 +11721,106 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     gap: 5px !important;
   }
 }
+
+
+/* CREATED SERVER — compact default-server-style identity and clean sidebar.
+   Desktop only: mobile drawer sizing and stacking remain untouched. */
+@media (min-width: 901px) {
+  #serverView:not([hidden]) .created-server-channel-panel {
+    padding: 16px 10px 96px !important;
+    background: #17181c !important;
+  }
+  #serverView:not([hidden]) .created-server-identity {
+    display: block !important;
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 10px 8px 14px !important;
+    margin: 0 0 8px !important;
+    border-bottom: 1px solid rgba(226,205,157,.14) !important;
+    overflow: hidden !important;
+    background: transparent !important;
+  }
+  #serverView:not([hidden]) .created-server-identity .eyebrow,
+  #serverView:not([hidden]) .created-server-identity-visibility {
+    display: none !important;
+  }
+  #serverView:not([hidden]) .created-server-identity .workspace-title {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-height: 42px !important;
+  }
+  #serverView:not([hidden]) .created-server-identity .workspace-gem,
+  #serverView:not([hidden]) #createdServerIdentityIcon {
+    display: block !important;
+    position: static !important;
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    object-fit: cover !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+  }
+  #serverView:not([hidden]) .created-server-identity .workspace-title h1 {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    font-size: 18px !important;
+    line-height: 1.2 !important;
+  }
+  #serverView:not([hidden]) .created-server-dropdown {
+    position: relative !important;
+    z-index: 4 !important;
+    flex: 0 0 auto !important;
+    margin: 0 0 8px !important;
+  }
+  #serverView:not([hidden]) .created-server-dropdown > summary {
+    min-height: 38px !important;
+    padding: 9px 10px !important;
+    border: 1px solid rgba(226,205,157,.18) !important;
+    border-radius: 9px !important;
+    background: rgba(255,255,255,.025) !important;
+    font-size: 11px !important;
+  }
+  #serverView:not([hidden]) .created-server-dropdown[open] > .created-server-menu {
+    position: absolute !important;
+    top: calc(100% + 5px) !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 20 !important;
+    max-height: min(60vh, 420px) !important;
+    overflow-y: auto !important;
+  }
+  #serverView:not([hidden]) .created-server-event-row {
+    flex: 0 0 auto !important;
+    min-height: 38px !important;
+    padding: 8px 10px !important;
+    border-radius: 8px !important;
+  }
+  #serverView:not([hidden]) .created-server-channel-heading {
+    flex: 0 0 auto !important;
+    padding: 16px 8px 7px !important;
+  }
+  #serverView:not([hidden]) .created-server-channel-panel > .created-server-channel-tree {
+    padding: 0 2px 14px !important;
+  }
+  body:has(#serverView:not([hidden])) .mobile-sidebar > .profile-card {
+    left: 76px !important;
+    bottom: 8px !important;
+    width: 245px !important;
+    min-width: 245px !important;
+    max-width: 245px !important;
+    z-index: 12 !important;
+  }
+}
