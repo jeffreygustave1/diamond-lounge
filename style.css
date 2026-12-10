@@ -11529,3 +11529,107 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     touch-action: manipulation !important;
   }
 }
+
+
+/* MOBILE VOICE CARD STACK — keep every participant in normal document flow.
+   The stage itself is the scrollport; cards must never overlay their neighbors. */
+@media (max-width: 900px) {
+  #loungeView.is-voice-call > #loungeVoiceCallView > .created-server-voice-call,
+  .created-server-voice-call.dl-mobile-voice-call {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+  }
+
+  #loungeVoiceStage.created-server-voice-stage,
+  .created-server-voice-call.dl-mobile-voice-call > .created-server-voice-stage,
+  .created-server-voice-call.dl-mobile-voice-call > .created-server-voice-stage-mobile,
+  #createdServerVoiceStage.created-server-voice-stage,
+  #createdServerVoiceStage.created-server-voice-stage-mobile {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    align-content: flex-start !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-y: contain !important;
+    touch-action: pan-y !important;
+    gap: 12px !important;
+    padding: 4px 2px 24px !important;
+    box-sizing: border-box !important;
+  }
+
+  #loungeVoiceStage > .created-server-voice-tile,
+  #createdServerVoiceStage > .created-server-voice-tile,
+  .created-server-voice-stage > .created-server-voice-tile,
+  .created-server-voice-stage-mobile > .created-server-voice-tile,
+  .created-server-voice-stage > .dl-watch-voice-tile,
+  .created-server-voice-stage-mobile > .dl-watch-voice-tile,
+  .created-server-voice-stage > .created-server-screen-share-tile,
+  .created-server-voice-stage-mobile > .created-server-screen-share-tile {
+    position: relative !important;
+    inset: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    transform: none !important;
+    float: none !important;
+    flex-shrink: 0 !important;
+    align-self: stretch !important;
+    order: 0 !important;
+    margin: 0 !important;
+    z-index: auto !important;
+  }
+
+  #loungeVoiceStage > .created-server-voice-tile:not(.dl-media-expanded),
+  #createdServerVoiceStage > .created-server-voice-tile:not(.dl-media-expanded),
+  .created-server-voice-stage > .created-server-voice-tile:not(.dl-media-expanded),
+  .created-server-voice-stage-mobile > .created-server-voice-tile:not(.dl-media-expanded) {
+    display: grid !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 1 / 1 !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+
+  #loungeVoiceStage > .created-server-voice-tile.dl-media-expanded,
+  #createdServerVoiceStage > .created-server-voice-tile.dl-media-expanded,
+  .created-server-voice-stage > .created-server-voice-tile.dl-media-expanded,
+  .created-server-voice-stage-mobile > .created-server-voice-tile.dl-media-expanded {
+    flex: 0 0 min(560px, 54dvh) !important;
+    width: 100% !important;
+    height: min(560px, 54dvh) !important;
+    min-height: min(440px, 48dvh) !important;
+    max-height: min(560px, 54dvh) !important;
+    order: -100 !important;
+    z-index: 1 !important;
+  }
+
+  .created-server-voice-stage > .dl-watch-voice-tile,
+  .created-server-voice-stage-mobile > .dl-watch-voice-tile {
+    display: block !important;
+    flex: 0 0 308px !important;
+    width: 100% !important;
+    height: 308px !important;
+    min-height: 308px !important;
+    max-height: 308px !important;
+  }
+}
