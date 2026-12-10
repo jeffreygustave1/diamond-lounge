@@ -5025,7 +5025,7 @@ function addMobileVoiceChrome(call, channelName) {
     header.querySelector(".dl-mobile-voice-room span").textContent = channelName || "Voice channel";
     const controls = document.createElement("div");
     controls.className = "dl-mobile-voice-controls";
-    controls.innerHTML = '<button type="button" data-voice-action="mute" aria-label="Mute or unmute microphone" title="Microphone"><span class="dl-mobile-voice-orb"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></span><span>Mute</span></button><button type="button" data-voice-action="deafen" aria-label="Toggle audio output" title="Deafen"><span class="dl-mobile-voice-orb"><svg viewBox="0 0 24 24"><path d="M3 13v-2a9 9 0 0 1 18 0v2M3 13h3v7H5a2 2 0 0 1-2-2zm18 0h-3v7h1a2 2 0 0 0 2-2z"/></svg></span><span>Deafen</span></button><button type="button" class="is-danger" data-voice-action="leave" aria-label="Disconnect from voice" title="Leave"><span class="dl-mobile-voice-orb"><svg viewBox="0 0 24 24"><path d="M4 15c4-4 12-4 16 0l-2 4-4-2v-3h-4v3l-4 2z"/></svg></span><span>Leave</span></button>';
+    controls.innerHTML = '<button type="button" data-voice-action="mute" aria-label="Mute or unmute microphone" title="Microphone"><span class="dl-mobile-voice-orb"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></span><span>Mute</span></button><button type="button" data-voice-action="camera" aria-label="Turn camera on or off" title="Camera"><span class="dl-mobile-voice-orb"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg></span><span>Camera</span></button><button type="button" data-voice-action="screen" aria-label="Start or stop screen sharing" title="Share screen"><span class="dl-mobile-voice-orb"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4m-3-9 3-3 3 3"/></svg></span><span>Screen</span></button><button type="button" class="is-danger" data-voice-action="leave" aria-label="Disconnect from voice" title="Leave"><span class="dl-mobile-voice-orb"><svg viewBox="0 0 24 24"><path d="M4 15c4-4 12-4 16 0l-2 4-4-2v-3h-4v3l-4 2z"/></svg></span><span>Leave</span></button>';
     const panel = document.createElement("section");
     panel.className = "dl-mobile-voice-panel";
     const voiceTheme = normalizeProfileCosmetics(currentProfileCosmetics).voiceTheme;
@@ -5138,19 +5138,27 @@ function addMobileVoiceChrome(call, channelName) {
     // Mobile voice UI auto-hide: reveal on interaction, hide after 3 seconds.
     // Scoped to this mobile call instance; the desktop voice UI is never touched.
     let autoHideTimer = null;
-    const revealVoiceChrome = () => {
+    const revealVoiceChrome = event => {
+        // Tapping the room or any member card reveals the bottom toolbar only.
+        // Card expansion remains exclusively inside each card's three-dot menu.
+        if (event?.target?.closest?.(".dl-card-menu, .dl-mobile-voice-menu-overlay")) {
+            if (event.target.closest(".dl-mobile-voice-menu-overlay")) return;
+        }
         call.classList.remove("dl-auto-hide-ui");
         clearTimeout(autoHideTimer);
         autoHideTimer = setTimeout(() => {
             if (!call.isConnected) return;
-            if (!menu.hidden) {
+            if (!menu.hidden || call.querySelector(".dl-mobile-voice-controls :focus")) {
                 revealVoiceChrome();
                 return;
             }
             call.classList.add("dl-auto-hide-ui");
-        }, 3000);
+        }, 5000);
     };
-    call.addEventListener("pointerdown", revealVoiceChrome, true);
+    // Pointer + touch/click fallbacks cover iOS Safari and taps on participant cards.
+    ["pointerdown", "pointerup", "touchstart", "click"].forEach(type => {
+        call.addEventListener(type, revealVoiceChrome, { capture: true, passive: type === "touchstart" });
+    });
     menu.addEventListener("pointerdown", revealVoiceChrome, true);
     revealVoiceChrome();
 
