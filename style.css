@@ -11690,3 +11690,34 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 .created-server-chat-header-actions .secure-label{margin-left:8px;white-space:nowrap;}
 @media(max-width:900px){.created-server-identity{padding:0 8px 17px!important;margin-bottom:10px!important;}.created-server-identity .workspace-title h1{font-size:19px!important;}}
 @media(max-width:600px){.created-server-identity .workspace-title h1{font-size:17px!important;}}
+
+
+/* CREATED SERVER VOICE DOCK — reserve its own footer row in column two.
+   The channel tree above it remains the only vertical scroll container. */
+#serverView:not([hidden]) .created-server-channel-panel > #mainVoiceConnectionPanel {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 8 !important;
+  display: flex !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: auto 0 0 !important;
+  box-sizing: border-box !important;
+}
+#serverView:not([hidden]) .created-server-channel-panel > #mainVoiceConnectionPanel[hidden] {
+  display: none !important;
+}
+#serverView:not([hidden]) .created-server-channel-panel.has-voice-connection > .created-server-channel-tree {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+}
+@media (max-width: 900px) {
+  #serverView:not([hidden]) .created-server-channel-panel > #mainVoiceConnectionPanel {
+    padding: 8px 6px !important;
+  }
+  #serverView:not([hidden]) .created-server-channel-panel > #mainVoiceConnectionPanel .created-server-voice-quick-actions {
+    gap: 5px !important;
+  }
+}
