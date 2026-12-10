@@ -722,8 +722,7 @@ window.diamondAttachCardMenu = function(tile, options = {}) {
         note.textContent = options.volumeUnavailable;
         panel.append(note);
     }
-    if (window.matchMedia("(max-width: 900px)").matches &&
-        tile.matches(".created-server-voice-tile")) {
+    if (tile.matches(".created-server-voice-tile")) {
         addAction(
             () => tile.classList.contains("dl-media-expanded") ? "Minimize member card" : "Expand member card",
             () => {
