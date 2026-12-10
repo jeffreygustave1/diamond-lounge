@@ -4799,7 +4799,10 @@ function updateCreatedServerVoiceUI(state = window.diamondVoiceControls?.getStat
     const connectedOrJoining = Boolean(state.connected || state.joining);
 
     if (panel) panel.hidden = !connectedOrJoining;
-    if (profileCard) profileCard.classList.toggle("voice-expanded", connectedOrJoining);
+    if (profileCard) profileCard.classList.toggle(
+        "voice-expanded",
+        Boolean(connectedOrJoining && panel?.parentElement === profileCard)
+    );
     if (panelState) panelState.textContent = state.joining && !state.connected ? "Connecting..." : "Voice Connected";
     if (panelRoom) {
         panelRoom.setAttribute("aria-label", "Return to " + (state.selectedChannel || "voice chat"));
