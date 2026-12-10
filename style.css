@@ -12359,3 +12359,165 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     margin-top: auto !important;
   }
 }
+
+
+/* MOBILE VOICE OVERLAP FIX — final layout authority.
+   Earlier mobile patches alternated the stage between flex and grid and gave
+   cards conflicting fixed heights/aspect ratios. Use one real grid row per
+   card, so a growing roster can only extend the scrollable stage downward. */
+@media (max-width: 900px) {
+  #loungeView.is-voice-call > #loungeVoiceCallView > .created-server-voice-call,
+  #serverView:not([hidden]) .created-server-voice-call,
+  .created-server-voice-call.dl-mobile-voice-call {
+    display:flex!important;
+    flex-direction:column!important;
+    flex-wrap:nowrap!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    overflow:hidden!important;
+    gap:0!important;
+    box-sizing:border-box!important;
+  }
+
+  #loungeVoiceStage,
+  #createdServerVoiceStage,
+  .created-server-voice-call > .created-server-voice-stage,
+  .created-server-voice-call > .created-server-voice-stage-mobile {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-auto-flow:row!important;
+    grid-auto-rows:max-content!important;
+    align-content:start!important;
+    align-items:start!important;
+    justify-items:stretch!important;
+    flex:1 1 0%!important;
+    width:100%!important;
+    height:auto!important;
+    min-width:0!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    gap:14px!important;
+    padding:8px 4px 32px!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+    -webkit-overflow-scrolling:touch!important;
+    overscroll-behavior-y:contain!important;
+    touch-action:pan-y!important;
+  }
+
+  #loungeVoiceStage > .created-server-voice-tile,
+  #createdServerVoiceStage > .created-server-voice-tile,
+  .created-server-voice-call > .created-server-voice-stage > .created-server-voice-tile,
+  .created-server-voice-call > .created-server-voice-stage-mobile > .created-server-voice-tile,
+  #loungeVoiceStage > .created-server-screen-share-tile,
+  #createdServerVoiceStage > .created-server-screen-share-tile,
+  .created-server-voice-stage > .created-server-screen-share-tile,
+  .created-server-voice-stage-mobile > .created-server-screen-share-tile {
+    display:grid!important;
+    position:relative!important;
+    inset:auto!important;
+    top:auto!important;
+    right:auto!important;
+    bottom:auto!important;
+    left:auto!important;
+    float:none!important;
+    clear:both!important;
+    transform:none!important;
+    translate:none!important;
+    grid-column:1!important;
+    grid-row:auto!important;
+    order:0!important;
+    align-self:stretch!important;
+    justify-self:stretch!important;
+    flex:none!important;
+    flex-shrink:0!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    aspect-ratio:1/1!important;
+    margin:0!important;
+    z-index:auto!important;
+    box-sizing:border-box!important;
+    overflow:hidden!important;
+    contain:layout paint!important;
+    isolation:isolate!important;
+  }
+
+  #loungeVoiceStage > .created-server-voice-tile.dl-media-expanded,
+  #createdServerVoiceStage > .created-server-voice-tile.dl-media-expanded,
+  .created-server-voice-stage > .created-server-voice-tile.dl-media-expanded,
+  .created-server-voice-stage-mobile > .created-server-voice-tile.dl-media-expanded,
+  #loungeVoiceStage > .created-server-screen-share-tile.dl-media-expanded,
+  #createdServerVoiceStage > .created-server-screen-share-tile.dl-media-expanded {
+    grid-row:1!important;
+    order:-1!important;
+    aspect-ratio:auto!important;
+    height:min(54dvh,560px)!important;
+    min-height:min(44dvh,440px)!important;
+    max-height:min(54dvh,560px)!important;
+  }
+
+  #loungeVoiceStage > .dl-watch-voice-tile,
+  #createdServerVoiceStage > .dl-watch-voice-tile,
+  .created-server-voice-stage > .dl-watch-voice-tile,
+  .created-server-voice-stage-mobile > .dl-watch-voice-tile {
+    display:flex!important;
+    flex-direction:column!important;
+    grid-column:1!important;
+    grid-row:auto!important;
+    order:0!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    aspect-ratio:16/9!important;
+    margin:0!important;
+    position:relative!important;
+    inset:auto!important;
+    transform:none!important;
+    flex:none!important;
+    overflow:hidden!important;
+    box-sizing:border-box!important;
+  }
+
+  #loungeVoiceStage > .dl-watch-voice-tile.dl-media-expanded,
+  #createdServerVoiceStage > .dl-watch-voice-tile.dl-media-expanded,
+  .created-server-voice-stage > .dl-watch-voice-tile.dl-media-expanded,
+  .created-server-voice-stage-mobile > .dl-watch-voice-tile.dl-media-expanded {
+    grid-row:1!important;
+    order:-1!important;
+    aspect-ratio:auto!important;
+    height:min(54dvh,560px)!important;
+    min-height:min(44dvh,440px)!important;
+    max-height:min(54dvh,560px)!important;
+  }
+
+  /* Camera previews stay inside their owner's card instead of covering the
+     next participant card. */
+  .created-server-voice-tile > .created-server-embedded-video,
+  .created-server-voice-tile > .created-server-embedded-video video,
+  .created-server-voice-tile > video {
+    position:absolute!important;
+    inset:0!important;
+    width:100%!important;
+    height:100%!important;
+    max-width:100%!important;
+    max-height:100%!important;
+    object-fit:cover!important;
+    z-index:0!important;
+  }
+  .created-server-voice-tile > .created-server-voice-avatar,
+  .created-server-voice-tile > .created-server-voice-tile-footer {
+    position:relative!important;
+    z-index:1!important;
+  }
+}
