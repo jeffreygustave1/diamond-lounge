@@ -109,7 +109,7 @@
           try {
             const result = await signInWithPopup(auth, new GoogleAuthProvider());
             const profileRef=doc(db,"users",result.user.uid); const existing=await getDoc(profileRef);
-            if(!existing.exists()){await setDoc(profileRef,{uid:result.user.uid,displayName:result.user.displayName || "Member",createdAt:serverTimestamp()});}
+            if(!existing.exists()){await setDoc(profileRef,{uid:result.user.uid,displayName:result.user.displayName || "Member",createdAt:serverTimestamp(),messageHistoryStartAt:serverTimestamp()});}
             window.location.assign(postAuthDestination());
           } catch(e) { errorMessage.textContent = errors[e.code] || e.message || "Google sign-up could not be completed.";setAuthFlowBusy(false); }
         });
@@ -140,7 +140,8 @@
                 await setDoc(doc(db, "users", user.uid), {
                     uid: user.uid,
                     displayName: username,
-                    createdAt: serverTimestamp()
+                    createdAt: serverTimestamp(),
+                    messageHistoryStartAt: serverTimestamp()
                 });
 
                 window.location.assign(postAuthDestination());
