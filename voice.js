@@ -3484,16 +3484,30 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             className.startsWith("dl-aura-") || className.startsWith("dl-frame-")
         ).forEach(className => parts.avatar.classList.remove(className));
 
-        if (picture) {
+        // The official DIAMOND Lounge bot and anonymous Guest use the
+        // animated brand mark instead of a letter or a personal profile photo.
+        const isDiamondBrandCard =
+            member.uid === "diamond-lounge-member-bot" ||
+            String(name).trim().toLowerCase() === "guest";
+        if (isDiamondBrandCard) {
+            const image = document.createElement("img");
+            image.src = "/diamond.gif";
+            image.alt = "DIAMOND";
+            image.className = "created-server-voice-avatar-image dl-voice-brand-avatar";
+            parts.avatar.append(image);
+            parts.avatar.classList.add("is-diamond-brand-avatar");
+        } else if (picture) {
             const image = document.createElement("img");
             image.src = picture;
             image.alt = name + " avatar";
             image.className = "created-server-voice-avatar-image";
             parts.avatar.append(image);
+            parts.avatar.classList.remove("is-diamond-brand-avatar");
         } else {
             parts.avatar.textContent = preset.glyph;
             parts.avatar.style.background = preset.background;
             parts.avatar.style.color = preset.color;
+            parts.avatar.classList.remove("is-diamond-brand-avatar");
         }
 
         const cosmetics = profile.cosmetics && typeof profile.cosmetics === "object" ? profile.cosmetics : {};
