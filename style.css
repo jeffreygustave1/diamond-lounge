@@ -11429,3 +11429,15 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     object-fit: contain !important;
   }
 }
+
+
+/* Final laptop viewport fit: keep expanded member card and minimized cards
+   visible together. Desktop-only; intentionally does not alter card width. */
+@media (min-width: 901px) and (max-width: 1440px) {
+  .created-server-voice-stage.dl-media-stage-expanded > .dl-media-expanded {
+    box-sizing: border-box !important;
+    height: clamp(240px, calc(100dvh - 420px), 660px) !important;
+    min-height: clamp(240px, calc(100dvh - 420px), 660px) !important;
+    max-height: clamp(240px, calc(100dvh - 420px), 660px) !important;
+  }
+}
