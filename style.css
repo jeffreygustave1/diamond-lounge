@@ -11678,3 +11678,20 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     min-height:308px !important; max-height:308px !important;
   }
 }
+
+
+/* Server-owner pinned messages remain easy to identify in a new member's clean history. */
+.dl-server-pinned-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 8px 2px 0;
+  padding: 3px 8px;
+  border: 1px solid rgba(202, 166, 104, .42);
+  border-radius: 999px;
+  color: #d8bd8c;
+  background: rgba(202, 166, 104, .08);
+  font-size: 11px;
+  line-height: 1.3;
+}
+.dl-message-pin-button { margin-left: 6px; }
