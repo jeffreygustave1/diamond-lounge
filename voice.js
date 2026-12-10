@@ -3435,10 +3435,10 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             card.style.setProperty("width", "100%", "important");
             card.style.setProperty("min-width", "0", "important");
             card.style.setProperty("max-width", "100%", "important");
-            card.style.setProperty("height", card.classList.contains("dl-watch-voice-tile") ? "auto" : "min(88vw, 420px)", "important");
+            card.style.setProperty("height", card.classList.contains("dl-media-expanded") ? "min(54dvh, 560px)" : (card.classList.contains("dl-watch-voice-tile") ? "auto" : "min(88vw, 420px)"), "important");
             card.style.setProperty("min-height", "0", "important");
             card.style.setProperty("max-height", "none", "important");
-            card.style.setProperty("aspect-ratio", card.classList.contains("dl-watch-voice-tile") ? "16 / 9" : "1 / 1", "important");
+            card.style.setProperty("aspect-ratio", card.classList.contains("dl-media-expanded") ? "auto" : (card.classList.contains("dl-watch-voice-tile") ? "16 / 9" : "1 / 1"), "important");
             card.style.setProperty("margin", "0", "important");
             card.style.setProperty("grid-column", "auto", "important");
             card.style.setProperty("grid-row", "auto", "important");
@@ -3854,6 +3854,8 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
     renderStageMembers([...participants.values()]);
 
     return () => {
+        mobileVoiceLayoutObserver.disconnect();
+        window.removeEventListener("resize", applyMobileVoiceFlow);
         window.removeEventListener("diamond-voice-members-updated", rosterEvent);
         unsubscribe();
         tileCache.forEach(parts => parts.tile.remove());
