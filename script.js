@@ -1539,6 +1539,14 @@ function loadMessages(channelName) {
                 const data = entry.data();
                 if (isMessageVisibleAfterHistoryStart(entry, data)) channelEntries.push(entry);
             });
+            if (!channelEntries.length) {
+                const empty = document.createElement("p");
+                empty.className = "channel-empty";
+                empty.textContent = `This is the beginning of #${channelName}.`;
+                messagesElement.appendChild(empty);
+                return;
+            }
+
             channelEntries.sort((a, b) => {
                 const aTime = a.data().timestamp?.toMillis?.() ?? 0;
                 const bTime = b.data().timestamp?.toMillis?.() ?? 0;
