@@ -12835,3 +12835,147 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     right: 3px !important;
   }
 }
+
+
+/* =========================================================
+   DIAMOND LOUNGE — SITE-WIDE GOLD CLEAR-GLASS VOICE THEME
+   One consistent treatment for default + every created-server
+   voice room, on desktop and mobile. Overrides legacy white/blue.
+========================================================= */
+:root {
+  --dl-voice-glass-bg: linear-gradient(145deg, rgba(199,169,107,.105), rgba(255,255,255,.035) 48%, rgba(18,17,15,.34));
+  --dl-voice-glass-panel: linear-gradient(145deg, rgba(36,32,24,.74), rgba(16,16,17,.72) 58%, rgba(49,39,23,.62));
+  --dl-voice-glass-border: rgba(225,201,143,.48);
+  --dl-voice-glass-highlight: rgba(255,255,255,.13);
+}
+
+/* Shared call surfaces: never use the old white, flat black, or blue panels. */
+.created-server-voice-call,
+.dl-mobile-voice-call,
+#loungeVoiceCallView,
+#createdServerMessages.is-voice-call-view,
+#loungeView.is-voice-call {
+  color: var(--text, #f4f0e8) !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(199,169,107,.105), transparent 56%),
+    linear-gradient(145deg, rgba(27,25,21,.96), rgba(12,13,14,.97) 58%, rgba(29,25,19,.95)) !important;
+  border-color: rgba(225,201,143,.22) !important;
+}
+
+.created-server-voice-stage,
+.created-server-voice-stage-mobile,
+#loungeVoiceStage,
+#createdServerVoiceStage {
+  background: transparent !important;
+  color: #f4f0e8 !important;
+}
+
+/* Participant cards share the same clear champagne glass surface.
+   Keep live camera/screen video visible above the translucent background. */
+.created-server-voice-tile,
+.created-server-voice-call.is-screen-sharing .created-server-voice-tile,
+.created-server-voice-stage .created-server-voice-tile,
+.created-server-voice-stage-mobile .created-server-voice-tile {
+  background: var(--dl-voice-glass-bg), rgba(23,21,17,.68) !important;
+  border: 1px solid var(--dl-voice-glass-border) !important;
+  color: #f4f0e8 !important;
+  box-shadow: inset 0 1px 0 var(--dl-voice-glass-highlight), 0 8px 24px rgba(0,0,0,.22) !important;
+  backdrop-filter: blur(5px) saturate(118%) !important;
+  -webkit-backdrop-filter: blur(5px) saturate(118%) !important;
+}
+.created-server-voice-tile:hover,
+.created-server-voice-tile:focus-within {
+  border-color: rgba(241,218,165,.76) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 0 18px rgba(199,169,107,.13) !important;
+}
+.created-server-voice-tile-footer {
+  color: #f4f0e8 !important;
+}
+.created-server-voice-name-pill,
+.created-server-voice-badge {
+  border-color: rgba(225,201,143,.34) !important;
+  color: #f3e6c7 !important;
+}
+.created-server-voice-name-pill {
+  background: rgba(20,18,15,.66) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1) !important;
+  backdrop-filter: blur(5px) !important;
+  -webkit-backdrop-filter: blur(5px) !important;
+}
+.created-server-voice-empty,
+.created-server-voice-status,
+.created-server-voice-title {
+  color: #e7d7b4 !important;
+}
+
+/* The floating mobile voice connection/control panel is gold glass too.
+   This deliberately overrides the old bright-blue crystal panel variant. */
+.dl-mobile-voice-call .dl-mobile-voice-panel,
+.dl-mobile-voice-panel,
+.dl-mobile-voice-panel.dl-voice-theme-crystal-blue {
+  color: #f4f0e8 !important;
+  border: 1px solid rgba(225,201,143,.58) !important;
+  background: linear-gradient(145deg, rgba(43,37,27,.82), rgba(17,17,17,.88) 58%, rgba(48,38,23,.78)) !important;
+  box-shadow: 0 10px 32px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.15), 0 0 16px rgba(199,169,107,.13) !important;
+  backdrop-filter: blur(7px) saturate(125%) !important;
+  -webkit-backdrop-filter: blur(7px) saturate(125%) !important;
+}
+.dl-mobile-voice-panel .dl-mobile-voice-header {
+  border-bottom-color: rgba(225,201,143,.35) !important;
+}
+.dl-mobile-voice-panel .dl-mobile-voice-room,
+.dl-mobile-voice-panel .dl-mobile-voice-status,
+.dl-mobile-voice-panel .dl-mobile-voice-title {
+  color: #f1e3c2 !important;
+}
+.dl-mobile-voice-panel .dl-mobile-voice-orb {
+  border-color: rgba(225,201,143,.82) !important;
+  background: radial-gradient(circle at 35% 25%, rgba(199,169,107,.42), rgba(27,24,19,.9) 76%) !important;
+  box-shadow: 0 0 10px rgba(199,169,107,.22), inset 0 0 10px rgba(225,201,143,.16) !important;
+}
+.dl-mobile-voice-panel button,
+.created-server-voice-call .created-server-voice-toolbar button,
+.created-server-voice-call .voice-control {
+  border-color: rgba(225,201,143,.34) !important;
+  background: rgba(199,169,107,.085) !important;
+  color: #f0e2c2 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.075) !important;
+}
+.dl-mobile-voice-panel button:hover,
+.created-server-voice-call .created-server-voice-toolbar button:hover,
+.created-server-voice-call .voice-control:hover:not(:disabled) {
+  border-color: rgba(241,218,165,.72) !important;
+  background: rgba(199,169,107,.18) !important;
+  color: #fff2d3 !important;
+}
+
+/* Voice text/chat surfaces and invite/settings popovers use the same theme. */
+.created-server-voice-chat-log,
+.created-server-voice-chat,
+.created-server-voice-chat-panel,
+.created-server-voice-settings,
+.created-server-voice-invite,
+.dl-voice-chat-panel,
+.dl-voice-settings-panel,
+.dl-voice-invite-panel,
+.dl-voice-popover {
+  color: #f4f0e8 !important;
+  background: var(--dl-voice-glass-panel) !important;
+  border-color: rgba(225,201,143,.38) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 12px 30px rgba(0,0,0,.24) !important;
+  backdrop-filter: blur(5px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(5px) saturate(120%) !important;
+}
+.created-server-voice-call input,
+.created-server-voice-call textarea,
+.created-server-voice-call select,
+.dl-mobile-voice-panel input,
+.dl-mobile-voice-panel select {
+  color: #f4f0e8 !important;
+  background: rgba(255,255,255,.045) !important;
+  border-color: rgba(225,201,143,.32) !important;
+}
+.created-server-voice-call input::placeholder,
+.created-server-voice-call textarea::placeholder {
+  color: rgba(232,218,190,.52) !important;
+}
