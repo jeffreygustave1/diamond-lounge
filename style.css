@@ -11404,17 +11404,17 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
 }
 
 
-/* LAPTOPS: preserve the desktop expanded-card proportions while fitting the
-   available stage width. This breakpoint cannot affect mobile or wide desktop. */
+/* LAPTOPS: fit the expanded card to the available browser viewport height.
+   Keep the card full-width in its stage; cap at desktop height and leave room
+   for the channel header and voice connection controls. Mobile and wide desktop
+   use their own rules and are intentionally unaffected. */
 @media (min-width: 901px) and (max-width: 1440px) {
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile) {
-    container-type: inline-size !important;
-  }
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-media-expanded {
-    height: clamp(420px, 41.6cqi, 900px) !important;
-    min-height: clamp(420px, 41.6cqi, 900px) !important;
-    max-height: clamp(420px, 41.6cqi, 900px) !important;
-    flex-basis: 100% !important;
+    box-sizing: border-box !important;
+    height: clamp(280px, calc(100dvh - 300px), 900px) !important;
+    min-height: clamp(280px, calc(100dvh - 300px), 900px) !important;
+    max-height: clamp(280px, calc(100dvh - 300px), 900px) !important;
+    flex: 0 0 100% !important;
     width: 100% !important;
     max-width: 100% !important;
   }
