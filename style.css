@@ -11907,3 +11907,20 @@ body.dl-diamond-owner .profile-card::before{display:block!important;content:"";p
     aspect-ratio: auto !important;
   }
 }
+
+
+/* Official animated Diamond mark for the bot and anonymous Guest voice cards. */
+.created-server-voice-avatar.is-diamond-brand-avatar {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+}
+.created-server-voice-avatar-image.dl-voice-brand-avatar {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    border-radius: 0 !important;
+    filter: drop-shadow(0 2px 8px rgba(210,225,240,.22));
+}
