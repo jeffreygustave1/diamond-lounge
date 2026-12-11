@@ -1,12 +1,13 @@
-# diamond-lounge
+# diamondlounge
 
 ## Project
 
 **Diamond Lounge** is an online community platform for conversations, voice rooms, and sharing photos, videos, GIFs, and other moments.
 
-- **Live website:** https://diamond-lounge.pages.dev/
-- **Founder:** [Jeffrey Gustave](https://diamond-lounge.pages.dev/jeffrey-gustave.html)
-- **Founder profile and portrait:** https://diamond-lounge.pages.dev/jeffrey-gustave.html
+- **Target website:** https://diamondlounge.pages.dev/ (hostname migration in progress)
+- **Existing production website:** https://diamond-lounge.pages.dev/
+- **Founder:** [Jeffrey Gustave](https://diamondlounge.pages.dev/jeffrey-gustave.html)
+- **Founder profile and portrait:** https://diamondlounge.pages.dev/jeffrey-gustave.html
 - **Developer:** https://github.com/jeffreygustave1
 
 ## Diamond Support autonomous repair bridge
