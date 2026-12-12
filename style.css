@@ -13432,3 +13432,23 @@ form.dm-message-box.dl-discord-composer > .dl-composer-tools {
     object-fit: contain !important;
     transform: none !important;
 }
+
+/* Animated Diamond fallback in the two requested member-avatar locations. */
+.voice-row-member-avatar.is-diamond-brand-avatar img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    transform: scale(1.35) !important;
+    transform-origin: center center !important;
+}
+.dl-dm-profile-avatar.is-diamond-brand-avatar {
+    overflow: hidden !important;
+}
+.dl-dm-profile-avatar .dl-dm-profile-brand-avatar {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    transform: scale(1.12) !important;
+    transform-origin: center center !important;
+}
