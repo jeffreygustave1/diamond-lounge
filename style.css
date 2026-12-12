@@ -13354,11 +13354,29 @@ form.dm-message-box.dl-discord-composer > .dl-composer-tools {
   }
 }
 
-/* LAPTOP ONLY — when any voice card is expanded, keep the Watch tile
-   at 220×460 even though Watch itself remains minimized. Mobile and wide
-   desktop are intentionally excluded. */
+/* LAPTOP ONLY — reserve a real 220px grid track for Watch beside the
+   expanded member card. The 901–1440px scope excludes mobile and wide desktop. */
 @media (min-width: 901px) and (max-width: 1440px) {
-  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-watch-voice-tile,
+  #loungeVoiceStage.dl-media-stage-expanded,
+  #createdServerVoiceStage.dl-media-stage-expanded,
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded {
+    grid-template-columns: minmax(0, 1fr) 220px !important;
+    grid-auto-rows: minmax(460px, auto) !important;
+    align-content: start !important;
+    justify-items: stretch !important;
+  }
+
+  #loungeVoiceStage.dl-media-stage-expanded > .created-server-voice-tile.dl-media-expanded,
+  #createdServerVoiceStage.dl-media-stage-expanded > .created-server-voice-tile.dl-media-expanded,
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .created-server-voice-tile.dl-media-expanded {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  #loungeVoiceStage.dl-media-stage-expanded > .dl-watch-voice-tile,
+  #createdServerVoiceStage.dl-media-stage-expanded > .dl-watch-voice-tile,
   .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-watch-voice-tile {
     box-sizing: border-box !important;
     display: flex !important;
@@ -13369,10 +13387,11 @@ form.dm-message-box.dl-discord-composer > .dl-composer-tools {
     height: 460px !important;
     min-height: 460px !important;
     max-height: 460px !important;
-    grid-column: auto !important;
-    grid-row: auto !important;
+    grid-column: 2 !important;
+    grid-row: 1 !important;
     justify-self: start !important;
     align-self: start !important;
     aspect-ratio: auto !important;
+    margin: 0 !important;
   }
 }
