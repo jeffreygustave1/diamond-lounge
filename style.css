@@ -13448,8 +13448,11 @@ form.dm-message-box.dl-discord-composer > .dl-composer-tools {
     display: block !important;
     width: 100% !important;
     height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
     object-fit: cover !important;
-    transform: scale(1.12) !important;
+    border-radius: 50% !important;
+    transform: scale(1.35) !important;
     transform-origin: center center !important;
 }
 
