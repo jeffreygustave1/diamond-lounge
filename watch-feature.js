@@ -274,22 +274,29 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     "gap": "6px"
   };
   const laptopExpandedWatchTileStyles = {
+    "box-sizing": "border-box",
     "aspect-ratio": "auto",
+    "display": "flex",
     "flex": "0 0 220px",
     "width": "220px",
     "min-width": "220px",
     "max-width": "220px",
     "height": "460px",
     "min-height": "460px",
-    "max-height": "460px"
+    "max-height": "460px",
+    "grid-column": "auto",
+    "grid-row": "auto",
+    "justify-self": "start",
+    "align-self": "start"
   };
 
   function applyResponsiveWatchTileSizing(tile) {
     if (!tile) return;
     const desktop = window.matchMedia("(min-width: 901px)").matches;
+    const stage = tile.closest("#loungeVoiceStage, .created-server-voice-stage:not(.created-server-voice-stage-mobile)");
     const laptopExpandedStage =
       window.matchMedia("(min-width: 901px) and (max-width: 1440px)").matches &&
-      tile.parentElement?.classList.contains("dl-media-stage-expanded");
+      !!stage?.classList.contains("dl-media-stage-expanded");
 
     if (laptopExpandedStage) {
       Object.entries(laptopExpandedWatchTileStyles).forEach(([property, value]) =>
@@ -313,31 +320,25 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
   }
 
   function syncResponsiveWatchTileSizing() {
-    document.querySelectorAll(
-      ".created-server-voice-stage > .dl-watch-voice-tile, " +
-      ".created-server-voice-stage-mobile > .dl-watch-voice-tile"
-    ).forEach(applyResponsiveWatchTileSizing);
+    document.querySelectorAll(".dl-watch-voice-tile").forEach(applyResponsiveWatchTileSizing);
   }
 
   window.addEventListener("diamond-media-expanded-change", syncResponsiveWatchTileSizing);
   window.addEventListener("resize", () => {
-    requestAnimationFrame(syncResponsiveWatchTileSizing);
+    syncResponsiveWatchTileSizing();
     syncOwnControlsForViewport();
   }, { passive: true });
 
-  // The voice stage can expand by changing its class without dispatching the
-  // custom event above. Observe that real DOM state so Watch sizing always
-  // follows the stage, including when the stage is already expanded at load.
-  const watchStageObserver = new MutationObserver(() => {
-    requestAnimationFrame(syncResponsiveWatchTileSizing);
-  });
+  // Run synchronously when the stage class or Watch tile DOM changes. This
+  // prevents a later render pass from leaving the old 293px inline height.
+  const watchStageObserver = new MutationObserver(syncResponsiveWatchTileSizing);
   watchStageObserver.observe(document.documentElement, {
     subtree: true,
     childList: true,
     attributes: true,
     attributeFilter: ["class"]
   });
-  requestAnimationFrame(syncResponsiveWatchTileSizing);
+  syncResponsiveWatchTileSizing();
 
   function mountOwnTile() {
     if (!ownTile) {
