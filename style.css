@@ -13269,3 +13269,72 @@ form.dl-discord-composer > .dl-composer-left-add {
   .created-server-voice-identity-stack { align-items: stretch !important; }
   .created-server-voice-tags .created-server-voice-badge { max-width: 100% !important; }
 }
+
+
+/* MESSAGE COMPOSER REPAIR — keep attachment on the left, text in the middle,
+   and the existing GIF/sticker/emoji controls grouped on the right. */
+form.message-box.dl-discord-composer,
+form.dm-message-box.dl-discord-composer {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+}
+form.message-box.dl-discord-composer > .dl-composer-left-add,
+form.dm-message-box.dl-discord-composer > .dl-composer-left-add {
+  order: 0 !important;
+  flex: 0 0 30px !important;
+  width: 30px !important;
+  min-width: 30px !important;
+  margin: 0 !important;
+}
+form.message-box.dl-discord-composer > input[type="text"],
+form.dm-message-box.dl-discord-composer > input[type="text"] {
+  order: 1 !important;
+  flex: 1 1 0% !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+form.message-box.dl-discord-composer > .dl-composer-tools,
+form.dm-message-box.dl-discord-composer > .dl-composer-tools {
+  order: 2 !important;
+  display: flex !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: max-content !important;
+  margin-left: auto !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+}
+@media (max-width: 900px) {
+  form.message-box.dl-discord-composer,
+  form.dm-message-box.dl-discord-composer {
+    flex-wrap: nowrap !important;
+    gap: 5px !important;
+  }
+  form.message-box.dl-discord-composer > .dl-composer-tools,
+  form.dm-message-box.dl-discord-composer > .dl-composer-tools {
+    order: 2 !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: max-content !important;
+    margin-left: auto !important;
+    justify-content: flex-end !important;
+  }
+  form.message-box.dl-discord-composer > .dl-composer-left-add,
+  form.dm-message-box.dl-discord-composer > .dl-composer-left-add {
+    order: 0 !important;
+    flex: 0 0 28px !important;
+    width: 28px !important;
+    min-width: 28px !important;
+  }
+  form.message-box.dl-discord-composer > input[type="text"],
+  form.dm-message-box.dl-discord-composer > input[type="text"] {
+    order: 1 !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+  }
+}
