@@ -13340,17 +13340,16 @@ form.dm-message-box.dl-discord-composer > .dl-composer-tools {
 }
 
 
-/* LAPTOP CONSOLE — expanded voice/media card is exactly 460px tall.
-   Use descendant selectors because the expanded tile can be nested inside
-   stage wrappers; leave minimized cards, card width, >1440px desktop, and
-   mobile (<=900px) layouts unchanged. */
+/* LAPTOP CONSOLE — expanded voice/media card is exactly 600px tall.
+   Apply to the expanded tile itself (without relying on aria-expanded, which
+   is not consistently present). Keep width and mobile (<=900px) unchanged. */
 @media (min-width: 901px) and (max-width: 1440px) {
-  #loungeVoiceStage.dl-media-stage-expanded .created-server-voice-tile.dl-media-expanded[aria-expanded="true"],
-  #createdServerVoiceStage.dl-media-stage-expanded .created-server-voice-tile.dl-media-expanded[aria-expanded="true"],
-  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded .created-server-voice-tile.dl-media-expanded[aria-expanded="true"] {
+  #loungeVoiceStage.dl-media-stage-expanded .created-server-voice-tile.dl-media-expanded,
+  #createdServerVoiceStage.dl-media-stage-expanded .created-server-voice-tile.dl-media-expanded,
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded .created-server-voice-tile.dl-media-expanded {
     box-sizing: border-box !important;
-    height: 460px !important;
-    min-height: 460px !important;
-    max-height: 460px !important;
+    height: 600px !important;
+    min-height: 600px !important;
+    max-height: 600px !important;
   }
 }
