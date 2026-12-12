@@ -325,6 +325,20 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     syncOwnControlsForViewport();
   }, { passive: true });
 
+  // The voice stage can expand by changing its class without dispatching the
+  // custom event above. Observe that real DOM state so Watch sizing always
+  // follows the stage, including when the stage is already expanded at load.
+  const watchStageObserver = new MutationObserver(() => {
+    requestAnimationFrame(syncResponsiveWatchTileSizing);
+  });
+  watchStageObserver.observe(document.documentElement, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["class"]
+  });
+  requestAnimationFrame(syncResponsiveWatchTileSizing);
+
   function mountOwnTile() {
     if (!ownTile) {
       ownTile = makeTile("Your Watch", !ownShared);
