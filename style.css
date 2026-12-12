@@ -13452,3 +13452,39 @@ form.dm-message-box.dl-discord-composer > .dl-composer-tools {
     transform: scale(1.12) !important;
     transform-origin: center center !important;
 }
+
+/* Diamond GIF sizing: mini voice members match their photo avatars; live voice tiles use scale 8. */
+/* Small avatar beneath each voice-channel name: stay inside the portrait circle. */
+.voice-row-member-avatar.is-diamond-brand-avatar,
+.created-server-voice-sidebar-member.is-diamond-brand-avatar {
+    overflow: hidden !important;
+    border-radius: 50% !important;
+}
+.voice-row-member-avatar.is-diamond-brand-avatar img,
+.created-server-voice-sidebar-member.is-diamond-brand-avatar img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    transform: scale(1.5) !important;
+    transform-origin: center center !important;
+}
+/* Joined voice-chat member tile: restore scale 8 inside its 66px avatar frame. */
+.created-server-voice-tile .created-server-voice-avatar.is-diamond-brand-avatar {
+    position: relative !important;
+    width: 66px !important;
+    height: 66px !important;
+    inset: auto !important;
+    overflow: hidden !important;
+    border-radius: 50% !important;
+}
+.created-server-voice-tile .created-server-voice-avatar-image.dl-voice-brand-avatar {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    border-radius: 50% !important;
+    transform: scale(8) !important;
+    transform-origin: center center !important;
+}
