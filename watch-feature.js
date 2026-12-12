@@ -293,10 +293,13 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
   function applyResponsiveWatchTileSizing(tile) {
     if (!tile) return;
     const desktop = window.matchMedia("(min-width: 901px)").matches;
-    const stage = tile.closest("#loungeVoiceStage, .created-server-voice-stage:not(.created-server-voice-stage-mobile)");
+    // Detect the expanded stage from the tile's actual ancestor. This is
+    // deliberately independent of the stage ID and works for both voice views.
+    const expandedStage = tile.closest(".dl-media-stage-expanded");
     const laptopExpandedStage =
       window.matchMedia("(min-width: 901px) and (max-width: 1440px)").matches &&
-      !!stage?.classList.contains("dl-media-stage-expanded");
+      !!expandedStage &&
+      !expandedStage.classList.contains("created-server-voice-stage-mobile");
 
     if (laptopExpandedStage) {
       Object.entries(laptopExpandedWatchTileStyles).forEach(([property, value]) =>
