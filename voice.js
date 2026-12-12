@@ -367,6 +367,23 @@ const VOICE_COSMETIC_BADGE_SYMBOLS = {
     artist: "❖", explorer: "⌖", builder: "⚒", bookworm: "▤", bloom: "✿",
     frost: "❄", flame: "♨", crown: "♛", moon: "☾", crystal: "◇"
 };
+function getVoiceProfilePicture(profile = {}) {
+    const candidates = [
+        profile.picture, profile.photoURL, profile.photoUrl, profile.avatarURL,
+        profile.avatarUrl, profile.profilePictureUrl, profile.profileImageUrl,
+        profile.profilePicture, profile.profileImage, profile.photo
+    ];
+    return candidates.find(value => typeof value === "string" && /^(https?:|data:image\/|blob:)/i.test(value.trim()))?.trim() || "";
+}
+
+function createVoiceAvatarImage(url, alt = "") {
+    const image = document.createElement("img");
+    image.src = url;
+    image.alt = alt;
+    image.className = "created-server-voice-avatar-image";
+    return image;
+}
+
 function applyVoiceAvatarCosmetics(element, cosmetics) {
     if (!element) return;
     const c = cosmetics && typeof cosmetics === "object" ? cosmetics : {};
@@ -420,26 +437,10 @@ function renderVoiceRowMiniMembers(row, members) {
         }
         profilePromise.then(profile => {
             if (!avatar.isConnected) return;
-            if (typeof profile.picture === "string" && profile.picture) {
-                avatar.replaceChildren();
-                const image = document.createElement("img");
-                image.src = profile.picture;
-                image.alt = "";
-                avatar.append(image);
-            } else {
-                const colors = {
-                    gold: ["#c7a96b", "#1a1610", "G"],
-                    silver: ["#c9ccd2", "#191a1d", "S"],
-                    emerald: ["#4f8a63", "#eef7f0", "E"],
-                    ruby: ["#a5535a", "#fbeeee", "R"],
-                    royal: ["#5a5fa5", "#eeeffb", "V"],
-                    diamond: ["#2b2924", "#e1c98f", "✦"]
-                };
-                const preset = colors[profile.avatar] || colors.diamond;
-                avatar.style.background = preset[0];
-                avatar.style.color = preset[1];
-                avatar.textContent = preset[2];
-            }
+            const picture = getVoiceProfilePicture(profile);
+            avatar.replaceChildren(createVoiceAvatarImage(picture || "/diamond.gif", picture ? "" : "DIAMOND"));
+            avatar.classList.toggle("is-diamond-brand-avatar", !picture);
+            if (!picture) avatar.style.background = "transparent";
             applyVoiceAvatarCosmetics(avatar, profile.cosmetics);
             const cosmeticBadges = Array.isArray(profile.cosmetics?.badges)
                 ? profile.cosmetics.badges.filter(id => VOICE_COSMETIC_BADGE_SYMBOLS[id]).slice(0, 3)
@@ -3293,26 +3294,10 @@ window.diamondWatchCreatedVoiceSidebarRoom = (customRoomId, strip) => {
                     const displayName = profile.displayName || member.name || "Member";
                     label.textContent = displayName;
                     avatar.title = displayName;
-                    if (typeof profile.picture === "string" && profile.picture) {
-                        avatar.replaceChildren();
-                        const image = document.createElement("img");
-                        image.src = profile.picture;
-                        image.alt = "";
-                        avatar.append(image);
-                    } else {
-                        const styles = {
-                            diamond: ["#2b2924", "#e1c98f", "✦"],
-                            gold: ["#c7a96b", "#1a1610", "G"],
-                            silver: ["#c9ccd2", "#191a1d", "S"],
-                            emerald: ["#4f8a63", "#eef7f0", "E"],
-                            ruby: ["#a5535a", "#fbeeee", "R"],
-                            royal: ["#5a5fa5", "#eeeffb", "V"]
-                        };
-                        const style = styles[profile.avatar] || styles.diamond;
-                        avatar.style.background = style[0];
-                        avatar.style.color = style[1];
-                        avatar.textContent = style[2];
-                    }
+                    const picture = getVoiceProfilePicture(profile);
+                    avatar.replaceChildren(createVoiceAvatarImage(picture || "/diamond.gif", picture ? "" : "DIAMOND"));
+                    avatar.classList.toggle("is-diamond-brand-avatar", !picture);
+                    if (!picture) avatar.style.background = "transparent";
                     applyVoiceAvatarCosmetics(avatar, profile.cosmetics);
                 });
             });
@@ -3542,7 +3527,7 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
         parts.name.textContent = name;
 
         const preset = avatarPresets[profile.avatar] || avatarPresets.diamond;
-        const picture = typeof profile.picture === "string" ? profile.picture : "";
+        const picture = getVoiceProfilePicture(profile);
         const uidText = String(member.uid || name);
         const uidHash = [...uidText].reduce((value, character) => value + character.charCodeAt(0), 0);
         const fallbackTone = cardColors[uidHash % cardColors.length];
@@ -3560,30 +3545,20 @@ window.diamondWatchCreatedVoiceRoom = (customRoomId, stage, audience, context = 
             className.startsWith("dl-aura-") || className.startsWith("dl-frame-")
         ).forEach(className => parts.avatar.classList.remove(className));
 
-        // The official DIAMOND Lounge bot and anonymous Guest use the
-        // animated brand mark instead of a letter or a personal profile photo.
+        // Use the member's uploaded/custom image when present. Otherwise,
+        // use the animated Diamond brand GIF instead of a preset letter/glyph.
         const isDiamondBrandCard =
             member.uid === "diamond-lounge-member-bot" ||
             String(name).trim().toLowerCase() === "guest";
-        if (isDiamondBrandCard) {
-            const image = document.createElement("img");
-            image.src = "/diamond.gif";
-            image.alt = "DIAMOND";
-            image.className = "created-server-voice-avatar-image dl-voice-brand-avatar";
-            parts.avatar.append(image);
-            parts.avatar.classList.add("is-diamond-brand-avatar");
-        } else if (picture) {
-            const image = document.createElement("img");
-            image.src = picture;
-            image.alt = name + " avatar";
-            image.className = "created-server-voice-avatar-image";
-            parts.avatar.append(image);
+        if (picture) {
+            parts.avatar.append(createVoiceAvatarImage(picture, name + " avatar"));
             parts.avatar.classList.remove("is-diamond-brand-avatar");
         } else {
-            parts.avatar.textContent = preset.glyph;
-            parts.avatar.style.background = preset.background;
-            parts.avatar.style.color = preset.color;
-            parts.avatar.classList.remove("is-diamond-brand-avatar");
+            const image = createVoiceAvatarImage("/diamond.gif", isDiamondBrandCard ? "DIAMOND" : name + " avatar");
+            image.classList.add("dl-voice-brand-avatar");
+            parts.avatar.append(image);
+            parts.avatar.classList.add("is-diamond-brand-avatar");
+            parts.avatar.style.background = "transparent";
         }
 
         const cosmetics = profile.cosmetics && typeof profile.cosmetics === "object" ? profile.cosmetics : {};
