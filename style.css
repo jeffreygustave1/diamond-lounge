@@ -13395,3 +13395,17 @@ form.dm-message-box.dl-discord-composer > .dl-composer-tools {
     margin: 0 !important;
   }
 }
+
+/* Scale the no-photo Diamond GIF only inside live joined-voice member cards.
+   Clip the enlarged animation to the avatar frame so it never spills outside the card. */
+#loungeVoiceStage .created-server-voice-tile .created-server-voice-avatar.is-diamond-brand-avatar,
+.created-server-voice-stage .created-server-voice-tile .created-server-voice-avatar.is-diamond-brand-avatar,
+.created-server-voice-stage-mobile .created-server-voice-tile .created-server-voice-avatar.is-diamond-brand-avatar {
+    overflow: hidden !important;
+}
+#loungeVoiceStage .created-server-voice-tile .created-server-voice-avatar-image.dl-voice-brand-avatar,
+.created-server-voice-stage .created-server-voice-tile .created-server-voice-avatar-image.dl-voice-brand-avatar,
+.created-server-voice-stage-mobile .created-server-voice-tile .created-server-voice-avatar-image.dl-voice-brand-avatar {
+    transform: scale(16) !important;
+    transform-origin: center center !important;
+}
