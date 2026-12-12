@@ -13424,3 +13424,26 @@ form.dm-message-box.dl-discord-composer > .dl-composer-tools {
     transform: scale(8) !important;
     transform-origin: center center !important;
 }
+
+/* Make the Diamond fallback in the small voice-channel member strip
+   visually fill the same 20px portrait circle as a member photo. */
+.voice-row-member-avatar.is-diamond-brand-avatar {
+    overflow: hidden !important;
+}
+.voice-row-member-avatar.is-diamond-brand-avatar img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    transform: scale(1.45) !important;
+    transform-origin: center center !important;
+}
+.created-server-voice-sidebar-member.is-diamond-brand-avatar img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    transform: scale(1.45) !important;
+    transform-origin: center center !important;
+}
