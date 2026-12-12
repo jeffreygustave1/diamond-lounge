@@ -13353,3 +13353,20 @@ form.dm-message-box.dl-discord-composer > .dl-composer-tools {
     max-height: 600px !important;
   }
 }
+
+/* LAPTOP ONLY — expanded Watch card sizing verified at 982px: 220×460.
+   The expanded member card remains 600px; mobile and large desktop are untouched. */
+@media (min-width: 901px) and (max-width: 1440px) {
+  #loungeVoiceStage#loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded
+  > .created-server-voice-tile.dl-watch-voice-tile.dl-media-expanded[aria-expanded="true"] {
+    box-sizing: border-box !important;
+    flex: 0 0 220px !important;
+    width: 220px !important;
+    min-width: 220px !important;
+    max-width: 220px !important;
+    height: 460px !important;
+    min-height: 460px !important;
+    max-height: 460px !important;
+    aspect-ratio: auto !important;
+  }
+}
