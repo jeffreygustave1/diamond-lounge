@@ -2191,7 +2191,13 @@ async function openDmMemberProfile(member) {
             });
             addAction("View Full Picture", viewPhoto, "subtle");
         } else {
-            avatar.textContent = String(member.displayName || "M").trim().slice(0, 1).toUpperCase();
+            const image = document.createElement("img");
+            image.src = "/diamond.gif";
+            image.alt = "DIAMOND";
+            image.className = "dl-dm-profile-brand-avatar";
+            image.draggable = false;
+            avatar.replaceChildren(image);
+            avatar.classList.add("is-diamond-brand-avatar");
         }
         name.textContent = String(data.fullName || data.displayName || member.fullName || member.displayName || "Member");
         const username = String(data.username || data.handle || member.username || "").trim();
