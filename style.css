@@ -13354,12 +13354,14 @@ form.dm-message-box.dl-discord-composer > .dl-composer-tools {
   }
 }
 
-/* LAPTOP ONLY — expanded Watch card sizing verified at 982px: 220×460.
-   The expanded member card remains 600px; mobile and large desktop are untouched. */
+/* LAPTOP ONLY — when any voice card is expanded, keep the Watch tile
+   at 220×460 even though Watch itself remains minimized. Mobile and wide
+   desktop are intentionally excluded. */
 @media (min-width: 901px) and (max-width: 1440px) {
-  #loungeVoiceStage#loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded
-  > .created-server-voice-tile.dl-watch-voice-tile.dl-media-expanded[aria-expanded="true"] {
+  #loungeVoiceStage.created-server-voice-stage.dl-media-stage-expanded > .dl-watch-voice-tile,
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded > .dl-watch-voice-tile {
     box-sizing: border-box !important;
+    display: flex !important;
     flex: 0 0 220px !important;
     width: 220px !important;
     min-width: 220px !important;
@@ -13367,6 +13369,10 @@ form.dm-message-box.dl-discord-composer > .dl-composer-tools {
     height: 460px !important;
     min-height: 460px !important;
     max-height: 460px !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    justify-self: start !important;
+    align-self: start !important;
     aspect-ratio: auto !important;
   }
 }
