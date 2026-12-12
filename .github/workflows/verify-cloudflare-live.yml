@@ -1,0 +1,49 @@
+name: Verify Cloudflare Pages production assets
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-production-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Wait for and verify the live Cloudflare assets
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          DASHBOARD_URL="https://diamond-lounge.pages.dev/dashboard"
+          JS_URL="https://diamond-lounge.pages.dev/watch-feature.js?v=69"
+          CSS_URL="https://diamond-lounge.pages.dev/style.css?v=306"
+
+          for attempt in {1..30}; do
+            echo "Checking production deployment (attempt ${attempt}/30)..."
+
+            dashboard="$(curl -fsSL --max-time 20 "$DASHBOARD_URL" || true)"
+            if grep -Fq 'watch-feature.js?v=69' <<<"$dashboard" &&
+               grep -Fq 'style.css?v=306' <<<"$dashboard"; then
+
+              js="$(curl -fsSL --max-time 20 "$JS_URL" || true)"
+              css="$(curl -fsSL --max-time 20 "$CSS_URL" || true)"
+
+              if grep -Fq 'tile.closest(".dl-media-stage-expanded")' <<<"$js" &&
+                 grep -Fq 'grid-template-columns: minmax(0, 1fr) 220px' <<<"$css"; then
+                echo "PASS: Cloudflare production serves the updated dashboard, Watch script, and laptop grid CSS."
+                echo "Verified: $JS_URL"
+                echo "Verified: $CSS_URL"
+                exit 0
+              fi
+            fi
+
+            sleep 20
+          done
+
+          echo "::error::Cloudflare production did not serve all expected updated assets within 10 minutes."
+          exit 1
