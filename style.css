@@ -13338,3 +13338,19 @@ form.dm-message-box.dl-discord-composer > .dl-composer-tools {
     min-width: 0 !important;
   }
 }
+
+
+/* LAPTOP CONSOLE — expanded voice/media card is exactly 460px tall.
+   Use descendant selectors because the expanded tile can be nested inside
+   stage wrappers; leave minimized cards, card width, >1440px desktop, and
+   mobile (<=900px) layouts unchanged. */
+@media (min-width: 901px) and (max-width: 1440px) {
+  #loungeVoiceStage.dl-media-stage-expanded .created-server-voice-tile.dl-media-expanded[aria-expanded="true"],
+  #createdServerVoiceStage.dl-media-stage-expanded .created-server-voice-tile.dl-media-expanded[aria-expanded="true"],
+  .created-server-voice-stage:not(.created-server-voice-stage-mobile).dl-media-stage-expanded .created-server-voice-tile.dl-media-expanded[aria-expanded="true"] {
+    box-sizing: border-box !important;
+    height: 460px !important;
+    min-height: 460px !important;
+    max-height: 460px !important;
+  }
+}
