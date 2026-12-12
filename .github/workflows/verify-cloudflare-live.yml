@@ -22,6 +22,7 @@ jobs:
           DASHBOARD_URL="https://diamond-lounge.pages.dev/dashboard"
           JS_URL="https://diamond-lounge.pages.dev/watch-feature.js?v=69"
           CSS_URL="https://diamond-lounge.pages.dev/style.css?v=306"
+          VOICE_URL="https://diamond-lounge.pages.dev/voice.js?v=124"
 
           for attempt in {1..30}; do
             echo "Checking production deployment (attempt ${attempt}/30)..."
@@ -32,12 +33,16 @@ jobs:
 
               js="$(curl -fsSL --max-time 20 "$JS_URL" || true)"
               css="$(curl -fsSL --max-time 20 "$CSS_URL" || true)"
+              voice="$(curl -fsSL --max-time 20 "$VOICE_URL" || true)"
 
               if grep -Fq 'tile.closest(".dl-media-stage-expanded")' <<<"$js" &&
-                 grep -Fq 'grid-template-columns: minmax(0, 1fr) 220px' <<<"$css"; then
-                echo "PASS: Cloudflare production serves the updated dashboard, Watch script, and laptop grid CSS."
+                 grep -Fq 'grid-template-columns: minmax(0, 1fr) 220px' <<<"$css" &&
+                 grep -Fq 'function getVoiceProfilePicture' <<<"$voice" &&
+                 grep -Fq 'createVoiceAvatarImage("/diamond.gif"' <<<"$voice"; then
+                echo "PASS: Cloudflare production serves the updated dashboard, Watch script, laptop grid CSS, and animated member-avatar fallback."
                 echo "Verified: $JS_URL"
                 echo "Verified: $CSS_URL"
+                echo "Verified: $VOICE_URL"
                 exit 0
               fi
             fi
