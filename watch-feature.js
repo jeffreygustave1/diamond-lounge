@@ -260,8 +260,8 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     });
   }
 
-  // Apply the same verified console-preview sizing directly to each desktop
-  // Watch tile so later stylesheet rules cannot restore the square card.
+  // Keep the normal desktop Watch card compact, but give it the verified
+  // 220×460 layout when the laptop voice stage (not the tile itself) expands.
   const desktopWatchTileStyles = {
     "aspect-ratio": "auto",
     "height": "293px",
@@ -273,10 +273,35 @@ import { doc, collection, setDoc, addDoc, deleteDoc, updateDoc, arrayUnion, onSn
     "padding": "8px",
     "gap": "6px"
   };
+  const laptopExpandedWatchTileStyles = {
+    "aspect-ratio": "auto",
+    "flex": "0 0 220px",
+    "width": "220px",
+    "min-width": "220px",
+    "max-width": "220px",
+    "height": "460px",
+    "min-height": "460px",
+    "max-height": "460px"
+  };
 
   function applyResponsiveWatchTileSizing(tile) {
     if (!tile) return;
     const desktop = window.matchMedia("(min-width: 901px)").matches;
+    const laptopExpandedStage =
+      window.matchMedia("(min-width: 901px) and (max-width: 1440px)").matches &&
+      tile.parentElement?.classList.contains("dl-media-stage-expanded");
+
+    if (laptopExpandedStage) {
+      Object.entries(laptopExpandedWatchTileStyles).forEach(([property, value]) =>
+        tile.style.setProperty(property, value, "important")
+      );
+      return;
+    }
+
+    Object.keys(laptopExpandedWatchTileStyles).forEach(property =>
+      tile.style.removeProperty(property)
+    );
+
     if (desktop && tile.classList.contains("dl-media-expanded")) {
       Object.keys(desktopWatchTileStyles).forEach(property => tile.style.removeProperty(property));
       return;
