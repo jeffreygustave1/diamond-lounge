@@ -13396,19 +13396,14 @@ form.dm-message-box.dl-discord-composer > .dl-composer-tools {
   }
 }
 
-/* Apply the Diamond fallback across every joined-voice member card.
-   The avatar wrapper and GIF both use the full card dimensions, never the 66px avatar size. */
+/* Keep the no-photo Diamond GIF the same size and shape as a member portrait. */
 .created-server-voice-tile .created-server-voice-avatar.is-diamond-brand-avatar {
-    position: absolute !important;
-    inset: 0 !important;
-    z-index: 1 !important;
-    display: grid !important;
-    place-items: center !important;
-    width: 100% !important;
-    height: 100% !important;
-    margin: 0 !important;
+    width: 66px !important;
+    height: 66px !important;
+    min-width: 66px !important;
+    min-height: 66px !important;
     border: 0 !important;
-    border-radius: 0 !important;
+    border-radius: 50% !important;
     box-shadow: none !important;
     background: transparent !important;
     overflow: hidden !important;
@@ -13417,33 +13412,23 @@ form.dm-message-box.dl-discord-composer > .dl-composer-tools {
     display: block !important;
     width: 100% !important;
     height: 100% !important;
-    max-width: none !important;
-    max-height: none !important;
-    object-fit: cover !important;
-    border-radius: 0 !important;
-    transform: scale(8) !important;
-    transform-origin: center center !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+    border-radius: 50% !important;
+    transform: none !important;
 }
 
-/* Make the Diamond fallback in the small voice-channel member strip
-   visually fill the same 20px portrait circle as a member photo. */
-.voice-row-member-avatar.is-diamond-brand-avatar {
+/* Keep small Diamond fallbacks inside the same circular portrait size as photos. */
+.voice-row-member-avatar.is-diamond-brand-avatar,
+.created-server-voice-sidebar-member.is-diamond-brand-avatar {
     overflow: hidden !important;
 }
-.voice-row-member-avatar.is-diamond-brand-avatar img {
+.voice-row-member-avatar.is-diamond-brand-avatar img,
+.created-server-voice-sidebar-member.is-diamond-brand-avatar img {
     display: block !important;
     width: 100% !important;
     height: 100% !important;
-    max-width: none !important;
-    max-height: none !important;
-    object-fit: cover !important;
-    transform: scale(1.45) !important;
-    transform-origin: center center !important;
-}
-.created-server-voice-sidebar-member.is-diamond-brand-avatar img {
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: cover !important;
-    transform: scale(1.45) !important;
-    transform-origin: center center !important;
+    object-fit: contain !important;
+    transform: none !important;
 }
