@@ -13396,16 +13396,33 @@ form.dm-message-box.dl-discord-composer > .dl-composer-tools {
   }
 }
 
-/* Scale the no-photo Diamond GIF only inside live joined-voice member cards.
-   Clip the enlarged animation to the avatar frame so it never spills outside the card. */
+/* Fill the joined-voice member card with the no-photo Diamond animation.
+   Only the fallback avatar is enlarged; uploaded/custom profile pictures are untouched. */
 #loungeVoiceStage .created-server-voice-tile .created-server-voice-avatar.is-diamond-brand-avatar,
 .created-server-voice-stage .created-server-voice-tile .created-server-voice-avatar.is-diamond-brand-avatar,
 .created-server-voice-stage-mobile .created-server-voice-tile .created-server-voice-avatar.is-diamond-brand-avatar {
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 1 !important;
+    display: grid !important;
+    place-items: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
     overflow: hidden !important;
 }
 #loungeVoiceStage .created-server-voice-tile .created-server-voice-avatar-image.dl-voice-brand-avatar,
 .created-server-voice-stage .created-server-voice-tile .created-server-voice-avatar-image.dl-voice-brand-avatar,
 .created-server-voice-stage-mobile .created-server-voice-tile .created-server-voice-avatar-image.dl-voice-brand-avatar {
-    transform: scale(16) !important;
+    width: 66px !important;
+    height: 66px !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: contain !important;
+    border-radius: 0 !important;
+    transform: scale(8) !important;
     transform-origin: center center !important;
 }
