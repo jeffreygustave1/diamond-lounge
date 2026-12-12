@@ -13396,11 +13396,9 @@ form.dm-message-box.dl-discord-composer > .dl-composer-tools {
   }
 }
 
-/* Fill the joined-voice member card with the no-photo Diamond animation.
-   Only the fallback avatar is enlarged; uploaded/custom profile pictures are untouched. */
-#loungeVoiceStage .created-server-voice-tile .created-server-voice-avatar.is-diamond-brand-avatar,
-.created-server-voice-stage .created-server-voice-tile .created-server-voice-avatar.is-diamond-brand-avatar,
-.created-server-voice-stage-mobile .created-server-voice-tile .created-server-voice-avatar.is-diamond-brand-avatar {
+/* Apply the Diamond fallback across every joined-voice member card.
+   The avatar wrapper and GIF both use the full card dimensions, never the 66px avatar size. */
+.created-server-voice-tile .created-server-voice-avatar.is-diamond-brand-avatar {
     position: absolute !important;
     inset: 0 !important;
     z-index: 1 !important;
@@ -13408,20 +13406,20 @@ form.dm-message-box.dl-discord-composer > .dl-composer-tools {
     place-items: center !important;
     width: 100% !important;
     height: 100% !important;
+    margin: 0 !important;
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     background: transparent !important;
     overflow: hidden !important;
 }
-#loungeVoiceStage .created-server-voice-tile .created-server-voice-avatar-image.dl-voice-brand-avatar,
-.created-server-voice-stage .created-server-voice-tile .created-server-voice-avatar-image.dl-voice-brand-avatar,
-.created-server-voice-stage-mobile .created-server-voice-tile .created-server-voice-avatar-image.dl-voice-brand-avatar {
-    width: 66px !important;
-    height: 66px !important;
+.created-server-voice-tile .created-server-voice-avatar-image.dl-voice-brand-avatar {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
     max-width: none !important;
     max-height: none !important;
-    object-fit: contain !important;
+    object-fit: cover !important;
     border-radius: 0 !important;
     transform: scale(8) !important;
     transform-origin: center center !important;
